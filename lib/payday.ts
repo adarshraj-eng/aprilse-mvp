@@ -1,0 +1,253 @@
+// Builds the Home / Payday card from a persona's payslip and the tax engine.
+import { lakhs, rupees } from "./format";
+import type { Persona } from "./personas";
+import { ZERO_TAX_GROSS, checkTds, npsCheck, perksOption, raiseImpact, salaryTax, type TdsCheck } from "./tax";
+
+/** The five places in the app: always visible in the menu. */
+export type Screen = "home" | "payslip" | "save" | "plan" | "ask";
+export type CheckColour = "green" | "amber" | "red";
+
+export type Bilingual = { en: string; hi: string };
+
+export type PaydaySummary = {
+  gross: number;
+  deductions: number;
+  takeHome: number;
+  annualTax: number;
+  tds: TdsCheck;
+  colour: CheckColour;
+  message: Bilingual;
+  step: { title: Bilingual; body: Bilingual; screen: Screen } | null;
+};
+
+export const sum = (xs: { amount: number }[]) => xs.reduce((t, x) => t + x.amount, 0);
+
+export type MonthLine = { key: string; label: string; labelHi: string; amount: number };
+
+export type MonthlyPay = {
+  annualGross: number;
+  employerNps: number;
+  earnings: MonthLine[]; // paid in cash
+  npsMonthly: number; // paid into the NPS account, not in cash
+  perksMonthly: number; // paid as SmartPerks allowances when spent by UPI, not in cash
+  deductions: MonthLine[];
+  tds: number;
+  cashGross: number;
+  takeHome: number;
+  annualTax: number;
+};
+
+const ESIC_WAGE_LIMIT = 21_000;
+
+/**
+ * A projected payslip for any yearly salary, keeping the person's structure:
+ * basic and HRA scale with pay, fixed allowances (fuel, phone) stay the same,
+ * and the flexible allowance takes the rest, minus any employer NPS or SmartPerks.
+ * SmartPerks comes first out of fixed allowances (fuel, phone), then the flexible allowance.
+ */
+export function monthlyPay(p: Persona, annualGross: number, employerNps = 0, smartPerks = 0): MonthlyPay {
+  const monthlyGross = Math.round(annualGross / 12);
+  const share = (key: string) => {
+    const line = p.earnings.find((e) => e.key === key);
+    return line ? (line.amount * 12) / p.annualGross : 0;
+  };
+  const fixedKeys = ["fuel", "phone"];
+  // The flexible line absorbs raises and moves to NPS or SmartPerks.
+  const flexKey = ["special", "other", "hra", "basic"].find((k) => p.earnings.some((e) => e.key === k)) ?? "special";
+  const npsMonthly = Math.round(employerNps / 12);
+  const perksMonthly = Math.round(smartPerks / 12);
+  let perksLeft = perksMonthly;
+
+  const amounts: Record<string, number> = {};
+  for (const e of p.earnings) {
+    if (fixedKeys.includes(e.key)) {
+      const moved = Math.min(e.amount, perksLeft);
+      perksLeft -= moved;
+      amounts[e.key] = e.amount - moved;
+    }
+    else if (e.key !== flexKey) amounts[e.key] = Math.round((annualGross * share(e.key)) / 12);
+  }
+  const used = Object.values(amounts).reduce((t, a) => t + a, 0);
+  amounts[flexKey] = Math.max(0, monthlyGross - used - npsMonthly - perksMonthly);
+
+  const earnings = p.earnings.map((e) => ({ key: e.key, label: e.label, labelHi: e.labelHi, amount: amounts[e.key] }));
+  const cashGross = sum(earnings);
+  const basic = amounts.basic ?? 0;
+
+  const deductions: MonthLine[] = [];
+  const pf = p.deductions.find((d) => d.key === "pf");
+  if (pf) {
+    // PF follows basic when the slip cuts 12% of it; a capped PF (such as ₹1,800) stays as it is.
+    const slipBasic = p.earnings.find((e) => e.key === "basic")?.amount ?? 0;
+    const at12 = slipBasic > 0 && Math.abs(pf.amount / slipBasic - 0.12) < 0.005;
+    deductions.push({ key: "pf", label: pf.label, labelHi: pf.labelHi, amount: at12 ? Math.round(basic * 0.12) : pf.amount });
+  }
+  const esic = p.deductions.find((d) => d.key === "esic");
+  if (esic && cashGross <= ESIC_WAGE_LIMIT)
+    deductions.push({ key: "esic", label: esic.label, labelHi: esic.labelHi, amount: Math.round(cashGross * 0.0075) });
+  const pt = p.deductions.find((d) => d.key === "pt");
+  if (pt) deductions.push({ key: "pt", label: pt.label, labelHi: pt.labelHi, amount: pt.amount });
+  for (const d of p.deductions.filter((x) => x.key === "other"))
+    deductions.push({ key: d.key, label: d.label, labelHi: d.labelHi, amount: d.amount });
+
+  const tax = salaryTax({ grossSalary: annualGross, employerNps, exemptReimbursements: smartPerks });
+  return {
+    annualGross,
+    employerNps,
+    earnings,
+    npsMonthly,
+    perksMonthly,
+    deductions,
+    tds: tax.monthlyTax,
+    cashGross,
+    takeHome: cashGross - sum(deductions) - tax.monthlyTax,
+    annualTax: tax.total,
+  };
+}
+
+/** Basic pay for the year at a given salary, keeping the person's basic share. */
+export function annualBasicAt(p: Persona, annualGross: number): number {
+  return Math.round((annualGross * p.annualBasic) / p.annualGross);
+}
+
+export function annualBills(p: Persona): number {
+  return (p.unclaimedAllowances ?? []).reduce((t, a) => t + a.monthly * 12, 0);
+}
+
+export function paydaySummary(p: Persona): PaydaySummary {
+  const gross = sum(p.earnings);
+  const deductions = sum(p.deductions) + p.tdsThisMonth;
+  const tax = salaryTax({ grossSalary: p.annualGross });
+  const tds = checkTds(tax.total, p.tdsThisMonth);
+  const cut = rupees(tds.actualMonthly);
+  const expected = rupees(tds.expectedMonthly);
+
+  let message: Bilingual;
+  switch (tds.status) {
+    case "wrongly-cut":
+      message = {
+        en: `${cut} tax was cut, but on this salary you owe ₹0 this year.`,
+        hi: `${cut} टैक्स कटा, जबकि इस सैलरी पर इस साल ₹0 टैक्स बनता है।`,
+      };
+      break;
+    case "too-high":
+      message = {
+        en: `${cut} tax cut this month; about ${expected} would be enough.`,
+        hi: `इस महीने ${cut} टैक्स कटा; लगभग ${expected} काफ़ी होता।`,
+      };
+      break;
+    case "too-low":
+      message = {
+        en: `Only ${cut} tax cut this month; about ${expected} is needed, so a bigger cut may come in Feb–Mar.`,
+        hi: `इस महीने सिर्फ़ ${cut} टैक्स कटा; लगभग ${expected} चाहिए, इसलिए फ़रवरी–मार्च में बड़ी कटौती हो सकती है।`,
+      };
+      break;
+    default:
+      message =
+        tax.total === 0
+          ? {
+              en: "Tax looks right: you owe ₹0 this year, and ₹0 was cut.",
+              hi: "टैक्स सही है: इस साल आप पर ₹0 टैक्स बनता है, और ₹0 कटा है।",
+            }
+          : {
+              en: `Tax looks right: ${cut} cut this month, in line with ${rupees(tax.total)} for the year.`,
+              hi: `टैक्स सही है: इस महीने ${cut} कटा, जो साल के ${rupees(tax.total)} के हिसाब से ठीक है।`,
+            };
+  }
+
+  // One suggested step, chosen from what this payslip shows.
+  let step: PaydaySummary["step"] = null;
+  let saving = 0;
+  const allowances = annualBills(p);
+  if (tds.status === "wrongly-cut") {
+    step = {
+      title: { en: `${cut} of tax cut that you don't owe`, hi: `${cut} टैक्स कटा, जो बनता ही नहीं` },
+      body: {
+        en: "See what to tell HR, and how the money comes back.",
+        hi: "देखें HR से क्या कहें, और पैसा कैसे वापस मिलेगा।",
+      },
+      screen: "save",
+    };
+  } else if (p.raise) {
+    const r = raiseImpact(p.annualGross, p.raise.newAnnualGross);
+    const nps = npsCheck({ grossSalary: p.raise.newAnnualGross, annualBasic: p.raise.newAnnualBasic });
+    saving = (nps.zeroTax ?? nps.max).taxSaved;
+    step = {
+      title: { en: `Your raise from ${p.raise.from}`, hi: `${p.raise.from} से आपकी बढ़ी सैलरी` },
+      body: {
+        en: `On the new salary, tax would be ${rupees(r.after.total)} a year. See how to bring it down.`,
+        hi: `नई सैलरी पर साल का टैक्स ${rupees(r.after.total)} होगा। देखें इसे कैसे कम करें।`,
+      },
+      screen: "plan",
+    };
+  } else if (allowances > 0 && tax.total > 0) {
+    const withPerks = salaryTax({ grossSalary: p.annualGross, exemptReimbursements: allowances });
+    saving = tax.total - withPerks.total;
+    const monthly = rupees(allowances / 12);
+    step = {
+      title: { en: `${monthly} a month of allowance taxed as salary`, hi: `हर महीने ${monthly} का भत्ता सैलरी की तरह टैक्स हो रहा है` },
+      body: {
+        en: `Move it to SmartPerks and tax drops from ${rupees(tax.total)} to ${rupees(withPerks.total)} a year.`,
+        hi: `इसे SmartPerks में ले जाएँ तो साल का टैक्स ${rupees(tax.total)} से ${rupees(withPerks.total)} हो जाएगा।`,
+      },
+      screen: "save",
+    };
+  } else if (tax.total > 0) {
+    const perks = perksOption({ grossSalary: p.annualGross });
+    saving = perks?.taxSaved ?? 0;
+    step = {
+      title: { en: `Tax this year: ${rupees(tax.total)}`, hi: `इस साल का टैक्स: ${rupees(tax.total)}` },
+      body:
+        perks && perks.tax === 0
+          ? {
+              en: `Moving ${rupees(perks.amount)} a year of pay into SmartPerks or NPS brings it to ₹0.`,
+              hi: `साल के ${rupees(perks.amount)} SmartPerks या NPS में डालने से यह ₹0 हो जाता है।`,
+            }
+          : {
+              en: `SmartPerks or NPS can cut it by ${rupees(saving)} a year without changing your total pay.`,
+              hi: `कुल सैलरी बदले बिना SmartPerks या NPS से यह साल में ${rupees(saving)} घट सकता है।`,
+            },
+      screen: "save",
+    };
+  } else if (p.outsideWork) {
+    const cutOutside = rupees(p.outsideWork.tdsCut);
+    step = {
+      title: { en: `${cutOutside} cut from your outside work`, hi: `बाहर के काम से ${cutOutside} कटे` },
+      body: { en: "This money can come back to you. Ask AprilSe how.", hi: "यह पैसा आपको वापस मिल सकता है। AprilSe से पूछें कैसे।" },
+      screen: "ask",
+    };
+  } else if (p.annualGross >= 9_00_000) {
+    step = {
+      title: { en: "Expecting a raise?", hi: "सैलरी बढ़ने वाली है?" },
+      body: {
+        en: `Tax starts above ${lakhs(ZERO_TAX_GROSS)}. See what a raise would do before you sign.`,
+        hi: `${lakhs(ZERO_TAX_GROSS)} से ऊपर टैक्स शुरू होता है। साइन करने से पहले देखें कि बढ़ोतरी से क्या बदलेगा।`,
+      },
+      screen: "plan",
+    };
+  } else {
+    step = {
+      title: { en: "Questions about your payslip?", hi: "सैलरी स्लिप पर कोई सवाल?" },
+      body: {
+        en: "Ask AprilSe in English or Hindi. It answers from your own payslip.",
+        hi: "AprilSe से अंग्रेज़ी या हिंदी में पूछें। जवाब आपकी अपनी सैलरी स्लिप से मिलेगा।",
+      },
+      screen: "ask",
+    };
+  }
+
+  let colour: CheckColour = "green";
+  if (tds.status === "wrongly-cut") colour = "red";
+  else if (tds.status !== "ok" || (saving > 0 && !p.raise)) colour = "amber";
+
+  return {
+    gross,
+    deductions,
+    takeHome: gross - deductions,
+    annualTax: tax.total,
+    tds,
+    colour,
+    message,
+    step,
+  };
+}

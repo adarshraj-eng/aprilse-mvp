@@ -1,0 +1,101 @@
+"use client";
+import { useId, useState, type ReactNode } from "react";
+import { WORKING_HI, WORKING_NOTE_HI } from "@/lib/explain";
+import { rupees } from "@/lib/format";
+import type { CheckColour } from "@/lib/payday";
+import type { Lang } from "@/lib/personas";
+import type { WorkingLine } from "@/lib/tax";
+import { Icon } from "./Icon";
+
+/** Picks the English or Hindi string. */
+export const pick = (lang: Lang) => (en: string, hi: string) => (lang === "hi" ? hi : en);
+
+export const COLOUR_LABEL: Record<CheckColour, { en: string; hi: string }> = {
+  green: { en: "Tax check: all good", hi: "टैक्स जाँच: सब ठीक" },
+  amber: { en: "Tax check: money to save", hi: "टैक्स जाँच: पैसा बच सकता है" },
+  red: { en: "Tax check: looks wrongly cut", hi: "टैक्स जाँच: ग़लत कटा लगता है" },
+};
+
+export function Notice({ colour, title, children }: { colour: CheckColour; title: string; children: ReactNode }) {
+  return (
+    <div className={`check check-${colour}`} role="status">
+      <span className="dot" aria-hidden="true" />
+      <div>
+        <p className="check-title">{title}</p>
+        <div className="small">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Row({
+  label,
+  amount,
+  note,
+  strong,
+  sign,
+}: {
+  label: string;
+  amount: number;
+  note?: string;
+  strong?: boolean;
+  sign?: "-" | "+";
+}) {
+  return (
+    <div className={`row${strong ? " row-strong" : ""}`}>
+      <div className="row-main">
+        <span>{label}</span>
+        <span className="amount">
+          {sign === "-" && amount > 0 ? "−" : sign === "+" && amount > 0 ? "+" : ""}
+          {rupees(amount)}
+        </span>
+      </div>
+      {note && <p className="row-note">{note}</p>}
+    </div>
+  );
+}
+
+/** "Show the working": every step from salary to tax, from the rules engine. */
+export function Working({ lines, lang, extra }: { lines: WorkingLine[]; lang: Lang; extra?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const t = pick(lang);
+  return (
+    <div className="working">
+      <button type="button" className="link-button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        {open ? t("Hide the working", "हिसाब छिपाएँ") : t("Show the working", "पूरा हिसाब देखें")}
+      </button>
+      {open && (
+        <div id={id} className="working-body">
+          {lines.map((l) => (
+            <Row
+              key={l.key}
+              label={lang === "hi" ? WORKING_HI[l.key] : l.label}
+              amount={Math.abs(l.amount)}
+              sign={l.amount < 0 ? "-" : undefined}
+              note={l.note ? (lang === "hi" ? WORKING_NOTE_HI[l.key] ?? l.note : l.note) : undefined}
+              strong={l.key === "taxable" || l.key === "total"}
+            />
+          ))}
+          {extra}
+          <p className="row-note">
+            {t(
+              "Rules engine, new tax regime 2026-27. Our estimate; a CA should confirm.",
+              "रूल्स इंजन, नई टैक्स व्यवस्था 2026-27। यह हमारा अनुमान है; CA से पुष्टि कराएँ।",
+            )}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** "Ask about this": opens the chat with a question about the screen the person is on. */
+export function AskAbout({ question, onAsk, chipId }: { question: string; onAsk: (q: string, chipId?: string) => void; chipId?: string }) {
+  return (
+    <button type="button" className="ask-about" onClick={() => onAsk(question, chipId)}>
+      <Icon name="ask" size={18} />
+      {question}
+    </button>
+  );
+}

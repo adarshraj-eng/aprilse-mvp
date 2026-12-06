@@ -1,0 +1,158 @@
+// The person behind a payslip, in the shape every screen uses.
+// It is built from the payslip the employee uploads (or a sample), never typed in by hand.
+import type { DedKey, EarnKey, PayslipRead } from "./payslip";
+
+export type Lang = "en" | "hi";
+
+export type PayLine = {
+  key: string;
+  label: string;
+  labelHi: string;
+  amount: number; // per month
+  explain: string;
+  explainHi: string;
+};
+
+export type Persona = {
+  /** Stable for the same payslip, so answers can be cached. */
+  id: string;
+  /** First name, or "" when the slip doesn't show one. */
+  name: string;
+  role: string;
+  month: string;
+  annualGross: number;
+  annualBasic: number;
+  earnings: PayLine[];
+  deductions: PayLine[]; // TDS is listed separately as tdsThisMonth
+  tdsThisMonth: number;
+  /** A revised salary noted on the slip, such as an appraisal. */
+  raise?: { newAnnualGross: number; newAnnualBasic: number; from: string };
+  /** Fuel and phone allowances paid as taxable salary, which could move to SmartPerks. */
+  unclaimedAllowances?: { label: "Fuel" | "Phone"; monthly: number }[];
+  /** Tax cut on income outside this job. Not on a payslip; kept for a later "other income" question. */
+  outsideWork?: { fees: number; tdsCut: number; what: string };
+  /** The payslip as read, sent to the server for AI answers. */
+  slip: PayslipRead;
+};
+
+type Words = { labelHi: string; explain: string; explainHi: string };
+
+const EARNING_WORDS: Record<EarnKey, Words> = {
+  basic: {
+    labelHi: "मूल वेतन",
+    explain: "The core of your salary. PF and NPS limits are worked out on this.",
+    explainHi: "सैलरी का मुख्य हिस्सा। PF और NPS की सीमा इसी पर तय होती है।",
+  },
+  da: {
+    labelHi: "महँगाई भत्ता (DA)",
+    explain: "Dearness allowance. It counts like basic pay for PF and NPS, and it is taxed.",
+    explainHi: "महँगाई भत्ता। PF और NPS के लिए यह मूल वेतन जैसा गिना जाता है, और इस पर टैक्स लगता है।",
+  },
+  hra: {
+    labelHi: "मकान किराया भत्ता (HRA)",
+    explain: "Help with rent. In the new tax regime it is taxed like the rest of your pay.",
+    explainHi: "किराए के लिए भत्ता। नई टैक्स व्यवस्था में इस पर भी टैक्स लगता है।",
+  },
+  special: {
+    labelHi: "विशेष भत्ता",
+    explain: "The flexible part of pay. It can be moved into SmartPerks or NPS to save tax.",
+    explainHi: "सैलरी का लचीला हिस्सा। इसे SmartPerks या NPS में बदलकर टैक्स बचा सकते हैं।",
+  },
+  fuel: {
+    labelHi: "ईंधन भत्ता",
+    explain: "Paid as salary, so it is taxed. Through SmartPerks, spent by UPI on fuel for work travel, it would not be.",
+    explainHi: "सैलरी की तरह मिलता है, इसलिए टैक्स लगता है। SmartPerks से, काम के सफ़र का ईंधन UPI से खरीदें तो नहीं लगेगा।",
+  },
+  phone: {
+    labelHi: "फ़ोन भत्ता",
+    explain: "Paid as salary, so it is taxed. Through SmartPerks, paying the phone bill by UPI, it would not be.",
+    explainHi: "सैलरी की तरह मिलता है, इसलिए टैक्स लगता है। SmartPerks से फ़ोन बिल UPI से भरें तो नहीं लगेगा।",
+  },
+  other: {
+    labelHi: "अन्य भत्ता",
+    explain: "Other pay, such as allowances or a bonus. It is taxed like the rest of your salary.",
+    explainHi: "बाकी सैलरी, जैसे भत्ते या बोनस। इस पर बाकी सैलरी की तरह टैक्स लगता है।",
+  },
+};
+
+const DEDUCTION_WORDS: Record<DedKey, Words> = {
+  pf: {
+    labelHi: "भविष्य निधि (PF)",
+    explain: "Your savings, not a tax: usually 12% of basic. Your employer adds the same amount.",
+    explainHi: "यह आपकी बचत है, टैक्स नहीं: आम तौर पर मूल वेतन का 12%। कंपनी भी इतना ही जोड़ती है।",
+  },
+  esic: {
+    labelHi: "ESIC (कर्मचारी राज्य बीमा)",
+    explain: "Health cover for you and your family: 0.75% of pay. It is not a tax.",
+    explainHi: "आपके और परिवार के लिए स्वास्थ्य बीमा: सैलरी का 0.75%। यह टैक्स नहीं है।",
+  },
+  pt: {
+    labelHi: "प्रोफेशनल टैक्स",
+    explain: "A small state tax on jobs. It is not income tax.",
+    explainHi: "नौकरी पर लगने वाला छोटा राज्य टैक्स। यह आयकर नहीं है।",
+  },
+  other: {
+    labelHi: "अन्य कटौती",
+    explain: "Another deduction on your payslip, such as a loan repayment or a welfare fund. It is not income tax.",
+    explainHi: "सैलरी स्लिप की कोई और कटौती, जैसे लोन की किस्त या वेलफ़ेयर फ़ंड। यह आयकर नहीं है।",
+  },
+};
+
+const TDS_EXPLAIN = "Income tax your employer cuts each month and pays to the government for you.";
+const TDS_EXPLAIN_HI = "आयकर (TDS): हर महीने आपकी सैलरी से कटकर सरकार को जाता है।";
+export const TDS_LINE = { label: "Income tax (TDS)", labelHi: "आयकर (TDS)", explain: TDS_EXPLAIN, explainHi: TDS_EXPLAIN_HI };
+
+/** Text from a PDF, made safe to show and to give the AI: no control characters or markup, kept short. */
+export function cleanText(s: string, max = 60): string {
+  return s.replace(/[\u0000-\u001f\u007f<>{}\[\]`]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/** Lines with the same key are merged, so each key appears once. */
+function merge<K extends string>(lines: { key: K; label: string; amount: number }[]) {
+  const out: { key: K; label: string; amount: number }[] = [];
+  for (const l of lines) {
+    const same = out.find((o) => o.key === l.key);
+    if (same) {
+      same.amount += l.amount;
+      same.label = `${same.label} + ${cleanText(l.label, 30)}`;
+    } else out.push({ key: l.key, label: cleanText(l.label), amount: l.amount });
+  }
+  return out;
+}
+
+function hash(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+export function personaFromSlip(slip: PayslipRead): Persona {
+  const earnings = merge(slip.earnings);
+  const deductions = merge(slip.deductions);
+  const grossMonthly = earnings.reduce((t, e) => t + e.amount, 0);
+  const basicMonthly = earnings.filter((e) => e.key === "basic" || e.key === "da").reduce((t, e) => t + e.amount, 0);
+  const annualBasic = grossMonthly ? Math.round((basicMonthly * slip.annualGross) / grossMonthly) : 0;
+  const basicAt = (g: number) => (slip.annualGross ? Math.round((g * annualBasic) / slip.annualGross) : 0);
+
+  const allowances = (["fuel", "phone"] as const)
+    .map((key) => ({ label: key === "fuel" ? ("Fuel" as const) : ("Phone" as const), monthly: earnings.find((e) => e.key === key)?.amount ?? 0 }))
+    .filter((a) => a.monthly > 0);
+
+  const role = [slip.designation, slip.location].filter(Boolean).map((s) => cleanText(s!)).join(" · ");
+  return {
+    id: `slip-${hash(JSON.stringify([earnings, deductions, slip.tds, slip.annualGross, slip.raise, slip.month]))}`,
+    name: slip.name ? cleanText(slip.name).split(" ")[0] : "",
+    role,
+    month: slip.month ? cleanText(slip.month, 20) : "This month",
+    annualGross: slip.annualGross,
+    annualBasic,
+    earnings: earnings.map((e) => ({ ...e, ...EARNING_WORDS[e.key], labelHi: e.key === "other" ? e.label : EARNING_WORDS[e.key].labelHi })),
+    deductions: deductions.map((d) => ({ ...d, ...DEDUCTION_WORDS[d.key], labelHi: d.key === "other" ? d.label : DEDUCTION_WORDS[d.key].labelHi })),
+    tdsThisMonth: slip.tds,
+    raise: slip.raise
+      ? { newAnnualGross: slip.raise.newAnnualGross, newAnnualBasic: basicAt(slip.raise.newAnnualGross), from: cleanText(slip.raise.from, 30) }
+      : undefined,
+    unclaimedAllowances: allowances.length ? allowances : undefined,
+    slip,
+  };
+}
