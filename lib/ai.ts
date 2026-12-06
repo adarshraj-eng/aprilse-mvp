@@ -2,11 +2,12 @@
 import { GoogleGenAI, ThinkingLevel, type Content } from "@google/genai";
 import type { Lang } from "./personas";
 
-// Tried in order. On the free tier each model has its own small per-minute limit,
-// so when one is busy (429) the next one answers instead.
+// Tried in order. On the free tier each model has its own small limit and some days one is slow
+// or out of quota, so a model that is busy (429/503) or slow is skipped and the next one answers.
+// Flash-Lite goes first: answers are short explanations of the engine's numbers, and it is fast.
 export const MODELS = process.env.APRILSE_MODEL
   ? [process.env.APRILSE_MODEL]
-  : ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
+  : ["gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.6-flash"];
 export const MODEL = MODELS[0];
 
 let client: GoogleGenAI | null = null;
@@ -50,52 +51,63 @@ const isBusy = (e: unknown) => {
 };
 
 /**
- * Asks Gemini, moving to the next model when one is over its limit. One overall
- * time limit. Returns an error code instead of throwing, so callers can fall back.
+ * Asks Gemini, moving to the next model when one is busy or too slow.
+ * Each model gets its own time limit inside one overall budget, which stays under the
+ * route's 30-second limit, so one slow model can't use up the whole wait.
  */
 export async function askGemini(
   system: string,
   contents: Content[],
-  { thinking = ThinkingLevel.LOW, timeoutMs = 15_000 }: { thinking?: ThinkingLevel; timeoutMs?: number } = {},
+  {
+    thinking = ThinkingLevel.LOW,
+    timeoutMs = 24_000,
+    perModelMs = 8_000,
+  }: { thinking?: ThinkingLevel; timeoutMs?: number; perModelMs?: number } = {},
 ): Promise<AiResult> {
   const ai = getClient();
   if (!ai) return { error: "no-key" };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    for (const model of MODELS) {
-      try {
-        const r = await ai.models.generateContent({
-          model,
-          contents,
-          config: {
-            systemInstruction: system,
-            maxOutputTokens: 2048,
-            thinkingConfig: { thinkingLevel: thinking },
-            abortSignal: controller.signal,
-          },
-        });
-        const finish = r.candidates?.[0]?.finishReason;
-        const text = r.text?.trim();
-        if (!text || (finish && finish !== "STOP")) {
-          console.warn(`Gemini (${model}) gave no usable answer:`, finish ?? "empty");
-          return { error: "blocked" };
-        }
-        return { text, model };
-      } catch (e) {
-        if (controller.signal.aborted) return { error: "timeout" };
-        if (isBusy(e)) {
-          console.warn(`Gemini (${model}) is over its limit; trying the next model.`);
-          continue;
-        }
-        console.error(`Gemini (${model}) failed:`, e instanceof Error ? e.message.slice(0, 300) : e);
-        return { error: "failed" };
+  const deadline = Date.now() + timeoutMs;
+  let slow = false;
+  for (const model of MODELS) {
+    const left = deadline - Date.now();
+    if (left < 1_500) break;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.min(perModelMs, left));
+    try {
+      const r = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction: system,
+          maxOutputTokens: 2048,
+          thinkingConfig: { thinkingLevel: thinking },
+          abortSignal: controller.signal,
+        },
+      });
+      const finish = r.candidates?.[0]?.finishReason;
+      const text = r.text?.trim();
+      if (!text || (finish && finish !== "STOP")) {
+        console.warn(`Gemini (${model}) gave no usable answer:`, finish ?? "empty");
+        return { error: "blocked" };
       }
+      return { text, model };
+    } catch (e) {
+      if (controller.signal.aborted) {
+        slow = true;
+        console.warn(`Gemini (${model}) took too long; trying the next model.`);
+        continue;
+      }
+      if (isBusy(e)) {
+        console.warn(`Gemini (${model}) is busy or over its limit; trying the next model.`);
+        continue;
+      }
+      console.error(`Gemini (${model}) failed:`, e instanceof Error ? e.message.slice(0, 300) : e);
+      return { error: "failed" };
+    } finally {
+      clearTimeout(timer);
     }
-    return { error: "failed" };
-  } finally {
-    clearTimeout(timer);
   }
+  return { error: slow ? "timeout" : "failed" };
 }
 
 // Answers that don't depend on chat history (payslip explanations, first suggested

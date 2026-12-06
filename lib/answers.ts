@@ -266,7 +266,7 @@ const KEYWORDS: [RegExp, string][] = [
   [/raise|appraisal|hike|बढ़/i, "raise-tax"],
   [/\bpf\b|esic|provident/i, "pf-esic"],
   [/old regime|पुरानी/i, "old-regime"],
-  [/save|stop paying|cut my|reduce|lower|बचा|कम कर/i, "cut-tax"],
+  [/save|stop paying|cut my|reduce|lower|zero|nil|avoid|बचा|कम कर|शून्य/i, "cut-tax"],
   [/explain|payslip|salary slip|each line|स्लिप|समझा/i, "explain-slip"],
   [/no tax|why.*tax|क्यों नहीं/i, "why-no-tax"],
   [/pay.*tax|have to|आयकर देना|टैक्स देना/i, "pay-tax"],
