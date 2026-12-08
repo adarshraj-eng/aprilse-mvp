@@ -1023,6 +1023,41 @@ p {
 .status-dot.status-red {
   background: var(--red);
 }
+.danger {
+  border: 0;
+  border-radius: 100px;
+  background: var(--red);
+  color: #1a0503;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.delete-bar {
+  position: sticky;
+  top: calc(var(--topbar-h, 64px) + 6px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-raised);
+  border: 1px solid rgba(255, 138, 128, 0.45);
+  border-radius: var(--radius-s);
+  padding: 8px 10px 8px 14px;
+}
+.icon-button.expand {
+  border: 1px solid var(--line);
+  color: #fff;
+}
+.icon-button.expand:hover {
+  background: var(--surface-2);
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.ca-choice {
+  margin-top: 10px;
+}
 .select-bar {
   position: sticky;
   bottom: calc(12px + env(safe-area-inset-bottom));

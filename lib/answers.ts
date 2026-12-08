@@ -9,8 +9,13 @@ import { ZERO_TAX_GROSS, npsCheck, perksOption, raiseImpact, salaryTax } from ".
 
 export type Chip = { id: string; en: string; hi: string };
 
-/** Up to three suggested questions, picked from what this payslip shows. */
+/** The first three suggested questions, picked from what this payslip shows. */
 export function chipsFor(p: Persona): Chip[] {
+  return allChipsFor(p).slice(0, 3);
+}
+
+/** Every question that fits this payslip, most useful first. The chat moves through them as you ask. */
+export function allChipsFor(p: Persona): Chip[] {
   const s = paydaySummary(p);
   const tax = s.annualTax;
   const allowances = annualBills(p) > 0;
@@ -39,8 +44,52 @@ export function chipsFor(p: Persona): Chip[] {
     tax === 0 && p.annualGross < 5_00_000 && { id: "pay-tax", en: "Do I have to pay income tax?", hi: "क्या मुझे आयकर देना है?" },
     p.annualGross > ZERO_TAX_GROSS && { id: "old-regime", en: "Should I pick the old tax regime?", hi: "क्या मुझे पुरानी टैक्स व्यवस्था चुननी चाहिए?" },
     { id: "explain-slip", en: "Explain my payslip", hi: "मेरी सैलरी स्लिप समझाइए" },
+    // Follow-ups, offered once the first questions have been asked.
+    (tax > 0 || !!p.raise) && { id: "nps", en: "Tell me more about employer NPS", hi: "कंपनी NPS के बारे में और बताइए" },
+    p.deductions.some((d) => d.key === "pf") &&
+      !p.deductions.some((d) => d.key === "esic") && { id: "pf-esic", en: "What is PF?", hi: "PF क्या है?" },
+    { id: "what-if", en: `What would my tax be at ${lakhs(whatIfSalary(p))}?`, hi: `${lakhs(whatIfSalary(p))} पर मेरा टैक्स कितना होगा?` },
+    p.annualGross <= ZERO_TAX_GROSS && { id: "old-regime", en: "Should I pick the old tax regime?", hi: "क्या मुझे पुरानी टैक्स व्यवस्था चुननी चाहिए?" },
   ];
-  return all.filter((c): c is Chip => Boolean(c)).slice(0, 3);
+  const seen = new Set<string>();
+  return all.filter((c): c is Chip => Boolean(c) && !seen.has((c as Chip).id) && Boolean(seen.add((c as Chip).id)));
+}
+
+/** A salary about a fifth higher (or the raise, plus a bit more), for the "what if" question. */
+const whatIfSalary = (p: Persona) => Math.round(((p.raise?.newAnnualGross ?? p.annualGross) * 1.2) / 10_000) * 10_000;
+
+/** After each answer, the questions people usually ask next. */
+const FOLLOW: Record<string, string[]> = {
+  "why-no-tax": ["raise-tax", "what-if", "perks-or-nps"],
+  "raise-tax": ["perks-or-nps", "nps", "what-if"],
+  "perks-or-nps": ["perks", "nps", "old-regime"],
+  "cut-tax": ["perks", "nps", "old-regime"],
+  perks: ["nps", "cut-tax", "old-regime"],
+  nps: ["perks", "perks-or-nps", "old-regime"],
+  "wrong-tds": ["pay-tax", "explain-slip", "what-if"],
+  "low-tds": ["perks-or-nps", "cut-tax", "nps"],
+  "pf-esic": ["pay-tax", "explain-slip", "what-if"],
+  "pay-tax": ["pf-esic", "explain-slip", "what-if"],
+  "explain-slip": ["pf-esic", "why-no-tax", "cut-tax"],
+  "old-regime": ["perks-or-nps", "nps", "what-if"],
+  "what-if": ["perks-or-nps", "raise-tax", "old-regime"],
+};
+
+/**
+ * The next three suggestions: questions not asked yet, with the usual follow-ups to the last one first.
+ * Before anything is asked, these are the first three for the payslip.
+ */
+export function followUps(p: Persona, asked: string[], last?: string): Chip[] {
+  const pool = allChipsFor(p).filter((c) => !asked.includes(c.id));
+  const prefer = (last && FOLLOW[last]) || [];
+  const first = prefer.map((id) => pool.find((c) => c.id === id)).filter((c): c is Chip => Boolean(c));
+  return [...first, ...pool.filter((c) => !prefer.includes(c.id))].slice(0, 3);
+}
+
+/** Which suggested question a typed question is closest to, if any. */
+export function topicOf(question: string): string | undefined {
+  if (salaryMentions(question).length) return "what-if";
+  return KEYWORDS.find(([re]) => re.test(question))?.[1];
 }
 
 type Answer = { en: string; hi: string };
@@ -288,7 +337,7 @@ function whatIfAnswer(p: Persona, g: number): Answer {
 
 /** A pre-written answer for a suggested question, or the best keyword match for a typed one. */
 export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?: string): string {
-  if (!chipId) {
+  if (!chipId || chipId === "what-if") {
     const [salary] = salaryMentions(question);
     if (salary) return whatIfAnswer(p, salary)[lang];
   }

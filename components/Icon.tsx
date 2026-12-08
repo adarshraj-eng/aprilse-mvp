@@ -16,6 +16,8 @@ const PATHS = {
   filter: "M4 6h16M7 12h10M10 18h4",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   files: "M8 3h8l4 4v11H8zM16 3v4h4M4 7v14h12",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
   spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6",
 } as const;
 

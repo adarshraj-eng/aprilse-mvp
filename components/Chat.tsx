@@ -1,12 +1,21 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { SENSITIVE_REPLY, chipsFor, looksSensitive } from "@/lib/answers";
+import { useEffect, useRef, useState } from "react";
+import { SENSITIVE_REPLY, followUps, looksSensitive, topicOf } from "@/lib/answers";
 import { MAX_TEXT, type AiReply, type ChatMessage, type FallbackReason } from "@/lib/api-types";
 import type { Lang, Persona } from "@/lib/personas";
 import { Icon } from "./Icon";
 import { pick } from "./ui";
 
-export type ChatEntry = ChatMessage & { source?: AiReply["source"]; reason?: FallbackReason; mock?: boolean };
+export type ChatEntry = ChatMessage & {
+  source?: AiReply["source"];
+  reason?: FallbackReason;
+  mock?: boolean;
+  /** Which suggested question a user message was about, so suggestions can move on. */
+  topic?: string;
+  /** A "Book a call with a CA?" card, and whether it has been answered. */
+  caAsk?: boolean;
+  answered?: boolean;
+};
 
 export function sourceLabel(source: AiReply["source"] | undefined, reason: FallbackReason | undefined, lang: Lang) {
   const t = pick(lang);
@@ -21,6 +30,7 @@ export type Ask = {
   busy: boolean;
   send: (text: string, chipId?: string) => void;
   talkToCa: () => void;
+  answerCa: (yes: boolean) => void;
   reset: () => void;
 };
 
@@ -52,7 +62,7 @@ export function useAsk(persona: Persona | null, lang: Lang): Ask {
       ]);
       return;
     }
-    const userMsg: ChatEntry = { role: "user", text: q };
+    const userMsg: ChatEntry = { role: "user", text: q, topic: chipId ?? topicOf(q) };
     const history = [...latest.current.filter((m) => !m.mock), userMsg].map(({ role, text }) => ({ role, text }));
     update((m) => [...m, userMsg]);
     busyRef.current = true;
@@ -82,31 +92,52 @@ export function useAsk(persona: Persona | null, lang: Lang): Ask {
     }
   };
 
-  const talkToCa = () =>
+  // Talk to a CA asks first: nothing is shared unless the person says yes.
+  const talkToCa = () => {
+    if (latest.current.some((m) => m.caAsk && !m.answered)) return;
     update((m) => [
       ...m,
       { role: "user", text: t("Talk to a CA", "CA से बात करें"), mock: true },
       {
         role: "assistant",
         text: t(
-          "Mock, Phase 2: a CA would call you back within a day, with your payslip and AprilSe's working already shared, only if you agree.",
-          "नमूना, Phase 2: एक CA एक दिन में आपको कॉल करेगा। आपकी सहमति से ही आपकी सैलरी स्लिप और AprilSe का हिसाब उनके साथ साझा होगा।",
+          "Book a call with a CA? A CA calls you within a day. To help, AprilSe would share your payslip lines and its tax working with them, never your PAN or bank details.",
+          "CA से कॉल बुक करें? एक CA एक दिन में कॉल करेगा। मदद के लिए AprilSe आपकी सैलरी स्लिप की लाइनें और टैक्स का हिसाब उनसे साझा करेगा, आपका PAN या बैंक जानकारी कभी नहीं।",
         ),
+        mock: true,
+        caAsk: true,
+      },
+    ]);
+  };
+  const answerCa = (yes: boolean) =>
+    update((m) => [
+      ...m.map((e) => (e.caAsk && !e.answered ? { ...e, answered: true } : e)),
+      { role: "user", text: yes ? t("Yes, share and book", "हाँ, साझा करें और बुक करें") : t("Not now", "अभी नहीं"), mock: true },
+      {
+        role: "assistant",
+        text: yes
+          ? t(
+              "Booked (mock, Phase 2): request CA-2041. A CA will call you within a day with your payslip and AprilSe's working in front of them.",
+              "बुक हो गया (नमूना, Phase 2): अनुरोध CA-2041। एक CA एक दिन में आपकी सैलरी स्लिप और AprilSe के हिसाब के साथ कॉल करेगा।",
+            )
+          : t("No problem. Nothing was shared.", "कोई बात नहीं। कुछ भी साझा नहीं किया गया।"),
         mock: true,
       },
     ]);
 
   const reset = () => update(() => []);
 
-  return { messages, busy, send, talkToCa, reset };
+  return { messages, busy, send, talkToCa, answerCa, reset };
 }
 
 export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: Lang; ask: Ask; inputId: string }) {
   const t = pick(lang);
-  const chips = useMemo(() => chipsFor(persona), [persona]);
+  const { messages, busy, send, talkToCa, answerCa } = ask;
+  const asked = messages.filter((m) => m.role === "user" && m.topic).map((m) => m.topic!);
+  const last = asked[asked.length - 1];
+  const chips = followUps(persona, asked, last);
   const [draft, setDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
-  const { messages, busy, send, talkToCa } = ask;
 
   useEffect(() => {
     if (messages.length) endRef.current?.scrollIntoView({ block: "nearest" });
@@ -133,6 +164,16 @@ export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: 
         {messages.map((m, i) => (
           <div key={i} className={`bubble ${m.role === "user" ? "bubble-user" : "bubble-ai"}`}>
             <p>{m.text}</p>
+            {m.caAsk && !m.answered && (
+              <div className="button-row ca-choice">
+                <button type="button" className="primary small-button" onClick={() => answerCa(true)}>
+                  {t("Yes, share and book", "हाँ, साझा करें और बुक करें")}
+                </button>
+                <button type="button" className="ghost small-button" onClick={() => answerCa(false)}>
+                  {t("Not now", "अभी नहीं")}
+                </button>
+              </div>
+            )}
             {m.role === "assistant" && !m.mock && <p className="source">{sourceLabel(m.source, m.reason, lang)}</p>}
           </div>
         ))}
@@ -144,13 +185,15 @@ export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: 
         <div ref={endRef} />
       </div>
 
-      <div className="chips" aria-label={t("Suggested questions", "सुझाए गए सवाल")}>
-        {chips.map((c) => (
-          <button key={c.id} type="button" className="chip" disabled={busy} onClick={() => send(c[lang], c.id)}>
-            {c[lang]}
-          </button>
-        ))}
-      </div>
+      {chips.length > 0 && (
+        <div className="chips" aria-label={t("Suggested questions", "सुझाए गए सवाल")}>
+          {chips.map((c) => (
+            <button key={c.id} type="button" className="chip" disabled={busy} onClick={() => send(c[lang], c.id)}>
+              {c[lang]}
+            </button>
+          ))}
+        </div>
+      )}
 
       <form
         className="composer"

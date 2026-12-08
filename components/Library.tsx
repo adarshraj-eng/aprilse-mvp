@@ -229,6 +229,21 @@ export function Library({
         </section>
       )}
 
+      {selected.length > 0 && (
+        <div className="delete-bar" role="region" aria-label={t("Selected payslips", "चुनी गई स्लिप")}>
+          <span>
+            <b>{t(`${selected.length} selected`, `${selected.length} चुनी गईं`)}</b>{" "}
+            <button type="button" className="link-button" onClick={() => setSelected([])}>
+              {t("clear", "हटाएँ")}
+            </button>
+          </span>
+          <button type="button" className="danger small-button" onClick={() => onDelete(selected)}>
+            <Icon name="trash" size={18} />
+            {t(`Delete ${selected.length}`, `${selected.length} हटाएँ`)}
+          </button>
+        </div>
+      )}
+
       <div className="row-main list-tools">
         <label className="checkline">
           <input type="checkbox" checked={allVisible} disabled={!visible.length} onChange={(e) => setMany(visibleIds, e.target.checked)} />
@@ -280,11 +295,16 @@ export function Library({
               </button>
               <button
                 type="button"
-                className="icon-button"
-                aria-label={t(`Delete ${g.name || "this person"}'s ${g.entries.length} payslips`, `${g.name} की ${g.entries.length} स्लिप हटाएँ`)}
-                onClick={() => onDelete(ids)}
+                className="icon-button expand"
+                aria-expanded={isOpen(g.key)}
+                aria-label={
+                  isOpen(g.key)
+                    ? t(`Hide ${g.name || "this person"}'s payslips`, `${g.name} की स्लिप छिपाएँ`)
+                    : t(`Show ${g.name || "this person"}'s payslips`, `${g.name} की स्लिप दिखाएँ`)
+                }
+                onClick={() => setOpen((o) => ({ ...o, [g.key]: !(o[g.key] ?? (narrowing || groups.length <= 3)) }))}
               >
-                <Icon name="trash" size={18} />
+                <Icon name={isOpen(g.key) ? "minus" : "plus"} size={20} />
               </button>
             </div>
             {isOpen(g.key) && (
@@ -308,14 +328,6 @@ export function Library({
                     <span className={`status-dot status-${e.colour}`} title={TAX[e.colour][lang]}>
                       <span className="visually-hidden">{TAX[e.colour][lang]}</span>
                     </span>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={t(`Delete ${g.name} ${e.slip.month ?? ""}`, `${g.name} ${e.slip.month ?? ""} हटाएँ`)}
-                      onClick={() => onDelete([e.id])}
-                    >
-                      <Icon name="trash" size={18} />
-                    </button>
                   </li>
                 ))}
               </ul>
@@ -328,20 +340,12 @@ export function Library({
         {selected.length ? (
           <>
             <span>
-              <b>{t(`${selected.length} selected`, `${selected.length} चुनी गईं`)}</b>{" "}
-              <button type="button" className="link-button" onClick={() => setSelected([])}>
-                {t("clear", "हटाएँ")}
-              </button>
+              <b>{t(`${selected.length} selected`, `${selected.length} चुनी गईं`)}</b>
             </span>
-            <span className="button-row">
-              <button type="button" className="ghost small-button" onClick={() => onDelete(selected)}>
-                <Icon name="trash" size={18} />
-                {t("Delete", "हटाएँ")}
-              </button>
-              <button type="button" className="primary small-button" onClick={() => onView(selected)}>
-                {t(`View ${selected.length}`, `${selected.length} देखें`)}
-              </button>
-            </span>
+            <button type="button" className="primary small-button" onClick={() => onView(selected)}>
+              {t(`View ${selected.length}`, `${selected.length} देखें`)}
+              <Icon name="next" size={18} />
+            </button>
           </>
         ) : (
           <span className="muted small">{t("Tick the payslips you want to see, then tap View.", "जो स्लिप देखनी हैं उन्हें चुनें, फिर देखें दबाएँ।")}</span>

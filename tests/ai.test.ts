@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { POST as chat } from "@/app/api/chat/route";
 import { POST as explain } from "@/app/api/explain/route";
-import { chipsFor, fallbackAnswer, looksSensitive } from "@/lib/answers";
+import { allChipsFor, chipsFor, fallbackAnswer, followUps, looksSensitive, topicOf } from "@/lib/answers";
 import { parseMessages, parseSlip } from "@/lib/api-types";
 import { amountsIn, buildFacts, salaryMentions, unknownAmounts, whatIfFacts } from "@/lib/facts";
 import { samplePersona as getPersona } from "@/lib/sample-persona";
@@ -66,7 +66,8 @@ describe("number check", () => {
       const chip = chipsFor(p).find((c) => c.id === chipId)!;
       const answer = fallbackAnswer(p, chip[lang], lang, chipId);
       expect(answer).not.toContain("Try one of the suggested questions");
-      expect(unknownAmounts(answer, buildFacts(p), chip[lang])).toEqual([]);
+      // The chat adds the engine's figures for any salary the question names, as it does here.
+      expect(unknownAmounts(answer, buildFacts(p), whatIfFacts(p, chip[lang]), chip[lang])).toEqual([]);
     },
   );
 });
@@ -164,7 +165,7 @@ describe("suggested questions fit the payslip", () => {
     expect(ids("riya")).toEqual(["why-no-tax", "raise-tax", "perks-or-nps"]);
     expect(ids("sunita")).toEqual(["pf-esic", "pay-tax", "explain-slip"]);
     expect(ids("arjun")).toEqual(["cut-tax", "perks", "old-regime"]);
-    expect(ids("neha")).toEqual(["wrong-tds", "explain-slip"]);
+    expect(ids("neha")).toEqual(["wrong-tds", "explain-slip", "pf-esic"]);
     expect(ids("farhan")).toEqual(["low-tds", "perks-or-nps", "old-regime"]);
     expect(ids("meera")).toEqual(["perks-or-nps", "old-regime", "explain-slip"]);
   });
@@ -192,4 +193,38 @@ describe("payslips sent to the server are checked", () => {
   ])("rejects %s", (_why, bad) => {
     expect(parseSlip(bad)).toBeNull();
   });
+});
+
+describe("suggestions follow the conversation", () => {
+  const riya = getPersona("riya");
+  it("starts with the payslip's first three, then moves on after each answer", () => {
+    expect(followUps(riya, []).map((c) => c.id)).toEqual(["why-no-tax", "raise-tax", "perks-or-nps"]);
+    const after = followUps(riya, ["raise-tax"], "raise-tax").map((c) => c.id);
+    expect(after).not.toContain("raise-tax");
+    expect(after[0]).toBe("perks-or-nps");
+    expect(followUps(riya, ["raise-tax", "perks-or-nps"], "perks-or-nps").map((c) => c.id)).toEqual(["nps", "old-regime", "why-no-tax"]);
+  });
+
+  it("never repeats a question, and runs out only when everything is asked", () => {
+    const all = allChipsFor(riya).map((c) => c.id);
+    expect(new Set(all).size).toBe(all.length);
+    expect(followUps(riya, all)).toEqual([]);
+  });
+
+  it("knows which topic a typed question is about", () => {
+    expect(topicOf("what about 18 lakh?")).toBe("what-if");
+    expect(topicOf("should I go for the old regime")).toBe("old-regime");
+    expect(topicOf("hello")).toBeUndefined();
+  });
+
+  it.each(PERSONAS.flatMap((p) => allChipsFor(p).flatMap((c) => (["en", "hi"] as const).map((l) => [p.name, c.id, l, p] as const))))(
+    "follow-up %s / %s / %s has a real answer from engine numbers",
+    (_name, chipId, lang, p) => {
+      const chip = allChipsFor(p).find((c) => c.id === chipId)!;
+      const answer = fallbackAnswer(p, chip[lang], lang, chipId);
+      expect(answer).not.toContain("Try one of the suggested questions");
+      // The chat adds the engine's figures for any salary the question names, as it does here.
+      expect(unknownAmounts(answer, buildFacts(p), whatIfFacts(p, chip[lang]), chip[lang])).toEqual([]);
+    },
+  );
 });
