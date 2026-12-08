@@ -17,7 +17,7 @@ export async function readPayslipPdf(data: Uint8Array): Promise<PayslipRead> {
   }
   // Pages are stacked top to bottom so rows from different pages never mix.
   const items: TextItem[] = pages.items.flatMap((page, p) =>
-    page.map((i) => ({ str: i.str, x: i.x, y: i.y - p * 10_000, fontSize: i.fontSize })),
+    page.map((i) => ({ str: i.str, x: i.x, y: i.y - p * 10_000, fontSize: i.fontSize, width: i.width })),
   );
   return readPayslip(items);
 }
