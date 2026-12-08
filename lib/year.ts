@@ -21,15 +21,19 @@ const taxYearStart = (order: number) => {
   return order % 12 >= 3 ? year : year - 1; // April (index 3) starts the tax year
 };
 
-/** Year so far up to the chosen month; null with fewer than two months in that tax year. */
+/** Who a payslip belongs to, so different people's payslips are never added together. */
+export const personKey = (s: PayslipRead) => (s.name ?? "").toLowerCase().replace(/[^a-zऀ-ॿ]+/g, " ").trim();
+
+/** Year so far for the same person, up to the chosen month; null with fewer than two months in that tax year. */
 export function yearSoFar(slips: PayslipRead[], active: PayslipRead): YearSoFar | null {
   const at = monthOrder(active.month);
   if (at === null) return null;
   const start = taxYearStart(at);
+  const who = personKey(active);
   const inYear = slips
     .filter((s) => {
       const o = monthOrder(s.month);
-      return o !== null && o <= at && taxYearStart(o) === start;
+      return o !== null && o <= at && taxYearStart(o) === start && personKey(s) === who;
     })
     .sort((a, b) => monthOrder(a.month)! - monthOrder(b.month)!);
   if (inYear.length < 2) return null;

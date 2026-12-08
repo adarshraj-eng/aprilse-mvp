@@ -139,14 +139,18 @@ export async function readFiles(files: File[], progress: Progress): Promise<File
     }
     try {
       const kind = await kindOf(file);
-      if (kind === "pdf") slips.push(...(await readPdf(file, progress, notes)));
-      else if (kind === "docx") slips.push(...(await readDocx(file, progress, notes)));
+      const found: PayslipRead[] = [];
+      if (kind === "pdf") found.push(...(await readPdf(file, progress, notes)));
+      else if (kind === "docx") found.push(...(await readDocx(file, progress, notes)));
       else if (kind === "image") {
         progress({ en: `AI is reading the photo${which}…`, hi: `AI फ़ोटो पढ़ रहा है${which}…` });
-        slips.push(...(await aiRead({ kind: "file", ...(await photoForAi(file)) })));
-      } else if (kind === "doc")
+        found.push(...(await aiRead({ kind: "file", ...(await photoForAi(file)) })));
+      }
+      // Each payslip remembers its file, so the library can say where it came from.
+      slips.push(...found.map((s) => ({ ...s, file: file.name.slice(0, 80) })));
+      if (kind === "doc")
         notes.push(`${file.name}: old Word files (.doc) can't be read. Save it as .docx or PDF and upload that.`);
-      else notes.push(`${file.name}: upload a PDF, a Word file (.docx) or a photo of your payslip.`);
+      else if (kind === "unknown") notes.push(`${file.name}: upload a PDF, a Word file (.docx) or a photo of your payslip.`);
     } catch (e) {
       notes.push(`${file.name}: ${e instanceof PayslipError ? e.message : "it couldn't be read."}`);
     }

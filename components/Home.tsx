@@ -80,8 +80,8 @@ export function Home({
             </button>
             {onChangeSlip && (
               <button type="button" className="ghost" onClick={onChangeSlip}>
-                <Icon name="swap" size={18} />
-                {t("change", "बदलें")}
+                <Icon name="files" size={18} />
+                {t("payslips", "सभी स्लिप")}
               </button>
             )}
           </div>

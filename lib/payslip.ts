@@ -31,6 +31,8 @@ export type PayslipRead = {
   warnings: string[];
   /** Read on the device from the file's text, or by AI from a photo, scan or unusual layout. */
   source?: "device" | "ai";
+  /** The uploaded file this payslip came from. */
+  file?: string;
 };
 
 export class PayslipError extends Error {}

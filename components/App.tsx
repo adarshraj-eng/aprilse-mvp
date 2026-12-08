@@ -1,13 +1,16 @@
 "use client";
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { groupByPerson, type Entry } from "@/lib/library";
 import { paydaySummary, type Screen } from "@/lib/payday";
 import type { PayslipRead } from "@/lib/payslip";
+import { sortSlips } from "@/lib/payslip-many";
 import { personaFromSlip, type Lang } from "@/lib/personas";
 import { RULES } from "@/lib/tax";
-import { yearSoFar } from "@/lib/year";
+import { personKey, yearSoFar } from "@/lib/year";
 import { Chat, useAsk } from "./Chat";
 import { Home, type SentRequest } from "./Home";
 import { Icon, type IconName } from "./Icon";
+import { Library } from "./Library";
 import { useScreenEnter } from "./motion";
 import { Payday } from "./Payday";
 import { Raise } from "./Raise";
@@ -43,26 +46,34 @@ function useMedia(query: string) {
   );
 }
 
+type Stage = "start" | "review" | "library" | "app";
+
 export function App() {
-  // Every payslip read from the files, latest month first, and the one being looked at.
-  const [slips, setSlips] = useState<PayslipRead[]>([]);
-  const [active, setActive] = useState(0);
+  // The library: every payslip uploaded so far. Viewing: the ones picked to look at, and the one on screen.
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [viewing, setViewing] = useState<string[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
-  const slip = slips[active] ?? null;
-  const [confirmed, setConfirmed] = useState(false);
+  const [deleted, setDeleted] = useState<Entry[]>([]);
+  const [stage, setStage] = useState<Stage>("start");
+  const nextId = useRef(0);
+
   const [lang, setLang] = useState<Lang>("en");
   const [screen, setScreen] = useState<Screen>("home");
   const [visited, setVisited] = useState<Screen[]>(["home"]);
   const [planSalary, setPlanSalary] = useState<number | null>(null);
   const [saveSalary, setSaveSalary] = useState<number | null>(null);
   const [sent, setSent] = useState<SentRequest | null>(null);
+
+  const slip = entries.find((e) => e.id === activeId)?.slip ?? null;
   const persona = useMemo(() => (slip ? personaFromSlip(slip) : null), [slip]);
   const summary = useMemo(() => (persona ? paydaySummary(persona) : null), [persona]);
-  const year = useMemo(() => (slip ? yearSoFar(slips, slip) : null), [slips, slip]);
+  // Year so far uses every payslip uploaded for this person, not just the ones being viewed.
+  const year = useMemo(() => (slip ? yearSoFar(entries.map((e) => e.slip), slip) : null), [entries, slip]);
   const ask = useAsk(persona, lang);
   const wide = useMedia("(min-width: 1320px) and (min-height: 541px)");
-  const stage = !persona ? "start" : confirmed ? "app" : "review";
-  const screenRef = useScreenEnter(`${persona?.id ?? "none"}-${stage}-${screen}`);
+  const screenRef = useScreenEnter(`${activeId ?? "none"}-${stage}-${screen}`);
   const t = pick(lang);
   const hi = lang === "hi";
 
@@ -80,7 +91,8 @@ export function App() {
     ask.send(question, chipId);
     if (!wide) go("ask");
   };
-  const reset = () => {
+  // A different payslip starts its checks afresh; the chat starts again too, as its facts change.
+  const resetChecks = () => {
     setScreen("home");
     setVisited(["home"]);
     setPlanSalary(null);
@@ -88,37 +100,69 @@ export function App() {
     setSent(null);
     ask.reset();
   };
-  const loadSlips = (read: PayslipRead[], readNotes: string[]) => {
-    reset();
-    setSlips(read);
-    setActive(0);
+
+  /** Adds payslips to the library. The same person and month twice keeps the fuller one. */
+  const addSlips = (read: PayslipRead[], readNotes: string[], fresh: boolean) => {
+    const base = fresh ? [] : entries;
+    const idOf = new Map(base.map((e) => [e.slip, e]));
+    const merged = sortSlips([...base.map((e) => e.slip), ...read]).map((s) => {
+      const had = idOf.get(s);
+      return had ?? { id: `p${nextId.current++}`, slip: s, colour: paydaySummary(personaFromSlip(s)).colour };
+    });
+    setEntries(merged);
     setNotes(readNotes);
-    setConfirmed(false);
+    setDeleted([]);
+    const kept = new Set(merged.map((e) => e.id));
+    setSelected((s) => s.filter((id) => kept.has(id)));
+    setViewing((v) => v.filter((id) => kept.has(id)));
+    if (fresh && merged.length === 1) {
+      // One payslip: straight to "here's what we read".
+      setActiveId(merged[0].id);
+      setStage("review");
+    } else setStage("library");
   };
-  const changeSlip = () => {
-    reset();
-    setSlips([]);
+  const startOver = () => {
+    resetChecks();
+    setEntries([]);
+    setSelected([]);
+    setViewing([]);
+    setActiveId(null);
     setNotes([]);
-    setConfirmed(false);
+    setDeleted([]);
+    setStage("start");
   };
-  // Switching month starts that month's checks afresh; the chat starts again too, as its facts change.
-  const pickMonth = (i: number) => {
-    reset();
-    setActive(i);
+  /** Shows the picked payslips, grouped by person, latest month first. The rest stay in the library. */
+  const view = (ids: string[]) => {
+    const order = groupByPerson(entries.filter((e) => ids.includes(e.id))).flatMap((g) => g.entries.map((e) => e.id));
+    if (!order.length) return;
+    resetChecks();
+    setViewing(order);
+    setActiveId(order[0]);
+    setStage("app");
   };
-  const monthSwitch =
-    slips.length > 1 ? (
-      <label className="month-switch">
-        <span className="visually-hidden">{t("Payslip month", "स्लिप का महीना")}</span>
-        <select value={active} onChange={(e) => pickMonth(Number(e.target.value))}>
-          {slips.map((s, i) => (
-            <option key={`${s.month}-${i}`} value={i}>
-              {s.month ?? t(`Payslip ${i + 1}`, `स्लिप ${i + 1}`)}
-            </option>
-          ))}
-        </select>
-      </label>
-    ) : null;
+  const remove = (ids: string[]) => {
+    const gone = entries.filter((e) => ids.includes(e.id));
+    const rest = entries.filter((e) => !ids.includes(e.id));
+    setEntries(rest);
+    setDeleted(gone);
+    setSelected((s) => s.filter((id) => !ids.includes(id)));
+    const stillViewing = viewing.filter((id) => !ids.includes(id));
+    setViewing(stillViewing);
+    if (activeId && ids.includes(activeId)) {
+      resetChecks();
+      setActiveId(stillViewing[0] ?? null);
+    }
+  };
+  const undo = () => {
+    setEntries((e) => [...e, ...deleted]);
+    setDeleted([]);
+    if (stage === "start") setStage("library");
+  };
+  const pick_ = (id: string) => {
+    if (id === activeId) return;
+    resetChecks();
+    setActiveId(id);
+  };
 
   const langToggle = (
     <div className="lang" role="group" aria-label="Language">
@@ -135,15 +179,17 @@ export function App() {
       april<span>se</span>
     </span>
   );
+  const activeLabel = slip ? [slip.name?.split(" ")[0], slip.month].filter(Boolean).join(" · ") : "";
 
-  // ---------- Start and check ----------
-  if (!persona || !summary || !confirmed) {
+  // ---------- Start, check and the library ----------
+  if (stage !== "app" || !persona || !summary || !slip) {
+    const shownStage: Stage = stage === "app" ? "library" : stage;
     return (
-      <div className="app" data-stage={stage}>
+      <div className="app" data-stage={shownStage}>
         <div className="main-col">
           <header className="topbar">
-            {stage === "review" ? (
-              <button type="button" className="back-button" onClick={changeSlip}>
+            {shownStage === "review" ? (
+              <button type="button" className="back-button" onClick={startOver}>
                 <Icon name="back" />
                 {t("Back", "वापस")}
               </button>
@@ -154,17 +200,25 @@ export function App() {
             {langToggle}
           </header>
           <main className="screen" ref={screenRef} lang={lang}>
-            {!persona ? (
-              <Start lang={lang} onRead={loadSlips} />
+            {shownStage === "start" || (!entries.length && !deleted.length) ? (
+              <Start lang={lang} onRead={(read, readNotes) => addSlips(read, readNotes, true)} />
+            ) : shownStage === "review" && persona ? (
+              <Review persona={persona} notes={notes} lang={lang} onConfirm={() => view([activeId!])} onRetry={startOver} />
             ) : (
-              <Review
-                persona={persona}
-                slips={slips}
-                notes={notes}
-                year={year}
+              <Library
                 lang={lang}
-                onConfirm={() => setConfirmed(true)}
-                onRetry={changeSlip}
+                entries={entries}
+                selected={selected}
+                setSelected={setSelected}
+                notes={notes}
+                onDismissNotes={() => setNotes([])}
+                undoCount={deleted.length}
+                onUndo={undo}
+                onView={view}
+                onDelete={remove}
+                onAdd={(read, readNotes) => addSlips(read, readNotes, false)}
+                onStartOver={startOver}
+                onBack={viewing.length && activeId ? { label: activeLabel, go: () => setStage("app") } : undefined}
               />
             )}
           </main>
@@ -184,6 +238,11 @@ export function App() {
   // If the window widens while the chat page is open, the chat moves to the side panel and Home shows.
   const shown: Screen = screen === "ask" && wide ? "home" : screen;
   const defaultSave = persona.raise?.newAnnualGross ?? persona.annualGross;
+  const viewed = viewing.map((v) => entries.find((e) => e.id === v)).filter((e): e is Entry => Boolean(e));
+  const viewedPeople = groupByPerson(viewed);
+  const myMonths = viewed.filter((e) => personKey(e.slip) === personKey(slip));
+  const toLibrary = () => setStage("library");
+
   const tabs: Record<Screen, ReactNode> = {
     home: (
       <Home
@@ -194,7 +253,7 @@ export function App() {
         seenPayslip={visited.includes("payslip")}
         sent={sent}
         year={year}
-        onChangeSlip={changeSlip}
+        onChangeSlip={toLibrary}
         onAsk={askAbout}
       />
     ),
@@ -253,9 +312,9 @@ export function App() {
           ))}
         </ul>
         <div className="nav-foot">
-          <button type="button" className="ghost small-button" onClick={changeSlip}>
-            <Icon name="swap" size={18} />
-            {t("Change payslip", "स्लिप बदलें")}
+          <button type="button" className="ghost small-button" onClick={toLibrary}>
+            <Icon name="files" size={18} />
+            {t(`All payslips · ${entries.length}`, `सभी स्लिप · ${entries.length}`)}
           </button>
           <p className="concept-note">
             {t(
@@ -282,12 +341,42 @@ export function App() {
               <p className="name">{persona.name || t("Your pay", "आपकी सैलरी")}</p>
             </div>
           </div>
-          {monthSwitch}
           <button type="button" className={`status-chip status-${summary.colour}`} onClick={() => go("payslip")}>
             <span className="dot" aria-hidden="true" />
             {STATUS_SHORT[summary.colour][lang]}
           </button>
           {langToggle}
+
+          <div className="viewbar">
+            <button type="button" className="ghost small-button" onClick={toLibrary}>
+              <Icon name="files" size={18} />
+              {t(`All payslips · ${entries.length}`, `सभी स्लिप · ${entries.length}`)}
+            </button>
+            {viewedPeople.length > 1 && (
+              <label className="month-switch">
+                <span className="visually-hidden">{t("Person", "व्यक्ति")}</span>
+                <select value={personKey(slip)} onChange={(e) => pick_(viewedPeople.find((g) => g.key === e.target.value)!.entries[0].id)}>
+                  {viewedPeople.map((g) => (
+                    <option key={g.key} value={g.key}>
+                      {g.name || t("Name not shown", "नाम नहीं")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {myMonths.length > 1 && (
+              <label className="month-switch">
+                <span className="visually-hidden">{t("Month", "महीना")}</span>
+                <select value={activeId ?? ""} onChange={(e) => pick_(e.target.value)}>
+                  {myMonths.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.slip.month ?? t("Month not shown", "महीना नहीं")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
         </header>
 
         <main className="screen" id="content" ref={screenRef} lang={lang}>

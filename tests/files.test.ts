@@ -35,6 +35,17 @@ describe("many months in one file", () => {
     expect(yearSoFar(slips, slips.find((s) => s.month === "August 2026")!)!.months).toBe(2);
   });
 
+  it("never adds different people's payslips together", async () => {
+    const { slips } = readPages(await pdfPages(new Uint8Array(file("arjun-6-months.pdf"))));
+    const others = ["riya", "sunita", "neha", "farhan", "meera"].map((id) => sampleRead(sample(id)));
+    const all = sortSlips([...slips, ...others]);
+    expect(all).toHaveLength(11);
+    const arjunDec = all.find((s) => s.name === "Arjun Mehta" && s.month === "December 2026")!;
+    expect(yearSoFar(all, arjunDec)).toMatchObject({ months: 6, tdsCut: 13_002, taxDue: 13_000 });
+    // One December payslip for Riya: no year so far, rather than borrowing Arjun's months.
+    expect(yearSoFar(all, all.find((s) => s.name === "Riya Sharma")!)).toBeNull();
+  });
+
   it("flags tax cut by mistake across months, and needs two months", () => {
     const neha = sampleRead(sample("neha"));
     const months = ["October 2026", "November 2026"].map((month) => ({ ...neha, month }));
