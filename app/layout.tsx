@@ -12,7 +12,15 @@ export const metadata: Metadata = {
   description: "A Mesa BSL concept for SalarySe: payslip explained, tax worked out by a rules engine, one suggested step.",
 };
 
-export const viewport: Viewport = { themeColor: "#070708", viewportFit: "cover", colorScheme: "dark" };
+// interactiveWidget: on Android the page shrinks above the keyboard instead of scrolling under it.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#070708",
+  viewportFit: "cover",
+  colorScheme: "dark",
+  interactiveWidget: "resizes-content",
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

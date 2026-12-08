@@ -1215,7 +1215,7 @@ p {
 }
 /* Ask page: the chat fills the screen between the top bar and the menu, so nothing scrolls away */
 .app[data-screen="ask"] .main-col {
-  height: 100dvh;
+  height: var(--visible-h, 100dvh);
   min-height: 0;
 }
 .app[data-screen="ask"] .screen {
@@ -1225,6 +1225,11 @@ p {
   padding-bottom: 12px;
 }
 .app[data-screen="ask"] .trust {
+  display: none;
+}
+/* Phone keyboard open on the Ask page: room for the messages, the heading and the typing box. */
+html[data-keyboard="open"] .app[data-screen="ask"] .chat .chips,
+html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
   display: none;
 }
 .topbar {

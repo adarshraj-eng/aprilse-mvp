@@ -137,10 +137,12 @@ export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: 
   const last = asked[asked.length - 1];
   const chips = followUps(persona, asked, last);
   const [draft, setDraft] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
+  // New messages scroll the message list only, never the page, so the heading and typing box stay put.
   useEffect(() => {
-    if (messages.length) endRef.current?.scrollIntoView({ block: "nearest" });
+    const log = logRef.current;
+    if (messages.length && log) log.scrollTop = log.scrollHeight;
   }, [messages.length, busy]);
 
   return (
@@ -152,7 +154,7 @@ export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: 
         </button>
       </div>
 
-      <div className="chat-log" aria-live="polite">
+      <div className="chat-log" aria-live="polite" ref={logRef}>
         <div className="bubble bubble-ai">
           <p>
             {t(
@@ -182,7 +184,6 @@ export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: 
             {t("AprilSe is thinking…", "AprilSe सोच रहा है…")}
           </div>
         )}
-        <div ref={endRef} />
       </div>
 
       {chips.length > 0 && (

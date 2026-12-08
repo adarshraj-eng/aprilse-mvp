@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { groupByPerson, type Entry } from "@/lib/library";
 import { paydaySummary, statusLabel, type Screen } from "@/lib/payday";
 import type { PayslipRead } from "@/lib/payslip";
@@ -68,6 +68,33 @@ export function App() {
   const ask = useAsk(persona, lang);
   const wide = useMedia("(min-width: 1320px) and (min-height: 541px)");
   const screenRef = useScreenEnter(`${activeId ?? "none"}-${stage}-${screen}`);
+
+  // On a phone the keyboard covers part of the screen. While the Ask page is open, fit it to the part
+  // that is still visible and keep the page at the top, so the heading, Talk to a CA and the typing box
+  // never scroll away.
+  const askPageOpen = stage === "app" && screen === "ask" && !wide;
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!askPageOpen || !vv) return;
+    const root = document.documentElement;
+    let full = vv.height;
+    const fit = () => {
+      full = Math.max(full, vv.height);
+      root.style.setProperty("--visible-h", `${Math.round(vv.height)}px`);
+      // Keyboard open: the person is typing their own question, so the suggestions step aside.
+      root.dataset.keyboard = vv.height < full * 0.8 ? "open" : "";
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      root.style.removeProperty("--visible-h");
+      delete root.dataset.keyboard;
+    };
+  }, [askPageOpen]);
   const t = pick(lang);
   const hi = lang === "hi";
 
