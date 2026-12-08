@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { groupByPerson, type Entry } from "@/lib/library";
-import { paydaySummary, type Screen } from "@/lib/payday";
+import { paydaySummary, statusLabel, type Screen } from "@/lib/payday";
 import type { PayslipRead } from "@/lib/payslip";
 import { sortSlips } from "@/lib/payslip-many";
 import { personaFromSlip, type Lang } from "@/lib/personas";
@@ -26,12 +26,6 @@ const NAV: { id: Screen; icon: IconName; en: string; hi: string }[] = [
   { id: "plan", icon: "plan", en: "plan", hi: "प्लान" },
   { id: "ask", icon: "ask", en: "ask", hi: "पूछें" },
 ];
-
-const STATUS_SHORT = {
-  green: { en: "tax ok", hi: "टैक्स ठीक" },
-  amber: { en: "money to save", hi: "पैसा बचेगा" },
-  red: { en: "check tax cut", hi: "टैक्स जाँचें" },
-};
 
 /** Media query as state, without effects: true on wide desktops where the chat panel is always open. */
 function useMedia(query: string) {
@@ -343,7 +337,7 @@ export function App() {
           </div>
           <button type="button" className={`status-chip status-${summary.colour}`} onClick={() => go("payslip")}>
             <span className="dot" aria-hidden="true" />
-            {STATUS_SHORT[summary.colour][lang]}
+            {statusLabel(persona, summary)[lang]}
           </button>
           {langToggle}
 

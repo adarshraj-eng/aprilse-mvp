@@ -3,13 +3,17 @@
 // actual pay, unpaid leave as a deduction, a bonus month, a printed CTC, the old regime, a high
 // earner with employer NPS, low pay with ESIC, the marginal-relief zone, Hindi labels, plain
 // "label : value" text, two people in one PDF, and Word files.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { fallbackAnswer } from "@/lib/answers";
 import { docxToItems } from "@/lib/docx";
 import { buildFacts, whatIfsIn } from "@/lib/facts";
-import { paydaySummary } from "@/lib/payday";
+import { Nps } from "@/components/Nps";
+import { Review } from "@/components/Review";
+import { paydaySummary, statusLabel } from "@/lib/payday";
 import type { PayslipRead } from "@/lib/payslip";
 import { readPages } from "@/lib/payslip-many";
 import { pdfPages } from "@/lib/payslip-pdf";
@@ -118,5 +122,35 @@ describe("answers when the AI is busy", () => {
 
   it("doesn't read a CTC figure as a salary to work tax out on", () => {
     expect(whatIfsIn("My CTC is 15 lakh, what is my tax?", 13_80_000)).toEqual([]);
+  });
+});
+
+describe("what the screens say about them", () => {
+  const noop = () => {};
+  const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el).replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+
+  it("the status chip says what is going on", async () => {
+    const label = async (f: string) => {
+      const p = personaFromSlip(await slipOf(f));
+      return statusLabel(p, paydaySummary(p)).en;
+    };
+    expect(await label("u10-old-regime.pdf")).toBe("old regime");
+    expect(await label("u11-relief-zone.pdf")).toBe("tax due later");
+    expect(await label("u03-label-value-text.pdf")).toBe("extra tax cut");
+    expect(await label("u06-bonus-and-arrears.pdf")).toBe("check tax cut");
+  });
+
+  it("the confirm screen explains a bonus month and an old-regime slip", async () => {
+    const bonus = personaFromSlip(await slipOf("u06-bonus-and-arrears.pdf"));
+    expect(html(createElement(Review, { persona: bonus, lang: "en", onConfirm: noop, onRetry: noop }))).toContain("with this month's one-off pay counted once");
+    const old = await slipOf("u10-old-regime.pdf");
+    expect(old.warnings.join(" ")).toContain("old tax regime");
+  });
+
+  it("Save tax doesn't offer employer NPS that is already at the limit", async () => {
+    const p = personaFromSlip(await slipOf("u07-high-earner-employer-nps.pdf"));
+    const t = html(createElement(Nps, { persona: p, lang: "en", salary: p.annualGross }));
+    expect(t).toContain("already puts ₹21,000 a month into NPS");
+    expect(t).not.toContain("most allowed (14% of basic)");
   });
 });

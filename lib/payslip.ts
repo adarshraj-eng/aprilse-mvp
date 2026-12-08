@@ -325,6 +325,8 @@ export function readPayslip(items: TextItem[]): PayslipRead {
   const annualGross = year.annualGross;
 
   const text = rows.map((r) => r.map((c) => c.str).join(" "));
+  const regime = findRegime(text.join(" "));
+  if (regime === "old") warnings.push("Your slip says you chose the old tax regime. AprilSe's tax check uses the new regime, so compare both before you decide.");
 
   return {
     month: findMonth(text),
@@ -341,7 +343,7 @@ export function readPayslip(items: TextItem[]): PayslipRead {
     net,
     raise: findRaise(text, annualGross),
     warnings,
-    regime: findRegime(text.join(" ")),
+    regime,
   };
 }
 

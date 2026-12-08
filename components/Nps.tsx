@@ -38,6 +38,7 @@ export function Nps({
   const nps = npsCheck({ existingEmployerNps: (persona.slip.employerNps ?? 0) * 12, grossSalary: salary, annualBasic: basic, employerPf: Math.round(basic * 0.12) });
   const perks = perksOption({ grossSalary: salary });
   const [choice, setChoice] = useState<Choice>(initialChoice ?? (perks ? "perks" : nps.zeroTax ? "npsMin" : "npsMax"));
+  const employerNpsNow = persona.slip.employerNps ?? 0;
   const [stage, setStage] = useState<NpsStage>(initialStage);
 
   const npsOpt = choice === "npsMin" && nps.zeroTax ? nps.zeroTax : nps.max;
@@ -236,14 +237,23 @@ export function Nps({
             </span>
           </label>
         )}
-        <label className={`option${choice === "npsMax" ? " option-on" : ""}`}>
-          <input type="radio" name="structure" checked={choice === "npsMax"} onChange={() => setChoice("npsMax")} />
-          <span>
-            <b>{t("Employer NPS, most allowed (14% of basic)", "कंपनी NPS, सबसे ज़्यादा (मूल वेतन का 14%)")}</b>
-            <br />
-            {t(`${rupees(nps.max.employerNps)} a year · retirement, till 60`, `साल का ${rupees(nps.max.employerNps)} · रिटायरमेंट, 60 तक`)}
-          </span>
-        </label>
+        {nps.max.employerNps > 0 || !employerNpsNow ? (
+          <label className={`option${choice === "npsMax" ? " option-on" : ""}`}>
+            <input type="radio" name="structure" checked={choice === "npsMax"} onChange={() => setChoice("npsMax")} />
+            <span>
+              <b>{t("Employer NPS, most allowed (14% of basic)", "कंपनी NPS, सबसे ज़्यादा (मूल वेतन का 14%)")}</b>
+              <br />
+              {t(`${rupees(nps.max.employerNps)} a year · retirement, till 60`, `साल का ${rupees(nps.max.employerNps)} · रिटायरमेंट, 60 तक`)}
+            </span>
+          </label>
+        ) : (
+          <p className="muted small">
+            {t(
+              `Employer NPS: your employer already puts ${rupees(employerNpsNow)} a month into NPS, the most allowed, so there's no more room there.`,
+              `कंपनी NPS: आपकी कंपनी पहले से हर महीने ${rupees(employerNpsNow)} NPS में डालती है, जो सबसे ज़्यादा सीमा है, इसलिए वहाँ और जगह नहीं है।`,
+            )}
+          </p>
+        )}
       </fieldset>
 
       <section className="card">

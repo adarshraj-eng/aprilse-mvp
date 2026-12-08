@@ -131,6 +131,8 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
 
   const year = yearlyGross(earnings, num(o.annualGross));
   warnings.push(...year.warnings);
+  const regime = findRegime(`tax regime: ${text(o.taxRegime) ?? ""}`);
+  if (regime === "old") warnings.push("Your slip says you chose the old tax regime. AprilSe's tax check uses the new regime, so compare both before you decide.");
   const annualGross = year.annualGross;
   const revised = num(o.revisedAnnualSalary);
   const from = text(o.revisedFrom, 30);
@@ -153,7 +155,7 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
         ? { newAnnualGross: revised, from: (from && findMonth([from])) ?? from ?? "your next appraisal" }
         : null,
     warnings,
-    regime: findRegime(`tax regime: ${text(o.taxRegime) ?? ""}`),
+    regime,
     source: "ai",
   };
 }

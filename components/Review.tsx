@@ -103,10 +103,15 @@ export function Review({
       <p className="muted small">
         {slip.annualGrossPrinted
           ? t(`Annual salary ${lakhs(persona.annualGross)}, from the slip.`, `सालाना सैलरी ${lakhs(persona.annualGross)}, स्लिप से।`)
-          : t(
-              `Annual salary ${lakhs(persona.annualGross)}, worked out as 12 × this month's pay.`,
-              `सालाना सैलरी ${lakhs(persona.annualGross)}, इस महीने की सैलरी × 12 से।`,
-            )}
+          : persona.oneOff
+            ? t(
+                `Annual salary ${lakhs(persona.annualGross)}, worked out as 12 × regular monthly pay, with this month's one-off pay counted once.`,
+                `सालाना सैलरी ${lakhs(persona.annualGross)}, नियमित मासिक सैलरी × 12 से, और इस महीने की एक बार की रकम एक ही बार गिनी गई।`,
+              )
+            : t(
+                `Annual salary ${lakhs(persona.annualGross)}, worked out as 12 × this month's pay.`,
+                `सालाना सैलरी ${lakhs(persona.annualGross)}, इस महीने की सैलरी × 12 से।`,
+              )}
         {persona.raise &&
           t(
             ` Revised salary ${lakhs(persona.raise.newAnnualGross)} from ${persona.raise.from}.`,

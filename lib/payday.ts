@@ -114,6 +114,15 @@ export function annualBills(p: Persona): number {
   return (p.unclaimedAllowances ?? []).reduce((t, a) => t + a.monthly * 12, 0);
 }
 
+/** The short label on the status chip: what is actually going on, not just the colour. */
+export function statusLabel(p: Persona, s: PaydaySummary): Bilingual {
+  if (p.regime === "old") return { en: "old regime", hi: "पुरानी व्यवस्था" };
+  if (s.tds.status === "wrongly-cut") return { en: "check tax cut", hi: "टैक्स जाँचें" };
+  if (s.tds.status === "too-low") return { en: "tax due later", hi: "टैक्स बाद में कटेगा" };
+  if (s.tds.status === "too-high") return { en: "extra tax cut", hi: "ज़्यादा टैक्स कटा" };
+  return s.colour === "amber" ? { en: "money to save", hi: "पैसा बचेगा" } : { en: "tax ok", hi: "टैक्स ठीक" };
+}
+
 export function paydaySummary(p: Persona): PaydaySummary {
   const gross = sum(p.earnings);
   const deductions = sum(p.deductions) + p.tdsThisMonth;
