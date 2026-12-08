@@ -3,7 +3,7 @@ import { POST as chat } from "@/app/api/chat/route";
 import { POST as explain } from "@/app/api/explain/route";
 import { allChipsFor, chipsFor, fallbackAnswer, followUps, looksSensitive, topicOf } from "@/lib/answers";
 import { parseMessages, parseSlip } from "@/lib/api-types";
-import { amountsIn, buildFacts, salaryMentions, unknownAmounts, whatIfFacts } from "@/lib/facts";
+import { amountsIn, buildFacts, salaryMentions, unknownAmounts, whatIfFacts, whatIfsIn } from "@/lib/facts";
 import { samplePersona as getPersona } from "@/lib/sample-persona";
 import { SAMPLE_SLIPS } from "@/lib/samples";
 import { rupees } from "@/lib/format";
@@ -91,6 +91,59 @@ describe("what-if salaries", () => {
     const a = fallbackAnswer(getPersona("riya"), "What would my tax be at 18 lakh?", "en");
     expect(a).toContain("On ₹18L a year");
     expect(a).toContain(rupees(salaryTax({ grossSalary: 18_00_000 }).total));
+  });
+});
+
+describe("bonuses and raises people ask about", () => {
+  const riya = getPersona("riya");
+  const neha = getPersona("neha");
+
+  it("reads a bonus, a % hike and a raise by an amount, in English and Hindi", () => {
+    expect(whatIfsIn("If I get a bonus of 1 lakh in March, how much tax will I pay?", 11_40_000)).toEqual([
+      { kind: "bonus", gross: 12_40_000, amount: 1_00_000 },
+    ]);
+    expect(whatIfsIn("If I get a bonus of 50,000, how much tax?", 7_20_000)).toEqual([{ kind: "bonus", gross: 7_70_000, amount: 50_000 }]);
+    expect(whatIfsIn("what about a 50k bonus", 7_20_000)).toEqual([{ kind: "bonus", gross: 7_70_000, amount: 50_000 }]);
+    expect(whatIfsIn("अगर 50 हज़ार का बोनस मिले तो?", 7_20_000)).toEqual([{ kind: "bonus", gross: 7_70_000, amount: 50_000 }]);
+    expect(whatIfsIn("What if I get a 20% hike?", 7_20_000)).toEqual([{ kind: "hike-pct", gross: 8_64_000, pct: 20 }]);
+    expect(whatIfsIn("अगर मुझे 20% हाइक मिले तो टैक्स कितना होगा?", 7_20_000)).toEqual([{ kind: "hike-pct", gross: 8_64_000, pct: 20 }]);
+    expect(whatIfsIn("I'm getting a raise of 2 lakh", 11_40_000)).toEqual([{ kind: "hike-amount", gross: 13_40_000, amount: 2_00_000 }]);
+    expect(whatIfsIn("What would my tax be at 18 lakh?", 11_40_000)).toEqual([{ kind: "salary", gross: 18_00_000 }]);
+  });
+
+  it("leaves other questions alone", () => {
+    for (const q of [
+      "What happens to my tax after the raise?",
+      "How much HRA can I claim? I pay 25,000 rent a month.",
+      "My old employer cut 20,000 TDS. What should I do?",
+      "Is my PF taxable?",
+    ])
+      expect(whatIfsIn(q, 11_40_000)).toEqual([]);
+  });
+
+  it("gives the AI the engine's numbers for a bonus, so its answer passes the number check", () => {
+    const q = "If I get a bonus of 1 lakh in March, how much tax will I pay?";
+    const f = whatIfFacts(riya, q);
+    const withBonus = salaryTax({ grossSalary: 12_40_000 }).total;
+    expect(f).toContain("a bonus of ₹1,00,000");
+    expect(f).toContain(`tax ${rupees(withBonus)} for the year`);
+    const reply = `With the bonus your income is ₹12,40,000 and your tax for the year is ${rupees(withBonus)}.`;
+    expect(unknownAmounts(reply, buildFacts(riya), f, q)).toEqual([]);
+  });
+
+  it("answers bonus and hike questions from the engine when the AI is off", () => {
+    const bonus = fallbackAnswer(riya, "If I get a bonus of 1 lakh in March, how much tax will I pay?", "en");
+    expect(bonus).toContain("A ₹1,00,000 bonus makes your income this year ₹12,40,000");
+    expect(bonus).not.toContain("On ₹1L a year");
+    const hike = fallbackAnswer(neha, "अगर मुझे 20% हाइक मिले तो टैक्स कितना होगा?", "hi");
+    expect(hike).toContain("20% बढ़ोतरी");
+    expect(hike).toContain(rupees(8_64_000));
+    for (const [p, q, a] of [
+      [riya, "If I get a bonus of 1 lakh in March, how much tax will I pay?", bonus],
+      [neha, "अगर मुझे 20% हाइक मिले तो टैक्स कितना होगा?", hike],
+    ] as const)
+      expect(unknownAmounts(a, buildFacts(p), whatIfFacts(p, q), q)).toEqual([]);
+    expect(topicOf("What if I get a 20% hike?")).toBe("what-if");
   });
 });
 

@@ -167,15 +167,106 @@ export function salaryMentions(text: string): number[] {
   return [...found].filter((n) => n >= 1_00_000 && n <= 5_00_00_000).slice(0, 2);
 }
 
-/** Engine results for salaries the employee asked about, so the AI can quote them without calculating. */
-export function whatIfFacts(p: Persona, userText: string): string {
-  return salaryMentions(userText)
-    .map((g) => {
+/**
+ * What the employee is asking about: a new salary ("at 18 lakh"), a bonus on top of this
+ * year's pay ("a bonus of ₹50,000"), or a raise by a percentage ("a 20% hike") or an amount
+ * ("a raise of 2 lakh"). Each comes with the yearly income the engine should work out.
+ */
+export type WhatIf =
+  | { kind: "salary"; gross: number }
+  | { kind: "bonus"; gross: number; amount: number }
+  | { kind: "hike-pct"; gross: number; pct: number }
+  | { kind: "hike-amount"; gross: number; amount: number };
+
+// Hindi letters with a dot (ज़, ढ़) can be typed two ways, so every pattern and question is normalised first.
+const nfc = (s: string) => s.normalize("NFC");
+const AMT = nfc(String.raw`(?:₹|rs\.?\s?|inr\s?)?\s?(\d[\d,]*(?:\.\d+)?)\s*(lakhs?|lacs?|l(?![a-z])|k(?![a-z])|thousand|हज़ार|हजार|लाख)?`);
+const BONUS_WORD = nfc(String.raw`(?:bonus|incentive|बोनस|इंसेंटिव)`);
+const HIKE_WORD = nfc(String.raw`(?:hike|raise|increment|increase|appraisal|हाइक|बढ़ोतरी|बढ़ोत्तरी|इंक्रीमेंट)`);
+const LAKH_UNIT = new RegExp(nfc("^(lakhs?|lacs?|l|लाख)$"));
+const THOUSAND_UNIT = new RegExp(nfc("^(k|thousand|हज़ार|हजार)$"));
+
+function toRupees(num: string, unit: string | undefined): number {
+  const n = Number(num.replace(/,/g, ""));
+  const u = nfc((unit ?? "").toLowerCase());
+  if (LAKH_UNIT.test(u)) return Math.round(n * 1_00_000);
+  if (THOUSAND_UNIT.test(u)) return Math.round(n * 1_000);
+  return Math.round(n);
+}
+
+/** The first amount written next to one of the words, before it ("50k bonus") or after it ("bonus of 50k"). */
+function amountBeside(text: string, word: string): number | null {
+  const after = new RegExp(`${word}\\s*(?:of|is|worth|by|:|ka|का|की)?\\s*${AMT}`, "i").exec(text);
+  const before = new RegExp(`${AMT}\\s*(?:rupees\\s*|रुपये\\s*)?(?:ka\\s*|का\\s*|की\\s*|as\\s*(?:a\\s*)?)?${word}`, "i").exec(text);
+  for (const m of [after, before]) {
+    if (!m) continue;
+    const n = toRupees(m[1], m[2]);
+    if (n >= 1_000 && n <= 1_00_00_000) return n;
+  }
+  return null;
+}
+
+/** Up to two what-ifs in a question, worked out against today's yearly salary. */
+export function whatIfsIn(question: string, base: number): WhatIf[] {
+  const text = nfc(question);
+  const out: WhatIf[] = [];
+  const used = new Set<number>();
+  const bonus = amountBeside(text, BONUS_WORD);
+  if (bonus) {
+    out.push({ kind: "bonus", gross: base + bonus, amount: bonus });
+    used.add(bonus);
+  }
+  if (new RegExp(HIKE_WORD, "i").test(text)) {
+    const pct = /(\d+(?:\.\d+)?)\s*(?:%|percent|per cent|प्रतिशत)/i.exec(text);
+    const p = pct ? Number(pct[1]) : 0;
+    if (p > 0 && p <= 200) out.push({ kind: "hike-pct", gross: Math.round(base * (1 + p / 100)), pct: p });
+    else {
+      // "a raise of 2 lakh" adds to pay; "a raise to 13.5 lakh" is a new salary, read below.
+      const by = new RegExp(`${HIKE_WORD}\\s*(?:of|by|ka|का|की)\\s*${AMT}|${AMT}\\s*(?:ka\\s*|का\\s*|की\\s*)?${HIKE_WORD}`, "i").exec(text);
+      const n = by ? toRupees(by[1] ?? by[3], by[2] ?? by[4]) : 0;
+      if (n >= 1_000 && n <= 1_00_00_000) {
+        out.push({ kind: "hike-amount", gross: base + n, amount: n });
+        used.add(n);
+      }
+    }
+  }
+  for (const g of salaryMentions(text)) if (!used.has(g)) out.push({ kind: "salary", gross: g });
+  return out.filter((w) => w.gross > 0).slice(0, 2);
+}
+
+/** "₹8.64L (₹8,64,000)" when the short form is exact, otherwise just "₹8,64,123". */
+function both(g: number): string {
+  const short = lakhs(g);
+  return amountsIn(short)[0] === g ? `${short} (${rupees(g)})` : rupees(g);
+}
+
+/** Engine results for salaries, bonuses and raises the employee asked about, so the AI can quote them without calculating. */
+export function whatIfFacts(p: Persona, userText: string, when = "asked by the employee"): string {
+  const today = salaryTax({ grossSalary: p.annualGross }).total;
+  return whatIfsIn(userText, p.annualGross)
+    .map((w) => {
+      const g = w.gross;
       const t = salaryTax({ grossSalary: g });
+      if (w.kind === "bonus") {
+        const extra = Math.max(0, t.total - today);
+        return `WHAT-IF (${when}), a bonus of ${rupees(w.amount)} this year on top of today's salary of ${rupees(
+          p.annualGross,
+        )}: income for the year ${both(g)}; taxable ${rupees(t.taxableIncome)}; tax ${rupees(t.total)} for the year against ${rupees(
+          today,
+        )} without the bonus, so the bonus adds ${rupees(extra)} of tax and about ${rupees(w.amount - extra)} of it is left after tax. A bonus is taxed as salary in the year it is paid.${
+          t.marginalRelief ? ` Marginal relief applies (${rupees(t.marginalRelief)}).` : ""
+        }`;
+      }
       const pay = monthlyPay(p, g);
       const nb = annualBasicAt(p, g);
+      const lead =
+        w.kind === "hike-pct"
+          ? `WHAT-IF (${when}), a ${w.pct}% raise takes salary from ${rupees(p.annualGross)} to ${both(g)} a year`
+          : w.kind === "hike-amount"
+            ? `WHAT-IF (${when}), a raise of ${rupees(w.amount)} takes salary from ${rupees(p.annualGross)} to ${both(g)} a year`
+            : `WHAT-IF (${when}), salary ${lakhs(g)} (${rupees(g)}) a year`;
       const lines = [
-        `WHAT-IF (asked by the employee), salary ${lakhs(g)} (${rupees(g)}) a year: taxable ${rupees(t.taxableIncome)}; tax ${rupees(
+        `${lead}: taxable ${rupees(t.taxableIncome)}; tax ${rupees(
           t.total,
         )} a year, about ${rupees(t.monthlyTax)} a month; take-home about ${rupees(pay.takeHome)} a month with today's pay structure.${
           t.marginalRelief ? ` Marginal relief applies (${rupees(t.marginalRelief)}).` : ""

@@ -38,8 +38,16 @@ export async function POST(req: Request) {
   if (rateLimited(clientIp(req))) return fallback("rate-limit");
 
   // Facts: the payslip and engine results, plus engine results for any salary the employee asks about.
-  const userWords = messages.filter((m) => m.role === "user").map((m) => m.text).join("\n");
-  const facts = [buildFacts(persona), whatIfFacts(persona, userWords)].filter(Boolean).join("\n");
+  const userTexts = messages.filter((m) => m.role === "user").map((m) => m.text);
+  const userWords = userTexts.join("\n");
+  // What the employee asks now comes first, so earlier what-ifs in the chat can't crowd it out.
+  const facts = [
+    buildFacts(persona),
+    whatIfFacts(persona, question, "asked just now"),
+    whatIfFacts(persona, userTexts.slice(0, -1).join("\n"), "asked earlier in this chat"),
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   // Gemini takes alternating user and model turns, so merge any back-to-back messages.
   const contents: Content[] = [];

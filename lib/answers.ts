@@ -1,6 +1,6 @@
 // Suggested questions for the chat, and pre-written answers built from the engine's numbers.
 // The pre-written answers show when live AI is off, fails, or fails the number check.
-import { salaryMentions } from "./facts";
+import { whatIfsIn, type WhatIf } from "./facts";
 import { lakhs, rupees } from "./format";
 import { payslipExplanation } from "./explain";
 import { annualBasicAt, annualBills, monthlyPay, paydaySummary } from "./payday";
@@ -88,7 +88,8 @@ export function followUps(p: Persona, asked: string[], last?: string): Chip[] {
 
 /** Which suggested question a typed question is closest to, if any. */
 export function topicOf(question: string): string | undefined {
-  if (salaryMentions(question).length) return "what-if";
+  // Any salary will do here: this only asks whether the question is a what-if.
+  if (whatIfsIn(question, 1_00_000).length) return "what-if";
   return KEYWORDS.find(([re]) => re.test(question))?.[1];
 }
 
@@ -301,8 +302,8 @@ function answerFor(p: Persona, id: string): Answer | null {
 }
 
 const GENERIC: Answer = {
-  en: "I can explain your payslip, your tax, a raise, SmartPerks or NPS, using AprilSe's tax check. Try one of the suggested questions.",
-  hi: "मैं आपकी सैलरी स्लिप, टैक्स, सैलरी बढ़ोतरी, SmartPerks या NPS समझा सकता हूँ, AprilSe की टैक्स जाँच के आधार पर। ऊपर दिए सवालों में से कोई पूछें।",
+  en: "I can't work that one out from your payslip. I can explain your payslip and your tax, and what a raise, a bonus, SmartPerks or NPS would do; for anything else, tap Talk to a CA. Try one of the suggested questions.",
+  hi: "यह मैं आपकी सैलरी स्लिप से नहीं निकाल सकता। मैं आपकी सैलरी स्लिप और टैक्स समझा सकता हूँ, और बता सकता हूँ कि बढ़ोतरी, बोनस, SmartPerks या NPS से क्या बदलेगा; बाकी के लिए 'CA से बात करें' दबाएँ। ऊपर दिए सवालों में से कोई पूछें।",
 };
 
 const KEYWORDS: [RegExp, string][] = [
@@ -335,11 +336,44 @@ function whatIfAnswer(p: Persona, g: number): Answer {
   };
 }
 
+/** Engine answer for a bonus, a raise or a new salary the employee asked about. */
+function scenarioAnswer(p: Persona, w: WhatIf): Answer {
+  if (w.kind === "bonus") {
+    const today = salaryTax({ grossSalary: p.annualGross }).total;
+    const t = salaryTax({ grossSalary: w.gross });
+    const extra = Math.max(0, t.total - today);
+    return {
+      en: `A ${rupees(w.amount)} bonus makes your income this year ${rupees(w.gross)}. AprilSe's tax check gives tax of ${rupees(
+        t.total,
+      )} for the year, against ${rupees(today)} without it, so the bonus adds ${rupees(extra)} of tax and about ${rupees(
+        w.amount - extra,
+      )} of it is yours after tax. A bonus is taxed as salary in the year it is paid.`,
+      hi: `${rupees(w.amount)} के बोनस से इस साल आपकी आमदनी ${rupees(w.gross)} होगी। AprilSe की टैक्स जाँच के हिसाब से साल का टैक्स ${rupees(
+        t.total,
+      )} होगा, बोनस के बिना ${rupees(today)}, यानी बोनस पर ${rupees(extra)} टैक्स लगेगा और लगभग ${rupees(
+        w.amount - extra,
+      )} आपके हाथ में आएँगे। बोनस पर उसी साल सैलरी की तरह टैक्स लगता है।`,
+    };
+  }
+  const base = whatIfAnswer(p, w.gross);
+  if (w.kind === "hike-pct")
+    return {
+      en: `A ${w.pct}% raise takes your salary from ${rupees(p.annualGross)} to ${rupees(w.gross)} a year. ${base.en}`,
+      hi: `${w.pct}% बढ़ोतरी से आपकी सैलरी ${rupees(p.annualGross)} से ${rupees(w.gross)} सालाना हो जाएगी। ${base.hi}`,
+    };
+  if (w.kind === "hike-amount")
+    return {
+      en: `A raise of ${rupees(w.amount)} takes your salary from ${rupees(p.annualGross)} to ${rupees(w.gross)} a year. ${base.en}`,
+      hi: `${rupees(w.amount)} की बढ़ोतरी से आपकी सैलरी ${rupees(p.annualGross)} से ${rupees(w.gross)} सालाना हो जाएगी। ${base.hi}`,
+    };
+  return base;
+}
+
 /** A pre-written answer for a suggested question, or the best keyword match for a typed one. */
 export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?: string): string {
   if (!chipId || chipId === "what-if") {
-    const [salary] = salaryMentions(question);
-    if (salary) return whatIfAnswer(p, salary)[lang];
+    const [w] = whatIfsIn(question, p.annualGross);
+    if (w) return scenarioAnswer(p, w)[lang];
   }
   const tryIds = chipId ? [chipId] : [];
   for (const [re, id] of KEYWORDS) if (re.test(question)) tryIds.push(id);
