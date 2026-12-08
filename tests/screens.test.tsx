@@ -7,6 +7,7 @@ import { Payday } from "@/components/Payday";
 import { Perks } from "@/components/Perks";
 import { Raise } from "@/components/Raise";
 import { Save } from "@/components/Save";
+import { Start } from "@/components/Start";
 import { paydaySummary } from "@/lib/payday";
 import { samplePersona as getPersona } from "@/lib/sample-persona";
 
@@ -221,5 +222,20 @@ describe("Save tax: every way to save on one screen", () => {
     expect(t).toContain("after raise · ₹13.5L");
     expect(t).toContain("Ways to save on ₹13.5L a year");
     expect(t).toContain("₹75,000 a year · no lock-in");
+  });
+});
+
+describe("First page: what AprilSe is, then the upload", () => {
+  it("explains AprilSe, shows a sample dashboard from Riya's payslip, then the upload", () => {
+    const t = text(renderToStaticMarkup(<Start lang="en" onRead={noop} />));
+    for (const s of ["know your pay.", "keep more of it.", "your dashboard", "₹89,100", "pay ₹95,000", "Tax check: all good", "what AprilSe does", "reads any payslip", "checks your tax", "suggests one step", "answers your questions", "how it works", "Approve one step", "check your payslip", "upload payslip", "No payslip handy?"])
+      expect(t).toContain(s);
+    expect(t.indexOf("what AprilSe does")).toBeLessThan(t.indexOf("check your payslip"));
+  });
+
+  it("works in Hindi", () => {
+    const t = text(renderToStaticMarkup(<Start lang="hi" onRead={noop} />));
+    for (const s of ["अपनी सैलरी समझें।", "AprilSe क्या करता है", "यह कैसे काम करता है", "₹89,100"]) expect(t).toContain(s);
+    expect(t).not.toContain("what AprilSe does");
   });
 });

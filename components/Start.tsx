@@ -1,11 +1,98 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { rupees } from "@/lib/format";
+import { paydaySummary } from "@/lib/payday";
 import { PayslipError, type PayslipRead } from "@/lib/payslip";
 import type { Lang } from "@/lib/personas";
 import type { FilesRead } from "@/lib/read-file";
+import { samplePersona } from "@/lib/sample-persona";
 import { SAMPLE_FILES } from "@/lib/samples";
-import { Icon } from "./Icon";
-import { pick } from "./ui";
+import { Icon, type IconName } from "./Icon";
+import { COLOUR_LABEL, pick } from "./ui";
+
+type Words = { en: string; hi: string };
+
+const FEATURES: { icon: IconName; title: Words; body: Words }[] = [
+  {
+    icon: "files",
+    title: { en: "reads any payslip", hi: "कोई भी सैलरी स्लिप पढ़ता है" },
+    body: { en: "PDF, Word, a photo or a scan; one month or a whole year.", hi: "PDF, Word, फ़ोटो या स्कैन; एक महीना या पूरा साल।" },
+  },
+  {
+    icon: "check",
+    title: { en: "checks your tax", hi: "आपका टैक्स जाँचता है" },
+    body: { en: "Is the right tax being cut? See the year so far.", hi: "क्या सही टैक्स कट रहा है? साल भर का हिसाब देखें।" },
+  },
+  {
+    icon: "save",
+    title: { en: "suggests one step", hi: "एक कदम सुझाता है" },
+    body: { en: "SmartPerks or NPS, a fix for wrong tax, or a raise plan.", hi: "SmartPerks या NPS, गलत कटे टैक्स का हल, या बढ़ोतरी की योजना।" },
+  },
+  {
+    icon: "ask",
+    title: { en: "answers your questions", hi: "आपके सवालों के जवाब देता है" },
+    body: { en: "In English or Hindi. A CA steps in only with your yes.", hi: "अंग्रेज़ी या हिंदी में। आपकी हाँ पर ही CA जुड़ता है।" },
+  },
+];
+
+const STEPS: { title: Words; body: Words }[] = [
+  {
+    title: { en: "Upload your payslip", hi: "अपनी सैलरी स्लिप अपलोड करें" },
+    body: { en: "AprilSe reads every line.", hi: "AprilSe हर लाइन पढ़ता है।" },
+  },
+  {
+    title: { en: "See your tax check", hi: "अपनी टैक्स जाँच देखें" },
+    body: { en: "Right tax, too much or too little.", hi: "सही टैक्स, ज़्यादा या कम।" },
+  },
+  {
+    title: { en: "Approve one step", hi: "एक कदम मंज़ूर करें" },
+    body: { en: "HR gets one request; your next payslip confirms it.", hi: "HR को एक अनुरोध जाता है; अगली स्लिप में पक्का होता है।" },
+  },
+];
+
+/** What the dashboard looks like, worked out from Riya's sample payslip so it always matches the app. */
+function DashboardPreview({ lang, onOpen, busy }: { lang: Lang; onOpen: () => void; busy: boolean }) {
+  const t = pick(lang);
+  const { persona, summary } = useMemo(() => {
+    const p = samplePersona("riya");
+    return { persona: p, summary: paydaySummary(p) };
+  }, []);
+  const first = persona.name?.split(" ")[0] ?? "Riya";
+  return (
+    <figure className="preview" aria-labelledby="preview-cap">
+      <figcaption id="preview-cap" className="preview-cap">
+        <span>
+          {t("your dashboard", "आपका डैशबोर्ड")} · {t("sample", "नमूना")}: {first}, {persona.month}
+        </span>
+        <button type="button" className="link-button" disabled={busy} onClick={onOpen}>
+          {t("open it", "खोलें")}
+        </button>
+      </figcaption>
+      <div className="preview-grid">
+        <div className="hero preview-tile">
+          <p className="eyebrow">{t("take-home", "हाथ में आए")}</p>
+          <p className="preview-number">{rupees(summary.takeHome)}</p>
+          <p className="muted small">{t(`pay ${rupees(summary.gross)}`, `सैलरी ${rupees(summary.gross)}`)}</p>
+        </div>
+        {summary.step && (
+          <div className="lime-card preview-tile">
+            <div className="lime-card-body">
+              <p className="eyebrow">{t("your next step", "आपका अगला कदम")}</p>
+              <p className="preview-step">{summary.step.title[lang]}</p>
+            </div>
+          </div>
+        )}
+        <div className={`preview-status status-${summary.colour}`}>
+          <span className="status-chip">
+            <span className="dot" aria-hidden="true" />
+            {COLOUR_LABEL[summary.colour][lang]}
+          </span>
+          <span className="muted">{t("payslip · save tax · plan · ask", "स्लिप · टैक्स बचाएँ · प्लान · पूछें")}</span>
+        </div>
+      </div>
+    </figure>
+  );
+}
 
 const ACCEPT = ".pdf,.docx,.doc,image/*,.heic,.heif,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const KIND: Record<string, { en: string; hi: string }> = {
@@ -21,6 +108,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
   const [status, setStatus] = useState<{ en: string; hi: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const read = async (files: () => Promise<File[]>, who: string) => {
     if (busy) return;
@@ -48,9 +136,69 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
     read(async () => [new File([await fetch(`/samples/${file}`).then((r) => r.blob())], file, { type: mime })], file);
 
   return (
-    <div className="stack">
-      <div>
-        <h1 className="greeting">{t("check your payslip", "अपनी सैलरी स्लिप जाँचें")}</h1>
+    <div className="stack start">
+      {/* What AprilSe is and does, before anyone is asked for a file */}
+      <section className="intro" aria-labelledby="intro-title">
+        <div className="stack">
+          <p className="eyebrow lime">{t("pay and tax coach inside SalarySe", "SalarySe के अंदर सैलरी और टैक्स कोच")}</p>
+          <h1 id="intro-title" className="intro-title">
+            {t("know your pay.", "अपनी सैलरी समझें।")}
+            <br />
+            {t("keep more of it.", "ज़्यादा बचाएँ।")}
+          </h1>
+          <p className="muted">
+            {t(
+              "AprilSe reads your payslip, checks your tax and suggests one step that saves you money. You decide: nothing changes without your yes.",
+              "AprilSe आपकी सैलरी स्लिप पढ़ता है, टैक्स जाँचता है और पैसा बचाने का एक कदम सुझाता है। फ़ैसला आपका: आपकी हाँ के बिना कुछ नहीं बदलता।",
+            )}
+          </p>
+          <div className="button-row">
+            <button type="button" className="primary" disabled={busy !== null} onClick={() => fileRef.current?.click()}>
+              <Icon name="upload" size={20} />
+              {t("upload payslip", "सैलरी स्लिप अपलोड करें")}
+            </button>
+            <a className="ghost" href="#samples">
+              {t("try a sample", "नमूना आज़माएँ")}
+            </a>
+          </div>
+        </div>
+        <DashboardPreview lang={lang} busy={busy !== null} onOpen={() => readSample("riya.pdf", "application/pdf")} />
+      </section>
+
+      <section aria-labelledby="does-title" className="stack">
+        <h2 id="does-title" className="section-title">
+          {t("what AprilSe does", "AprilSe क्या करता है")}
+        </h2>
+        <ul className="features">
+          {FEATURES.map((f) => (
+            <li key={f.icon} className="feature">
+              <Icon name={f.icon} size={22} />
+              <p className="feature-title">{f.title[lang]}</p>
+              <p className="muted">{f.body[lang]}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="how-title" className="stack">
+        <h2 id="how-title" className="section-title">
+          {t("how it works", "यह कैसे काम करता है")}
+        </h2>
+        <ol className="steps">
+          {STEPS.map((s) => (
+            <li key={s.title.en}>
+              <span>
+                <b>{s.title[lang]}</b>
+                <br />
+                <span className="muted">{s.body[lang]}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div id="upload" className="start-upload">
+        <h2 className="greeting">{t("check your payslip", "अपनी सैलरी स्लिप जाँचें")}</h2>
         <p className="muted small">
           {t(
             "Upload your payslip. AprilSe explains each line, checks your tax, and suggests one step.",
@@ -75,6 +223,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
             }}
           >
             <input
+              ref={fileRef}
               type="file"
               multiple
               accept={ACCEPT}
@@ -138,7 +287,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
           )}
         </div>
 
-        <section aria-labelledby="samples-title" className="stack">
+        <section id="samples" aria-labelledby="samples-title" className="stack">
           <p id="samples-title" className="eyebrow">
             {t("No payslip handy? Try a sample", "सैलरी स्लिप नहीं है? नमूना आज़माएँ")}
           </p>
