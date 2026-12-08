@@ -1,5 +1,5 @@
 // Server-only: calls Gemini. Never import this from a client component (it reads the API key).
-import { GoogleGenAI, ThinkingLevel, type Content } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, type Content, type Part } from "@google/genai";
 import type { Lang } from "./personas";
 
 // Tried in order. On the free tier each model has its own small limit and some days one is slow
@@ -135,4 +135,66 @@ export function rateLimited(ip: string, max = 30, windowMs = 5 * 60_000): boolea
 
 export function clientIp(req: Request): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+}
+
+export type JsonResult = { data: unknown; model: string } | { error: "no-key" | "failed" | "timeout" };
+
+/**
+ * Asks Gemini for JSON in a fixed shape (used to read payslip photos and scans).
+ * Same model order and skipping as askGemini, with longer limits because images take longer.
+ */
+export async function askGeminiJson(
+  system: string,
+  parts: Part[],
+  schema: unknown,
+  { timeoutMs = 50_000, perModelMs = 25_000 }: { timeoutMs?: number; perModelMs?: number } = {},
+): Promise<JsonResult> {
+  const ai = getClient();
+  if (!ai) return { error: "no-key" };
+  const deadline = Date.now() + timeoutMs;
+  let slow = false;
+  for (const model of MODELS) {
+    const left = deadline - Date.now();
+    if (left < 2_000) break;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.min(perModelMs, left));
+    try {
+      const r = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts }],
+        config: {
+          systemInstruction: system,
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+          maxOutputTokens: 8192,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          abortSignal: controller.signal,
+        },
+      });
+      const raw = r.text?.trim();
+      if (!raw) continue;
+      try {
+        return { data: JSON.parse(raw), model };
+      } catch {
+        console.warn(`Gemini (${model}) returned JSON that didn't parse; trying the next model.`);
+        continue;
+      }
+    } catch (e) {
+      if (controller.signal.aborted) {
+        slow = true;
+        console.warn(`Gemini (${model}) took too long reading a file; trying the next model.`);
+        continue;
+      }
+      if (isBusy(e)) {
+        console.warn(`Gemini (${model}) is busy or over its limit; trying the next model.`);
+        continue;
+      }
+      // Never log the file or its contents, only the error.
+      console.error(`Gemini (${model}) failed to read a file:`, e instanceof Error ? e.message.slice(0, 200) : "error");
+      continue;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { error: slow ? "timeout" : "failed" };
 }

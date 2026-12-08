@@ -6,7 +6,8 @@ AprilSe reads a payslip, works out the tax with a rules engine, explains it in E
 
 ## What it does
 
-- **Read a payslip.** Upload a payslip PDF or pick one of six sample payslips. The PDF is read in the browser and never uploaded. PAN and bank details are skipped.
+- **Read any payslip file.** PDF, Word (.docx), a photo or a scan; one month or a whole year, in one file or several. PDF and Word text is read in the browser. Photos, scans and layouts the rules can't follow are read by AI (Google Gemini): it only copies labels and amounts, our rules decide what each line is, and the lines must add up to the slip's own totals. PAN, UAN and bank details are never kept, and are masked in any text sent to the AI.
+- **Many months.** A file with several payslips is split into months, with a month switcher, a take-home trend, and a year-so-far check of tax cut against tax due.
 - **Understand it.** Every line explained, a tax check (is the TDS right, too low, or cut by mistake?), and the full working.
 - **Save tax.** All the ways to save on one screen: fix tax cut by mistake, move fuel and phone allowance to SmartPerks, or SmartPerks or employer NPS. Approving sends a mock request to HR.
 - **Plan a raise.** A slider shows tax and take-home on a new salary, including the ₹12.75L tax-free line and the zone just above it.
@@ -23,8 +24,8 @@ New tax regime, tax year 2026-27: ₹75,000 standard deduction, slabs 0/5/10/15/
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm test             # 168 tests
-npm run samples      # reprints the sample payslip PDFs (Windows, uses Microsoft Edge)
+npm test             # 182 tests
+npm run samples      # remakes the sample payslips: PDFs, a 6-month PDF, a photo and a Word file (Windows, uses Microsoft Edge)
 ```
 
 Live AI needs a Google Gemini API key in `.env.local` (never commit it):
@@ -40,7 +41,10 @@ Without a key, every answer falls back to the pre-written explanations. `/api/he
 | Path | What it holds |
 |---|---|
 | `lib/tax.ts` | Tax rules engine |
-| `lib/payslip.ts`, `lib/payslip-pdf.ts` | Payslip PDF reader |
+| `lib/payslip.ts`, `lib/payslip-pdf.ts` | Payslip reader (positioned text from PDFs) |
+| `lib/read-file.ts`, `lib/payslip-many.ts`, `lib/docx.ts` | Any file: PDF, Word, photo; splitting months |
+| `lib/ai-read.ts`, `app/api/read` | AI reading of photos, scans and unusual layouts |
+| `lib/year.ts` | Year so far across months |
 | `lib/payday.ts` | Tax check and the one suggested step |
 | `lib/facts.ts`, `lib/ai.ts`, `app/api/*` | AI facts, number check, Gemini routes |
 | `lib/answers.ts` | Suggested questions and pre-written answers |

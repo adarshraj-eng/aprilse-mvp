@@ -29,6 +29,8 @@ export type PayslipRead = {
   raise: { newAnnualGross: number; from: string } | null;
   /** Things the employee should check, in plain words. */
   warnings: string[];
+  /** Read on the device from the file's text, or by AI from a photo, scan or unusual layout. */
+  source?: "device" | "ai";
 };
 
 export class PayslipError extends Error {}
@@ -275,7 +277,7 @@ export function readPayslip(items: TextItem[]): PayslipRead {
  * The payslip's month. Looks first at lines about the pay month or period, then elsewhere,
  * and never at joining or birth dates. Handles "December 2026", "Nov-25" and "01.11.25-30.11.25".
  */
-function findMonth(lines: string[]): string | null {
+export function findMonth(lines: string[]): string | null {
   const about = (l: string) => /month|period|pay ?slip|salary slip|pay advice|for the/i.test(l);
   const other = (l: string) => !/joining|\bdoj\b|birth|\bdob\b/i.test(l);
   const named = (l: string) => {
@@ -319,3 +321,36 @@ function findRaise(lines: string[], current: number): PayslipRead["raise"] {
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1).toLowerCase();
+
+/** "November 2025" → a number that sorts months in order (2025 × 12 + 10); null if not a month. */
+export function monthOrder(month: string | null): number | null {
+  const m = month?.match(/^([A-Za-z]+) (\d{4})$/);
+  if (!m) return null;
+  const i = MONTH_NAMES.findIndex((n) => n.toLowerCase() === m[1].toLowerCase());
+  return i < 0 ? null : Number(m[2]) * 12 + i;
+}
+
+/** The page's text as plain lines, top to bottom, for the AI when the rules can't follow a layout. */
+export function itemsToText(items: TextItem[]): string {
+  return toRows(items)
+    .map((r) => r.map((c) => c.str).join("  "))
+    .join("\n");
+}
+
+const SLIP_HEADER = /pay ?slip|salary slip|pay advice|salary statement|payslip for|pay stub/i;
+
+/**
+ * Several payslips on one page (or in one Word file) are split where a new payslip heading starts.
+ * One heading or none: the whole thing is one payslip.
+ */
+export function splitSlips(items: TextItem[]): TextItem[][] {
+  const kept = items.filter((i) => i.str.trim() !== "");
+  const ys = [...new Set(kept.filter((i) => SLIP_HEADER.test(i.str)).map((i) => Math.round(i.y)))].sort((a, b) => b - a);
+  // Headings on the same line, or within a few lines of each other, are one heading.
+  const starts = ys.filter((y, k) => k === 0 || ys[k - 1] - y > 60);
+  if (starts.length < 2) return [items];
+  return starts.map((top, k) => {
+    const below = starts[k + 1] ?? -Infinity;
+    return kept.filter((i) => (k === 0 ? true : i.y <= top + 2) && i.y > below + 2);
+  });
+}

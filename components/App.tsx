@@ -4,6 +4,7 @@ import { paydaySummary, type Screen } from "@/lib/payday";
 import type { PayslipRead } from "@/lib/payslip";
 import { personaFromSlip, type Lang } from "@/lib/personas";
 import { RULES } from "@/lib/tax";
+import { yearSoFar } from "@/lib/year";
 import { Chat, useAsk } from "./Chat";
 import { Home, type SentRequest } from "./Home";
 import { Icon, type IconName } from "./Icon";
@@ -43,7 +44,11 @@ function useMedia(query: string) {
 }
 
 export function App() {
-  const [slip, setSlip] = useState<PayslipRead | null>(null);
+  // Every payslip read from the files, latest month first, and the one being looked at.
+  const [slips, setSlips] = useState<PayslipRead[]>([]);
+  const [active, setActive] = useState(0);
+  const [notes, setNotes] = useState<string[]>([]);
+  const slip = slips[active] ?? null;
   const [confirmed, setConfirmed] = useState(false);
   const [lang, setLang] = useState<Lang>("en");
   const [screen, setScreen] = useState<Screen>("home");
@@ -53,6 +58,7 @@ export function App() {
   const [sent, setSent] = useState<SentRequest | null>(null);
   const persona = useMemo(() => (slip ? personaFromSlip(slip) : null), [slip]);
   const summary = useMemo(() => (persona ? paydaySummary(persona) : null), [persona]);
+  const year = useMemo(() => (slip ? yearSoFar(slips, slip) : null), [slips, slip]);
   const ask = useAsk(persona, lang);
   const wide = useMedia("(min-width: 1320px) and (min-height: 541px)");
   const stage = !persona ? "start" : confirmed ? "app" : "review";
@@ -82,16 +88,37 @@ export function App() {
     setSent(null);
     ask.reset();
   };
-  const loadSlip = (read: PayslipRead) => {
+  const loadSlips = (read: PayslipRead[], readNotes: string[]) => {
     reset();
-    setSlip(read);
+    setSlips(read);
+    setActive(0);
+    setNotes(readNotes);
     setConfirmed(false);
   };
   const changeSlip = () => {
     reset();
-    setSlip(null);
+    setSlips([]);
+    setNotes([]);
     setConfirmed(false);
   };
+  // Switching month starts that month's checks afresh; the chat starts again too, as its facts change.
+  const pickMonth = (i: number) => {
+    reset();
+    setActive(i);
+  };
+  const monthSwitch =
+    slips.length > 1 ? (
+      <label className="month-switch">
+        <span className="visually-hidden">{t("Payslip month", "स्लिप का महीना")}</span>
+        <select value={active} onChange={(e) => pickMonth(Number(e.target.value))}>
+          {slips.map((s, i) => (
+            <option key={`${s.month}-${i}`} value={i}>
+              {s.month ?? t(`Payslip ${i + 1}`, `स्लिप ${i + 1}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : null;
 
   const langToggle = (
     <div className="lang" role="group" aria-label="Language">
@@ -128,9 +155,17 @@ export function App() {
           </header>
           <main className="screen" ref={screenRef} lang={lang}>
             {!persona ? (
-              <Start lang={lang} onRead={loadSlip} />
+              <Start lang={lang} onRead={loadSlips} />
             ) : (
-              <Review persona={persona} lang={lang} onConfirm={() => setConfirmed(true)} onRetry={changeSlip} />
+              <Review
+                persona={persona}
+                slips={slips}
+                notes={notes}
+                year={year}
+                lang={lang}
+                onConfirm={() => setConfirmed(true)}
+                onRetry={changeSlip}
+              />
             )}
           </main>
           <p className="trust" lang={lang}>
@@ -158,6 +193,7 @@ export function App() {
         go={go}
         seenPayslip={visited.includes("payslip")}
         sent={sent}
+        year={year}
         onChangeSlip={changeSlip}
         onAsk={askAbout}
       />
@@ -246,6 +282,7 @@ export function App() {
               <p className="name">{persona.name || t("Your pay", "आपकी सैलरी")}</p>
             </div>
           </div>
+          {monthSwitch}
           <button type="button" className={`status-chip status-${summary.colour}`} onClick={() => go("payslip")}>
             <span className="dot" aria-hidden="true" />
             {STATUS_SHORT[summary.colour][lang]}

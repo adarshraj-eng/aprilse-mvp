@@ -725,6 +725,109 @@ p {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0 28px;
 }
+.format-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 6px;
+}
+.format-row span {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 100px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.camera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: 12px 14px;
+  min-height: 56px;
+  cursor: pointer;
+}
+.camera:hover {
+  border-color: var(--lime);
+}
+.camera:focus-within {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  background: var(--lime);
+  color: var(--on-lime);
+  border-radius: 100px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.tag-ai {
+  background: var(--surface-2);
+  color: #fff;
+}
+.month-switch select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: #fff;
+  border-radius: 100px;
+  padding: 6px 28px 6px 12px;
+  min-height: 38px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.month-switch option {
+  background: var(--bg-raised);
+  color: #fff;
+}
+.trend {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 110px;
+  padding-top: 6px;
+}
+.trend-bar {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+.trend-fill {
+  width: 100%;
+  max-width: 44px;
+  background: var(--surface-2);
+  border-radius: 6px 6px 3px 3px;
+}
+.trend-fill[data-on="true"] {
+  background: var(--lime);
+}
+.trend-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+/* Narrow phones with several months: the month switcher takes the status chip's place. */
+@media (max-width: 420px) {
+  .topbar:has(.month-switch) .status-chip,
+  .topbar:has(.month-switch) .topbar-title > div {
+    display: none;
+  }
+  .month-switch select {
+    max-width: 160px;
+  }
+}
 .concept-note {
   font-size: 12px;
   color: var(--faint);

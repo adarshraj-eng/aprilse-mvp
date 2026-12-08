@@ -21,3 +21,10 @@ export async function readPayslipPdf(data: Uint8Array): Promise<PayslipRead> {
   );
   return readPayslip(items);
 }
+
+/** Each page's text separately, for files that hold several payslips. */
+export async function pdfPages(data: Uint8Array): Promise<TextItem[][]> {
+  const { extractTextItems } = await import("unpdf");
+  const pages = await extractTextItems(data);
+  return pages.items.map((page) => page.map((i) => ({ str: i.str, x: i.x, y: i.y, fontSize: i.fontSize, width: i.width })));
+}

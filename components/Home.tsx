@@ -4,7 +4,9 @@ import { chipsFor } from "@/lib/answers";
 import { rupees } from "@/lib/format";
 import type { PaydaySummary, Screen } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
+import type { YearSoFar } from "@/lib/year";
 import { Icon, type IconName } from "./Icon";
+import { YearCard } from "./Review";
 import { useCountUp } from "./motion";
 import { AskAbout, COLOUR_LABEL, Notice, Row, pick } from "./ui";
 
@@ -27,6 +29,7 @@ export function Home({
   sent = null,
   onChangeSlip,
   onAsk,
+  year = null,
 }: {
   persona: Persona;
   summary: PaydaySummary;
@@ -36,6 +39,8 @@ export function Home({
   sent?: SentRequest | null;
   onChangeSlip?: () => void;
   onAsk?: (q: string, chipId?: string) => void;
+  /** With several months uploaded: tax cut so far against tax due, and the take-home trend. */
+  year?: YearSoFar | null;
 }) {
   const t = pick(lang);
   const takeHomeRef = useCountUp(summary.takeHome, rupees);
@@ -130,10 +135,30 @@ export function Home({
           <Notice colour={summary.colour} title={COLOUR_LABEL[summary.colour][lang]}>
             {summary.message[lang]}
           </Notice>
+          {year && <YearCard year={year} lang={lang} />}
           <button type="button" className="link-button" onClick={() => go("payslip")}>
             {t("see the working", "पूरा हिसाब देखें")}
           </button>
         </section>
+
+        {year && year.trend.length > 1 && (
+          <section className="card span-all" aria-labelledby="trend-title">
+            <h2 id="trend-title" className="section-title">
+              {t("take-home, month by month", "हर महीने हाथ में")}
+            </h2>
+            <div className="trend" role="list">
+              {year.trend.map((m) => {
+                const top = Math.max(...year.trend.map((x) => x.takeHome));
+                return (
+                  <div className="trend-bar" role="listitem" key={m.month} aria-label={`${m.month}: ${rupees(m.takeHome)}`}>
+                    <span className="trend-fill" style={{ height: `${Math.max(8, (m.takeHome / top) * 100)}%` }} data-on={m.month === persona.month} />
+                    <span className="trend-label">{m.month.slice(0, 3)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <section className="card" aria-labelledby="quick-title">
           <h2 id="quick-title" className="section-title">

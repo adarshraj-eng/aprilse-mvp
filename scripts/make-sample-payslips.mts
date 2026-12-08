@@ -6,7 +6,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { SAMPLE_SLIPS, type SampleSlip } from "../lib/samples.ts";
+import JSZip from "jszip";
+import { MULTI_MONTHS, SAMPLE_SLIPS, type SampleSlip } from "../lib/samples.ts";
 
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -134,4 +135,84 @@ for (const s of SAMPLE_SLIPS) {
   ], { stdio: "ignore" });
   copyFileSync(pdfPath, path.join(copyDir, `${s.name} - payslip ${s.month}.pdf`));
   console.log(`${s.id}: ${path.relative(root, pdfPath)}`);
+}
+
+const edge = (args: string[]) =>
+  execFileSync(EDGE, ["--headless=new", "--disable-gpu", "--no-first-run", `--user-data-dir=${path.join(work, "edge-profile")}`, ...args], {
+    stdio: "ignore",
+  });
+const bySample = (id: string) => SAMPLE_SLIPS.find((s) => s.id === id)!;
+
+// 1. Six months in one PDF: Arjun, July to December 2026, one payslip per page.
+{
+  const pages = MULTI_MONTHS.map((month) => html({ ...bySample("arjun"), month }));
+  const head = pages[0].slice(0, pages[0].indexOf("<body>"));
+  const bodies = pages.map((p) => p.slice(p.indexOf("<body>") + 6, p.indexOf("</body>")));
+  const doc = `${head}<body>${bodies.map((b, i) => `<div style="${i < bodies.length - 1 ? "page-break-after: always;" : ""}">${b}</div>`).join("")}</body></html>`;
+  const htmlPath = path.join(work, "arjun-6-months.html");
+  writeFileSync(htmlPath, doc, "utf8");
+  const pdfPath = path.join(outDir, "arjun-6-months.pdf");
+  edge(["--no-pdf-header-footer", `--print-to-pdf=${pdfPath}`, pathToFileURL(htmlPath).href]);
+  copyFileSync(pdfPath, path.join(copyDir, "Arjun Mehta - payslips July to December 2026.pdf"));
+  console.log(`arjun-6-months: ${path.relative(root, pdfPath)}`);
+}
+
+// 2. A photo of a payslip: a screenshot of Riya's, read by the AI like a phone photo.
+{
+  const htmlPath = path.join(work, "riya.html");
+  const pngPath = path.join(outDir, "riya-photo.png");
+  edge(["--hide-scrollbars", "--window-size=860,1120", `--screenshot=${pngPath}`, pathToFileURL(htmlPath).href]);
+  copyFileSync(pngPath, path.join(copyDir, "Riya Sharma - payslip photo.png"));
+  console.log(`riya-photo: ${path.relative(root, pngPath)}`);
+}
+
+// 3. A Word file: Sunita's payslip as .docx, with the pay lines in a table.
+{
+  const s = bySample("sunita");
+  const x = (t: string) => esc(t).replace(/"/g, "&quot;");
+  const p = (t: string, bold = false) => `<w:p><w:r>${bold ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t xml:space="preserve">${x(t)}</w:t></w:r></w:p>`;
+  const tc = (t: string) => `<w:tc><w:p><w:r><w:t xml:space="preserve">${x(t)}</w:t></w:r></w:p></w:tc>`;
+  const tr = (...cells: string[]) => `<w:tr>${cells.map(tc).join("")}</w:tr>`;
+  const gross = s.earnings.reduce((t, [, a]) => t + a, 0);
+  const ded = s.deductions.reduce((t, [, a]) => t + a, 0);
+  const rows = Array.from({ length: Math.max(s.earnings.length, s.deductions.length) }, (_, i) => {
+    const e = s.earnings[i];
+    const d = s.deductions[i];
+    return tr(e ? e[0] : "", e ? money(e[1]) : "", d ? d[0] : "", d ? money(d[1]) : "");
+  });
+  const body = [
+    p(s.employer, true),
+    p(s.employerPlace),
+    p(`Payslip for the month of ${s.month}`, true),
+    p(`Employee Name: ${s.name}`),
+    p(`Designation: ${s.designation}`),
+    p(`Work Location: ${s.location}`),
+    p("PAN: XXXXX1234X"),
+    p(`Annual Gross Salary: ${money(s.annualGross)}`),
+    `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr>${tr("Earnings", "Amount (₹)", "Deductions", "Amount (₹)")}${rows.join("")}${tr(
+      "Gross Earnings",
+      money(gross),
+      "Total Deductions",
+      money(ded),
+    )}</w:tbl>`,
+    p(`Net Pay (Take-home): ₹ ${money(gross - ded)}`, true),
+    p("Made-up payslip for testing the AprilSe demo. Not a real document."),
+  ].join("");
+  const zip = new JSZip();
+  zip.file(
+    "[Content_Types].xml",
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+  );
+  zip.file(
+    "_rels/.rels",
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+  );
+  zip.file(
+    "word/document.xml",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr/></w:body></w:document>`,
+  );
+  const docxPath = path.join(outDir, "sunita.docx");
+  writeFileSync(docxPath, await zip.generateAsync({ type: "nodebuffer" }));
+  copyFileSync(docxPath, path.join(copyDir, "Sunita Devi - payslip December 2026.docx"));
+  console.log(`sunita.docx: ${path.relative(root, docxPath)}`);
 }

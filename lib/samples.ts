@@ -182,3 +182,21 @@ export const SAMPLE_SLIPS: SampleSlip[] = [
     expect: { tds: 5_633, net: 1_00_674 },
   },
 ];
+
+/** The months in the multi-month sample: Arjun's payslip for July to December 2026 in one PDF. */
+export const MULTI_MONTHS = ["July 2026", "August 2026", "September 2026", "October 2026", "November 2026", "December 2026"];
+
+export type SampleFile = { file: string; title: string; mime: string };
+
+/** Every sample on the start screen: the six single payslips plus one file of each other kind. */
+export const SAMPLE_FILES: SampleFile[] = [
+  ...SAMPLE_SLIPS.slice(0, 3).map((s) => ({ file: `${s.id}.pdf`, title: s.title, mime: "application/pdf" })),
+  { file: "arjun-6-months.pdf", title: "Team lead, 6 months in one PDF", mime: "application/pdf" },
+  {
+    file: "sunita.docx",
+    title: "Staff nurse, a Word file",
+    mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  },
+  { file: "riya-photo.png", title: "Software engineer, a photo of the payslip (read by AI)", mime: "image/png" },
+  ...SAMPLE_SLIPS.slice(3).map((s) => ({ file: `${s.id}.pdf`, title: s.title, mime: "application/pdf" })),
+];
