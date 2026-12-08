@@ -31,6 +31,10 @@ export type Persona = {
   unclaimedAllowances?: { label: "Fuel" | "Phone"; monthly: number }[];
   /** Tax cut on income outside this job. Not on a payslip; kept for a later "other income" question. */
   outsideWork?: { fees: number; tdsCut: number; what: string };
+  /** This month's one-off pay (bonus, arrears; unpaid leave as a minus), counted once in the year. */
+  oneOff?: number;
+  /** The tax regime, when the slip says. AprilSe's numbers are for the new regime. */
+  regime?: "old" | "new" | null;
   /** The payslip as read, sent to the server for AI answers. */
   slip: PayslipRead;
 };
@@ -131,7 +135,10 @@ export function personaFromSlip(slip: PayslipRead): Persona {
   const deductions = merge(slip.deductions);
   const grossMonthly = earnings.reduce((t, e) => t + e.amount, 0);
   const basicMonthly = earnings.filter((e) => e.key === "basic" || e.key === "da").reduce((t, e) => t + e.amount, 0);
-  const annualBasic = grossMonthly ? Math.round((basicMonthly * slip.annualGross) / grossMonthly) : 0;
+  // Basic's share of the year: one-off pay (a bonus) is left out of the ratio, as it comes once.
+  const oneOff = slip.earnings.filter((e) => e.oneOff).reduce((t, e) => t + e.amount, 0);
+  const regularMonthly = grossMonthly - oneOff;
+  const annualBasic = regularMonthly > 0 ? Math.round((basicMonthly * (slip.annualGross - oneOff)) / regularMonthly) : 0;
   const basicAt = (g: number) => (slip.annualGross ? Math.round((g * annualBasic) / slip.annualGross) : 0);
 
   const allowances = (["fuel", "phone"] as const)
@@ -140,7 +147,7 @@ export function personaFromSlip(slip: PayslipRead): Persona {
 
   const role = [slip.designation, slip.location].filter(Boolean).map((s) => cleanText(s!)).join(" · ");
   return {
-    id: `slip-${hash(JSON.stringify([earnings, deductions, slip.tds, slip.annualGross, slip.raise, slip.month]))}`,
+    id: `slip-${hash(JSON.stringify([earnings, deductions, slip.tds, slip.annualGross, slip.raise, slip.month, slip.regime ?? null, oneOff]))}`,
     name: slip.name ? cleanText(slip.name).split(" ")[0] : "",
     role,
     month: slip.month ? cleanText(slip.month, 20) : "This month",
@@ -153,6 +160,8 @@ export function personaFromSlip(slip: PayslipRead): Persona {
       ? { newAnnualGross: slip.raise.newAnnualGross, newAnnualBasic: basicAt(slip.raise.newAnnualGross), from: cleanText(slip.raise.from, 30) }
       : undefined,
     unclaimedAllowances: allowances.length ? allowances : undefined,
+    oneOff: oneOff || undefined,
+    regime: slip.regime ?? null,
     slip,
   };
 }

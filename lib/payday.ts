@@ -118,7 +118,11 @@ export function paydaySummary(p: Persona): PaydaySummary {
   const gross = sum(p.earnings);
   const deductions = sum(p.deductions) + p.tdsThisMonth;
   const tax = salaryTax({ grossSalary: p.annualGross });
-  const tds = checkTds(tax.total, p.tdsThisMonth);
+  // A bonus this month: its extra tax is expected this month, the rest spread over the year.
+  const regularTax = p.oneOff ? salaryTax({ grossSalary: p.annualGross - p.oneOff }).total : tax.total;
+  const checked = checkTds(tax.total, p.tdsThisMonth, Math.max(0, tax.total - regularTax), Math.min(regularTax, tax.total));
+  // On the old regime, tax depends on rent, investments and deductions AprilSe can't see, so it never calls the cut wrong.
+  const tds = p.regime === "old" ? { ...checked, status: "ok" as const } : checked;
   const cut = rupees(tds.actualMonthly);
   const expected = rupees(tds.expectedMonthly);
 
@@ -138,8 +142,14 @@ export function paydaySummary(p: Persona): PaydaySummary {
       break;
     case "too-low":
       message = {
-        en: `Only ${cut} tax cut this month; about ${expected} is needed, so a bigger cut may come in Feb–Mar.`,
-        hi: `इस महीने सिर्फ़ ${cut} टैक्स कटा; लगभग ${expected} चाहिए, इसलिए फ़रवरी–मार्च में बड़ी कटौती हो सकती है।`,
+        en:
+          tds.actualMonthly === 0
+            ? `No tax was cut this month, but about ${expected} a month is needed, so a bigger cut may come in Feb–Mar.`
+            : `Only ${cut} tax cut this month; about ${expected} is needed, so a bigger cut may come in Feb–Mar.`,
+        hi:
+          tds.actualMonthly === 0
+            ? `इस महीने कोई टैक्स नहीं कटा, जबकि हर महीने लगभग ${expected} चाहिए, इसलिए फ़रवरी–मार्च में बड़ी कटौती हो सकती है।`
+            : `इस महीने सिर्फ़ ${cut} टैक्स कटा; लगभग ${expected} चाहिए, इसलिए फ़रवरी–मार्च में बड़ी कटौती हो सकती है।`,
       };
       break;
     default:
@@ -170,7 +180,7 @@ export function paydaySummary(p: Persona): PaydaySummary {
     };
   } else if (p.raise) {
     const r = raiseImpact(p.annualGross, p.raise.newAnnualGross);
-    const nps = npsCheck({ grossSalary: p.raise.newAnnualGross, annualBasic: p.raise.newAnnualBasic });
+    const nps = npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: p.raise.newAnnualGross, annualBasic: p.raise.newAnnualBasic });
     saving = (nps.zeroTax ?? nps.max).taxSaved;
     step = {
       title: { en: `Your raise from ${p.raise.from}`, hi: `${p.raise.from} से आपकी बढ़ी सैलरी` },
@@ -239,6 +249,32 @@ export function paydaySummary(p: Persona): PaydaySummary {
   let colour: CheckColour = "green";
   if (tds.status === "wrongly-cut") colour = "red";
   else if (tds.status !== "ok" || (saving > 0 && !p.raise)) colour = "amber";
+
+  if (p.regime === "old") {
+    colour = "amber";
+    message = {
+      en: `Your slip says you chose the old tax regime. AprilSe checks the new regime, where tax on this salary would be ${rupees(
+        tax.total,
+      )} a year; under the old regime it depends on your rent, investments and deductions.`,
+      hi: `आपकी स्लिप के अनुसार आपने पुरानी टैक्स व्यवस्था चुनी है। AprilSe नई व्यवस्था से जाँच करता है, जिसमें इस सैलरी पर साल का टैक्स ${rupees(
+        tax.total,
+      )} होगा; पुरानी व्यवस्था में यह आपके किराए, निवेश और छूट पर निर्भर करता है।`,
+    };
+    step = {
+      title: { en: "Old or new regime: which is better for you?", hi: "पुरानी या नई व्यवस्था: आपके लिए कौन बेहतर?" },
+      body:
+        tax.total === 0
+          ? {
+              en: "On this salary the new regime gives ₹0 tax. Compare before you choose again for next year; a CA can check your deductions.",
+              hi: "इस सैलरी पर नई व्यवस्था में टैक्स ₹0 है। अगले साल चुनने से पहले तुलना करें; CA आपकी छूट जाँच सकता है।",
+            }
+          : {
+              en: "Compare both before March; a CA can check your rent, investments and deductions.",
+              hi: "मार्च से पहले दोनों की तुलना करें; CA आपका किराया, निवेश और छूट जाँच सकता है।",
+            },
+      screen: "ask",
+    };
+  }
 
   return {
     gross,

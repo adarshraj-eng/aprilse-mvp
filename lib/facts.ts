@@ -74,11 +74,42 @@ export function buildFacts(p: Persona): string {
         STATUS_WORDS[s.tds.status]
       }.`,
   );
+  if (p.oneOff && p.oneOff > 0)
+    f.push(
+      `ONE-OFF PAY: this month includes ${rupees(p.oneOff)} of one-off pay (such as a bonus or arrears). It is counted once in the yearly salary of ${rupees(
+        p.annualGross,
+      )}, not every month, and its extra tax is expected in this month's cut.`,
+    );
+  if (p.oneOff && p.oneOff < 0)
+    f.push(
+      `UNPAID LEAVE: ${rupees(-p.oneOff)} was taken off this month's pay for unpaid leave (loss of pay); pay before it was ${rupees(
+        s.gross - p.oneOff,
+      )}, and ${rupees(s.gross)} after it.`,
+    );
+  if (p.slip.employerNps > 0)
+    f.push(
+      `EMPLOYER NPS ALREADY PAID: the slip shows the employer already puts ${rupees(p.slip.employerNps)} a month (${rupees(
+        p.slip.employerNps * 12,
+      )} a year) into NPS for the employee, outside the salary above and not taxed. The NPS lines below are only for room left on top of that; never suggest starting employer NPS as if it were new.`,
+    );
+  if (/^(march|february)/i.test(p.month))
+    f.push(
+      `FINANCIAL YEAR: this is the ${p.month} payslip, at the end of the financial year (April to March). Tax cut wrongly this year can no longer be fixed in later payslips this year; it comes back as a refund when the return is filed.`,
+    );
+  f.push(
+    `CTC: if the employee mentions CTC, explain that CTC includes the employer's own share (PF, gratuity, insurance), so tax is worked out on the gross salary of ${rupees(
+      p.annualGross,
+    )} a year, not on CTC.`,
+  );
+  if (p.regime === "old")
+    f.push(
+      "REGIME: the slip says the employee chose the OLD tax regime. AprilSe's numbers are for the new regime. Never say the tax cut is wrong; say old-regime tax depends on rent, investments and deductions AprilSe can't see, give the new-regime figure for comparison, and suggest a CA to compare both.",
+    );
 
   const basic = p.annualBasic;
   f.push(
     ...npsLines(
-      npsCheck({ grossSalary: p.annualGross, annualBasic: basic, employerPf: Math.round(basic * 0.12) }),
+      npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: p.annualGross, annualBasic: basic, employerPf: Math.round(basic * 0.12) }),
       (nps) => monthlyPay(p, p.annualGross, nps).takeHome,
       `NPS at today's salary of ${lakhs(p.annualGross)}`,
     ),
@@ -105,7 +136,7 @@ export function buildFacts(p: Persona): string {
     const nb = annualBasicAt(p, g);
     f.push(
       ...npsLines(
-        npsCheck({ grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) }),
+        npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) }),
         (nps) => monthlyPay(p, g, nps).takeHome,
         `NPS after the raise`,
       ),
@@ -230,7 +261,9 @@ export function whatIfsIn(question: string, base: number): WhatIf[] {
       }
     }
   }
-  for (const g of salaryMentions(text)) if (!used.has(g)) out.push({ kind: "salary", gross: g });
+  // "My CTC is 15 lakh" is not a salary: CTC includes the employer's own share.
+  const ctc = /\bctc\b|cost to (the )?company/i.test(text);
+  if (!ctc) for (const g of salaryMentions(text)) if (!used.has(g)) out.push({ kind: "salary", gross: g });
   return out.filter((w) => w.gross > 0).slice(0, 2);
 }
 
@@ -272,7 +305,7 @@ export function whatIfFacts(p: Persona, userText: string, when = "asked by the e
           t.marginalRelief ? ` Marginal relief applies (${rupees(t.marginalRelief)}).` : ""
         }`,
         ...npsLines(
-          npsCheck({ grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) }),
+          npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) }),
           (nps) => monthlyPay(p, g, nps).takeHome,
           `NPS at ${lakhs(g)}`,
         ),

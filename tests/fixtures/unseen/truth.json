@@ -1,0 +1,208 @@
+{
+ "u01-ytd-columns.pdf": [
+  {
+   "id": "u01-ytd-columns",
+   "name": "Karthik Iyer",
+   "month": "November 2026",
+   "grossMonthly": 84000,
+   "deductions": 2000,
+   "tds": 3200,
+   "net": 78800,
+   "annualGross": 1008000,
+   "regime": "new"
+  }
+ ],
+ "u02-stacked-rs-decimals.pdf": [
+  {
+   "id": "u02-stacked-rs-decimals",
+   "name": "Fatima Sheikh",
+   "month": "October 2026",
+   "grossMonthly": 49000,
+   "deductions": 3420,
+   "tds": 0,
+   "net": 45580,
+   "annualGross": 588000,
+   "regime": "new"
+  }
+ ],
+ "u03-label-value-text.pdf": [
+  {
+   "id": "u03-label-value-text",
+   "name": "Rohan Desai",
+   "month": "September 2026",
+   "grossMonthly": 120000,
+   "deductions": 2450,
+   "tds": 9800,
+   "net": 107750,
+   "annualGross": 1440000,
+   "regime": "new"
+  }
+ ],
+ "u04-rate-vs-actual-lop.pdf": [
+  {
+   "id": "u04-rate-vs-actual-lop",
+   "name": "Joseph Mathew",
+   "month": "August 2026",
+   "grossMonthly": 22620,
+   "deductions": 2250,
+   "tds": 0,
+   "net": 20370,
+   "annualGross": 271440,
+   "regime": "new"
+  }
+ ],
+ "u05-bilingual-hindi.pdf": [
+  {
+   "id": "u05-bilingual-hindi",
+   "name": "Suresh Yadav",
+   "month": "July 2026",
+   "grossMonthly": 40800,
+   "deductions": 3080,
+   "tds": 0,
+   "net": 37720,
+   "annualGross": 489600,
+   "regime": "new"
+  }
+ ],
+ "u06-bonus-and-arrears.pdf": [
+  {
+   "id": "u06-bonus-and-arrears",
+   "name": "Ananya Ghosh",
+   "month": "March 2026",
+   "grossMonthly": 201000,
+   "deductions": 2000,
+   "tds": 41000,
+   "net": 158000,
+   "annualGross": 1246000,
+   "regime": "new"
+  }
+ ],
+ "u07-high-earner-employer-nps.pdf": [
+  {
+   "id": "u07-high-earner-employer-nps",
+   "name": "Vikram Malhotra",
+   "month": "December 2026",
+   "grossMonthly": 320000,
+   "deductions": 2000,
+   "tds": 72000,
+   "net": 246000,
+   "annualGross": 3840000,
+   "regime": "new"
+  }
+ ],
+ "u08-low-pay-esic-lwf.pdf": [
+  {
+   "id": "u08-low-pay-esic-lwf",
+   "name": "Meena Kumari",
+   "month": "June 2026",
+   "grossMonthly": 16800,
+   "deductions": 1645,
+   "tds": 0,
+   "net": 15155,
+   "annualGross": 201600,
+   "regime": "new"
+  }
+ ],
+ "u09-ctc-printed.pdf": [
+  {
+   "id": "u09-ctc-printed",
+   "name": "Arvind Rao",
+   "month": "November 2026",
+   "grossMonthly": 115000,
+   "deductions": 2000,
+   "tds": 5600,
+   "net": 107400,
+   "annualGross": 1380000,
+   "regime": "new"
+  }
+ ],
+ "u10-old-regime.pdf": [
+  {
+   "id": "u10-old-regime",
+   "name": "Lakshmi Narayanan",
+   "month": "November 2026",
+   "grossMonthly": 80000,
+   "deductions": 5000,
+   "tds": 4100,
+   "net": 70900,
+   "annualGross": 960000,
+   "regime": "old"
+  }
+ ],
+ "u11-relief-zone.pdf": [
+  {
+   "id": "u11-relief-zone",
+   "name": "Divya Menon",
+   "month": "October 2026",
+   "grossMonthly": 110000,
+   "deductions": 2000,
+   "tds": 0,
+   "net": 108000,
+   "annualGross": 1320000,
+   "regime": "new"
+  }
+ ],
+ "u12-lop-as-deduction.pdf": [
+  {
+   "id": "u12-lop-as-deduction",
+   "name": "Imran Qureshi",
+   "month": "September 2026",
+   "grossMonthly": 51452,
+   "deductions": 3800,
+   "tds": 0,
+   "net": 47652,
+   "annualGross": 656452,
+   "regime": "new"
+  }
+ ],
+ "u13-two-people.pdf": [
+  {
+   "id": "u01-ytd-columns",
+   "name": "Karthik Iyer",
+   "month": "November 2026",
+   "grossMonthly": 84000,
+   "deductions": 2000,
+   "tds": 3200,
+   "net": 78800,
+   "annualGross": 1008000,
+   "regime": "new"
+  },
+  {
+   "id": "u03-label-value-text",
+   "name": "Rohan Desai",
+   "month": "September 2026",
+   "grossMonthly": 120000,
+   "deductions": 2450,
+   "tds": 9800,
+   "net": 107750,
+   "annualGross": 1440000,
+   "regime": "new"
+  }
+ ],
+ "u14a-word-ytd.docx": [
+  {
+   "id": "u01-ytd-columns",
+   "name": "Karthik Iyer",
+   "month": "November 2026",
+   "grossMonthly": 84000,
+   "deductions": 2000,
+   "tds": 3200,
+   "net": 78800,
+   "annualGross": 1008000,
+   "regime": "new"
+  }
+ ],
+ "u14b-word-label-value.docx": [
+  {
+   "id": "u03-label-value-text",
+   "name": "Rohan Desai",
+   "month": "September 2026",
+   "grossMonthly": 120000,
+   "deductions": 2450,
+   "tds": 9800,
+   "net": 107750,
+   "annualGross": 1440000,
+   "regime": "new"
+  }
+ ]
+}

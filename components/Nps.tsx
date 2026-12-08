@@ -35,7 +35,7 @@ export function Nps({
   const t = pick(lang);
   const hi = lang === "hi";
   const basic = annualBasicAt(persona, salary);
-  const nps = npsCheck({ grossSalary: salary, annualBasic: basic, employerPf: Math.round(basic * 0.12) });
+  const nps = npsCheck({ existingEmployerNps: (persona.slip.employerNps ?? 0) * 12, grossSalary: salary, annualBasic: basic, employerPf: Math.round(basic * 0.12) });
   const perks = perksOption({ grossSalary: salary });
   const [choice, setChoice] = useState<Choice>(initialChoice ?? (perks ? "perks" : nps.zeroTax ? "npsMin" : "npsMax"));
   const [stage, setStage] = useState<NpsStage>(initialStage);

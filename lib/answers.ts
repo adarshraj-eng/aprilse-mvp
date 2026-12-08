@@ -148,7 +148,7 @@ function answerFor(p: Persona, id: string): Answer | null {
       const g = p.raise.newAnnualGross;
       const r = raiseImpact(p.annualGross, g);
       const nb = annualBasicAt(p, g);
-      const c = npsCheck({ grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) });
+      const c = npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) });
       const fix = c.zeroTax
         ? {
             en: ` Moving ${rupees(c.zeroTax.employerNps)} a year into SmartPerks or employer NPS brings it to ₹0 (2026-27 rules).`,
@@ -167,7 +167,7 @@ function answerFor(p: Persona, id: string): Answer | null {
     case "nps": {
       const g = p.raise?.newAnnualGross ?? p.annualGross;
       const nb = annualBasicAt(p, g);
-      const c = npsCheck({ grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) });
+      const c = npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) });
       const o = c.zeroTax ?? c.max;
       if (c.withoutNps.total === 0)
         return {
@@ -193,7 +193,7 @@ function answerFor(p: Persona, id: string): Answer | null {
       if (annualBills(p) > 0 && tax.total > 0 && !p.raise) return answerFor(p, "cut-tax");
       const g = p.raise?.newAnnualGross ?? p.annualGross;
       const nb = annualBasicAt(p, g);
-      const c = npsCheck({ grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) });
+      const c = npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) });
       const perks = perksOption({ grossSalary: g });
       if (!perks || c.withoutNps.total === 0)
         return {
@@ -272,7 +272,7 @@ function answerFor(p: Persona, id: string): Answer | null {
       const bills = annualBills(p);
       if (!bills || tax.total === 0) return answerFor(p, "perks-or-nps");
       const withBills = salaryTax({ grossSalary: p.annualGross, exemptReimbursements: bills });
-      const c = npsCheck({ grossSalary: p.annualGross, annualBasic: p.annualBasic, employerPf: Math.round(p.annualBasic * 0.12) });
+      const c = npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: p.annualGross, annualBasic: p.annualBasic, employerPf: Math.round(p.annualBasic * 0.12) });
       const nps = c.zeroTax ?? c.max;
       return {
         en: `Two ways. Move your ${rupees(bills / 12)} a month of fuel and phone allowance to SmartPerks (${rupees(
@@ -369,6 +369,52 @@ function scenarioAnswer(p: Persona, w: WhatIf): Answer {
   return base;
 }
 
+const LINE_WORDS: [RegExp, string][] = [
+  [/dearness|\bda\b|महंगाई|महँगाई/i, "da"],
+  [/house rent|\bhra\b|मकान/i, "hra"],
+  [/basic|मूल वेतन/i, "basic"],
+  [/special|flexi|विशेष/i, "special"],
+  [/fuel|conveyance|petrol|ईंधन/i, "fuel"],
+  [/phone|mobile|internet|फ़ोन|फोन/i, "phone"],
+  [/\bpf\b|provident|भविष्य/i, "pf"],
+  [/esic?|state insurance/i, "esic"],
+  [/professional tax|\bpt\b|व्यवसाय कर|प्रोफेशनल/i, "pt"],
+];
+
+/** Plain answers from the tax check and the payslip itself, for common questions the suggestions don't cover. */
+function payslipAnswer(p: Persona, q: string): Answer | null {
+  const s = paydaySummary(p);
+  const perMonth = { en: `Expected tax a month: ${rupees(s.tds.expectedMonthly)}; cut this month: ${rupees(s.tds.actualMonthly)}.`, hi: `हर महीने अनुमानित टैक्स: ${rupees(s.tds.expectedMonthly)}; इस महीने कटा: ${rupees(s.tds.actualMonthly)}।` };
+  if (/(tax|tds|टैक्स).*(right|correct|\bok\b|okay|wrong|fine|सही|गलत|ग़लत)|is my tax|मेरा टैक्स/i.test(q))
+    return { en: `${s.message.en} ${perMonth.en}`, hi: `${s.message.hi} ${perMonth.hi}` };
+  if (/(yearly|annual|a year|per year).*(salary|pay|income)|(salary|pay|income).*(yearly|annual|a year|per year)|सालाना|साल की सैलरी/i.test(q)) {
+    const how = p.slip.annualGrossPrinted
+      ? { en: "as printed on your payslip", hi: "जैसा आपकी स्लिप पर छपा है" }
+      : p.oneOff
+        ? { en: `this month's regular pay × 12, with ${rupees(p.oneOff)} of one-off pay counted once`, hi: `इस महीने की नियमित सैलरी × 12, और ${rupees(p.oneOff)} एक बार की रकम एक ही बार गिनी गई` }
+        : { en: "this month's pay × 12", hi: "इस महीने की सैलरी × 12" };
+    return {
+      en: `Your yearly salary is ${rupees(p.annualGross)}, ${how.en}. Tax on it is ${rupees(s.annualTax)} for the year under the new regime.`,
+      hi: `आपकी सालाना सैलरी ${rupees(p.annualGross)} है (${how.hi})। नई व्यवस्था में इस पर साल का टैक्स ${rupees(s.annualTax)} है।`,
+    };
+  }
+  if (/how much tax|tax (this|for the|for this) year|tax will i (pay|owe)|कितना टैक्स|टैक्स कितना/i.test(q))
+    return {
+      en: `Tax for the year: ${rupees(s.annualTax)} under the new regime. ${perMonth.en}`,
+      hi: `साल का टैक्स: नई व्यवस्था में ${rupees(s.annualTax)}। ${perMonth.hi}`,
+    };
+  for (const [re, key] of LINE_WORDS) {
+    if (!re.test(q)) continue;
+    const line = [...p.earnings, ...p.deductions].find((l) => l.key === key);
+    if (line)
+      return {
+        en: `${line.label}: ${rupees(line.amount)} a month on your payslip. ${line.explain}`,
+        hi: `${line.labelHi}: आपकी स्लिप पर हर महीने ${rupees(line.amount)}। ${line.explainHi}`,
+      };
+  }
+  return null;
+}
+
 /** A pre-written answer for a suggested question, or the best keyword match for a typed one. */
 export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?: string): string {
   if (!chipId || chipId === "what-if") {
@@ -381,7 +427,7 @@ export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?
     const a = answerFor(p, id);
     if (a) return a[lang];
   }
-  return GENERIC[lang];
+  return payslipAnswer(p, question)?.[lang] ?? GENERIC[lang];
 }
 
 /** Catches PAN, Aadhaar and OTP-like numbers so they are never sent anywhere. */

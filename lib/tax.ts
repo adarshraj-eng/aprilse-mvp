@@ -181,8 +181,9 @@ export type TdsCheck = {
  * Compares the tax (TDS) cut on a payslip with the engine's expected monthly tax.
  * Small gaps are fine: employers spread tax unevenly across the year.
  */
-export function checkTds(annualTax: number, monthlyTdsCut: number): TdsCheck {
-  const expectedMonthly = round(annualTax / 12);
+export function checkTds(annualTax: number, monthlyTdsCut: number, extraThisMonth = 0, spreadTax = annualTax): TdsCheck {
+  // In a bonus month the bonus's extra tax is cut that month, on top of the usual monthly share.
+  const expectedMonthly = round(spreadTax / 12 + extraThisMonth);
   const actualMonthly = round(monthlyTdsCut);
   const difference = actualMonthly - expectedMonthly;
   const tolerance = Math.max(200, expectedMonthly * 0.1);
@@ -247,10 +248,12 @@ export type NpsCheck = {
  * Salary structure check: what employer NPS would do to tax and monthly cash.
  * Salary is moved from special allowance into NPS, so total pay stays the same.
  */
-export function npsCheck(input: SalaryTaxInput & { annualBasic: number; employerPf?: number }): NpsCheck {
-  const base = { ...input, employerNps: 0 };
+export function npsCheck(input: SalaryTaxInput & { annualBasic: number; employerPf?: number; existingEmployerNps?: number }): NpsCheck {
+  const { existingEmployerNps = 0, ...rest } = input;
+  const base = { ...rest, employerNps: 0 };
   const withoutNps = salaryTax(base);
-  const maxAllowed = maxEmployerNps(input.annualBasic, input.employerPf);
+  // Employer NPS already on the slip uses up part of the 14%-of-basic room.
+  const maxAllowed = Math.max(0, maxEmployerNps(input.annualBasic, input.employerPf) - existingEmployerNps);
 
   const option = (nps: number): NpsOption => {
     const tax = salaryTax({ ...base, employerNps: nps }).total;

@@ -1,7 +1,7 @@
 // Reading payslips with AI: photos, scans, and text layouts the rules reader can't follow.
 // The AI only copies labels and amounts into a fixed JSON shape. Which line is basic pay, PF or tax
 // is decided by the same rules as everywhere else, and the lines must add up to the slip's own totals.
-import { classify, findMonth, type DedKey, type EarnKey, type PayslipRead, type SlipLine } from "./payslip";
+import { ONE_OFF, classify, findMonth, findRegime, yearlyGross, type DedKey, type EarnKey, type PayslipRead, type SlipLine } from "./payslip";
 import { cleanText } from "./personas";
 
 const line = {
@@ -22,7 +22,8 @@ export const READ_SCHEMA = {
           employeeName: { type: "string" },
           designation: { type: "string" },
           location: { type: "string", description: "Work city or office" },
-          annualGross: { type: "number", description: "Annual gross salary or CTC, only if printed" },
+          annualGross: { type: "number", description: "Annual gross salary, only if printed. Not CTC or cost to company." },
+          taxRegime: { type: "string", description: "old or new, only if the slip says which tax regime the employee chose" },
           earnings: { type: "array", items: line },
           deductions: { type: "array", items: line },
           incomeTax: { type: "number", description: "Income tax (TDS) cut this month; 0 if none" },
@@ -86,13 +87,22 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
   const earnings: SlipLine<EarnKey>[] = [];
   const deductions: SlipLine<DedKey>[] = [];
   let tds = num(o.incomeTax) ?? 0;
+  let lop = 0;
   for (const l of lines(o.earnings)) {
     const k = classify(l.label);
+    if (k?.type === "lop") {
+      lop += l.amount;
+      continue;
+    }
     if (k && k.type !== "earning" && k.type !== "deduction") continue; // totals, YTD, employer lines
-    earnings.push({ key: k?.type === "earning" ? k.key : "other", label: l.label, amount: l.amount });
+    earnings.push({ key: k?.type === "earning" ? k.key : "other", label: l.label, amount: l.amount, ...(ONE_OFF.test(l.label) ? { oneOff: true } : {}) });
   }
   for (const l of lines(o.deductions)) {
     const k = classify(l.label);
+    if (k?.type === "lop") {
+      lop += l.amount;
+      continue;
+    }
     if (k?.type === "tds") {
       if (!tds) tds = l.amount; // tax listed as a deduction instead of incomeTax; never counted twice
       continue;
@@ -107,19 +117,21 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
     warnings.push(`No basic pay line was found, so "${biggest.label}" is taken as basic pay.`);
   }
 
+  // Unpaid leave lowers this month's salary once; it is not a deduction from pay.
+  if (lop > 0) earnings.push({ key: "other", label: "Less: unpaid leave (LOP)", amount: -lop, oneOff: true });
   const grossMonthly = earnings.reduce((t, e) => t + e.amount, 0);
   const net = grossMonthly - deductions.reduce((t, d) => t + d.amount, 0) - tds;
-  // The AI's number check: its lines must add up to the slip's own totals.
+  // The AI's number check: its lines must add up to the slip's own totals (before or after unpaid leave).
   const totalGross = num(o.totalGross);
-  if (totalGross !== null && Math.abs(totalGross - grossMonthly) > 2)
+  if (totalGross !== null && Math.abs(totalGross - grossMonthly) > 2 && Math.abs(totalGross - grossMonthly - lop) > 2)
     warnings.push(`The lines read add up to ₹${grossMonthly}, but the slip's gross is ₹${totalGross}. Check the numbers.`);
   const netPay = num(o.netPay);
   if (netPay !== null && Math.abs(netPay - net) > 2)
     warnings.push(`The lines read give a take-home of ₹${net}, but the slip says ₹${netPay}. Check the numbers.`);
 
-  const printed = num(o.annualGross);
-  const annualPrinted = printed !== null && printed >= grossMonthly * 6 && printed <= grossMonthly * 24 ? printed : null;
-  const annualGross = annualPrinted ?? Math.round((grossMonthly * 12) / 100) * 100;
+  const year = yearlyGross(earnings, num(o.annualGross));
+  warnings.push(...year.warnings);
+  const annualGross = year.annualGross;
   const revised = num(o.revisedAnnualSalary);
   const from = text(o.revisedFrom, 30);
 
@@ -129,7 +141,7 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
     designation: text(o.designation),
     location: text(o.location),
     annualGross,
-    annualGrossPrinted: annualPrinted !== null,
+    annualGrossPrinted: year.printed,
     earnings,
     deductions,
     tds,
@@ -141,6 +153,7 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
         ? { newAnnualGross: revised, from: (from && findMonth([from])) ?? from ?? "your next appraisal" }
         : null,
     warnings,
+    regime: findRegime(`tax regime: ${text(o.taxRegime) ?? ""}`),
     source: "ai",
   };
 }

@@ -31,11 +31,12 @@ function lines<K extends string>(v: unknown, keys: readonly K[]): SlipLine<K>[] 
   const out: SlipLine<K>[] = [];
   for (const l of v) {
     if (!l || typeof l !== "object") return null;
-    const { key, label, amount: a } = l as Record<string, unknown>;
-    const n = amount(a, MAX_MONTHLY);
+    const { key, label, amount: a, oneOff } = l as Record<string, unknown>;
+    // Only one-off lines may be negative: unpaid leave taken off this month's pay.
+    const n = oneOff === true && typeof a === "number" && a < 0 ? -(amount(-a, MAX_MONTHLY) ?? NaN) : amount(a, MAX_MONTHLY);
     const lab = text(label);
-    if (!keys.includes(key as K) || n === null || !lab) return null;
-    out.push({ key: key as K, label: lab, amount: n });
+    if (!keys.includes(key as K) || n === null || Number.isNaN(n) || !lab) return null;
+    out.push({ key: key as K, label: lab, amount: n, ...(oneOff === true ? { oneOff: true } : {}) });
   }
   return out;
 }
@@ -55,7 +56,9 @@ export function parseSlip(v: unknown): PayslipRead | null {
   if (!earnings?.length || !deductions || !annualGross || tds === null || employerNps === null) return null;
   if (!earnings.some((e) => e.key === "basic")) return null;
   const grossMonthly = earnings.reduce((t, e) => t + e.amount, 0);
-  if (annualGross < grossMonthly * 6 || annualGross > grossMonthly * 24) return null;
+  // A bonus month is checked against regular pay, since the bonus counts once in the year.
+  const regular = grossMonthly - earnings.filter((e) => e.oneOff).reduce((t, e) => t + e.amount, 0);
+  if (regular <= 0 || annualGross < regular * 6 || annualGross > regular * 24) return null;
 
   let raise: PayslipRead["raise"] = null;
   if (o.raise != null) {
@@ -80,6 +83,7 @@ export function parseSlip(v: unknown): PayslipRead | null {
     net: grossMonthly - deductions.reduce((t, d) => t + d.amount, 0) - tds,
     raise,
     warnings: [],
+    ...(o.regime === "old" || o.regime === "new" ? { regime: o.regime } : {}),
   };
 }
 
