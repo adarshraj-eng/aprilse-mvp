@@ -6,20 +6,18 @@ import { TDS_LINE, type Lang, type Persona } from "@/lib/personas";
 import { salaryTax } from "@/lib/tax";
 import { AiExplain } from "./AiExplain";
 import { Icon } from "./Icon";
-import { AskAbout, COLOUR_LABEL, Notice, Row, Working, pick } from "./ui";
+import { COLOUR_LABEL, Notice, Row, Working, pick } from "./ui";
 
 export function Payday({
   persona,
   summary,
   lang,
   go,
-  onAsk,
 }: {
   persona: Persona;
   summary: PaydaySummary;
   lang: Lang;
   go?: (s: Screen) => void;
-  onAsk?: (q: string, chipId?: string) => void;
 }) {
   const t = pick(lang);
   const hi = lang === "hi";
@@ -86,10 +84,6 @@ export function Payday({
           `${rupees(persona.annualGross)} सालाना पर आपका टैक्स: ${rupees(summary.annualTax)}।`,
         )}
       </p>
-
-      {onAsk && (
-        <AskAbout question={t("Explain my payslip", "मेरी सैलरी स्लिप समझाइए")} chipId="explain-slip" onAsk={onAsk} />
-      )}
 
       {go && summary.step && (
         // One clear next step at the end of the screen, so nobody has to hunt for it.

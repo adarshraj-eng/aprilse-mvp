@@ -1100,11 +1100,18 @@ p {
 }
 
 /* ---------- Chat ---------- */
+/* The heading, Talk to a CA, suggestions and the typing box stay put; only the messages scroll. */
 .chat {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  min-height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+.chat-head,
+.chat .chips,
+.composer {
+  flex: none;
 }
 .chat-head {
   display: flex;
@@ -1117,6 +1124,9 @@ p {
   flex-direction: column;
   gap: 10px;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .bubble {
   max-width: 88%;
@@ -1202,6 +1212,20 @@ p {
 .app[data-stage="review"] .main-col,
 .app[data-stage="library"] .main-col {
   padding-bottom: env(safe-area-inset-bottom);
+}
+/* Ask page: the chat fills the screen between the top bar and the menu, so nothing scrolls away */
+.app[data-screen="ask"] .main-col {
+  height: 100dvh;
+  min-height: 0;
+}
+.app[data-screen="ask"] .screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 12px;
+}
+.app[data-screen="ask"] .trust {
+  display: none;
 }
 .topbar {
   position: sticky;
@@ -1511,7 +1535,7 @@ p {
     position: sticky;
     top: 0;
     height: 100dvh;
-    overflow-y: auto;
+    overflow: hidden;
     border-left: 1px solid var(--line);
     background: var(--bg-raised);
     padding: 22px 20px;

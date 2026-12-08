@@ -257,7 +257,7 @@ export function App() {
         onAsk={askAbout}
       />
     ),
-    payslip: <Payday persona={persona} summary={summary} lang={lang} go={go} onAsk={askAbout} />,
+    payslip: <Payday persona={persona} summary={summary} lang={lang} go={go} />,
     save: (
       <Save
         key={id}
@@ -289,7 +289,7 @@ export function App() {
   };
 
   return (
-    <div className="app" data-stage="app">
+    <div className="app" data-stage="app" data-screen={shown}>
       <a className="skip-link" href="#content">
         {t("Skip to content", "सामग्री पर जाएँ")}
       </a>
