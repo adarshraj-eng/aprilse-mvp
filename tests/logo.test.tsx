@@ -30,13 +30,19 @@ describe("AprilSe logo", () => {
     expect(sprout).toContain(LOGO.sprout.stem);
   });
 
-  it("in the icon, the stem's rounded end lines up with the bottom of the se", () => {
-    const [tx, ty, k] = [-5.5, -4, 0.9]; // sprout.inTile
-    const stemBottom = ty + k * (61.9 + 2.5); // stem end plus its round cap (stroke 5)
-    const seBottom = 44 + 0.1 * 100; // se.inTile: 100 units tall at 0.1
-    expect(Math.abs(stemBottom - seBottom)).toBeLessThan(0.1);
+  it("in the icon, the se sits just right of the stem, between the leaves and the stem's end", () => {
+    const [tx, ty, k] = [-3.5, -4, 0.9]; // sprout.inTile
+    const [sx, sy, sk] = [30.6, 32, 0.11]; // se.inTile; the se is 196.5 × 100 units
     expect(LOGO.sprout.inTile).toBe(`translate(${tx} ${ty}) scale(${k})`);
-    expect(LOGO.se.inTile).toBe("translate(35.4 44) scale(0.1)");
+    expect(LOGO.se.inTile).toBe(`translate(${sx} ${sy}) scale(${sk})`);
+    const stemRight = tx + k * (32 + 2.5);
+    const lowestLeaf = ty + k * 38; // where the left leaf meets the stem
+    const stemEnd = ty + k * (61.9 + 2.5);
+    expect(sx - stemRight).toBeGreaterThan(2); // a small gap, right beside the stem
+    expect(sx - stemRight).toBeLessThan(5);
+    expect(sy).toBeGreaterThan(lowestLeaf); // below the leaves
+    expect(sy + sk * 100).toBeLessThan(stemEnd - 8); // well above the stem's end
+    expect(sx + sk * 196.5).toBeLessThan(58); // inside the tile
   });
 
   it("the se is the traced app font: one outline for the s, and the e with its hole", () => {
