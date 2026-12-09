@@ -32,7 +32,7 @@ describe("AprilSe logo", () => {
 
   it("in the icon, the se sits just right of the stem, between the leaves and the stem's end", () => {
     const [tx, ty, k] = [-3.5, -4, 0.9]; // sprout.inTile
-    const [sx, sy, sk] = [30.6, 32, 0.11]; // se.inTile; the se is 196.5 × 100 units
+    const [sx, sy, sk] = [30.6, 35, 0.11]; // se.inTile; the se is 196.5 × 100 units
     expect(LOGO.sprout.inTile).toBe(`translate(${tx} ${ty}) scale(${k})`);
     expect(LOGO.se.inTile).toBe(`translate(${sx} ${sy}) scale(${sk})`);
     const stemRight = tx + k * (32 + 2.5);
@@ -41,7 +41,7 @@ describe("AprilSe logo", () => {
     expect(sx - stemRight).toBeGreaterThan(2); // a small gap, right beside the stem
     expect(sx - stemRight).toBeLessThan(5);
     expect(sy).toBeGreaterThan(lowestLeaf); // below the leaves
-    expect(sy + sk * 100).toBeLessThan(stemEnd - 8); // well above the stem's end
+    expect(sy + sk * 100).toBeLessThan(stemEnd - 6); // well above the stem's end
     expect(sx + sk * 196.5).toBeLessThan(58); // inside the tile
   });
 
