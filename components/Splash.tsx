@@ -1,5 +1,4 @@
 "use client";
-import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { LOGO } from "@/lib/logo";
 import { prefersReducedMotion } from "./motion";
@@ -14,7 +13,7 @@ function headerLogo(): HTMLElement | null {
  * Opening animation on every full load (first open or refresh): the sprout's stem grows, its two leaves
  * grow out, it sways once, "aprilse" slides out of it to the right, then the logo flies into its place
  * in the header. The growing runs in CSS from the first paint, so it doesn't wait for the page's code;
- * the flight uses GSAP once the code has loaded. Tap or press a key to skip. Under reduced motion the
+ * the glide uses the browser's own animations once the code has loaded, ending in a short crossfade. Tap or press a key to skip. Under reduced motion the
  * logo shows briefly without moving. The overlay is a scaled copy of the header logo, so it lands exactly.
  */
 export function Splash() {
@@ -29,69 +28,74 @@ export function Splash() {
     const bg = el.querySelector<HTMLElement>(".splash-bg")!;
     const text = el.querySelector<HTMLElement>(".splash-text")!;
     let finished = false;
-    const tweens: gsap.core.Animation[] = [];
-    // Safety net: whatever happens (a screen that isn't drawing, a stalled animation), the splash
-    // never blocks the page for more than a few seconds.
-    let safety = 0;
+    const timers: number[] = [];
     const finish = () => {
       if (finished) return;
       finished = true;
-      window.clearTimeout(safety);
-      tweens.forEach((t) => t.kill());
+      timers.forEach((t) => window.clearTimeout(t));
       html.classList.remove("splashing");
       setDone(true);
     };
-    safety = window.setTimeout(finish, 6000);
+    // Safety net: whatever happens (a screen that isn't drawing, a stalled animation), the splash
+    // never blocks the page for more than a few seconds.
+    timers.push(window.setTimeout(finish, 6000));
 
     // On a very slow connection the no-code fallback may already be fading the splash: let it go.
-    const fallback = el.getAnimations().find((a) => (a as CSSAnimation).animationName === "splash-fallback");
+    const fallback = el.getAnimations().find((x) => (x as CSSAnimation).animationName === "splash-fallback");
     if (fallback && Number(fallback.currentTime ?? 0) >= 3000) {
       finish();
       return;
     }
     el.style.animation = "none"; // the code has loaded, so the fallback isn't needed
     html.classList.add("splashing"); // hides the header logo until the splash lands on it
-    const fadeOut = (duration: number, delay = 0) => tweens.push(gsap.to(el, { autoAlpha: 0, duration, delay, onComplete: finish }));
 
-    // The logo shrinks and moves onto the header logo while the dark background fades away.
+    // All motion here uses the browser's own animations (transform and opacity), which run smoothly
+    // even while the page is still busy setting itself up.
+    const fadeOut = (duration: number, delay = 0) =>
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration, delay, easing: "ease-out", fill: "forwards" }).finished.then(finish, finish);
+
+    // The logo shrinks and glides onto the header logo while the dark background fades away,
+    // then crossfades with it, so there's no jump when the real header logo takes over.
     const flyIn = () => {
       if (finished) return;
       const target = headerLogo();
-      if (!target) return fadeOut(0.35);
+      if (!target) return void fadeOut(350);
       const from = lock.getBoundingClientRect();
       const to = target.getBoundingClientRect();
-      tweens.push(
-        gsap.to(bg, { autoAlpha: 0, duration: 0.45, delay: 0.1, ease: "power1.out" }),
-        gsap.to(lock, {
-          x: to.left + to.width / 2 - (from.left + from.width / 2),
-          y: to.top + to.height / 2 - (from.top + from.height / 2),
-          scale: to.width / from.width,
-          duration: 0.65,
-          ease: "power3.inOut",
-          onComplete: finish,
-        }),
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+      const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+      const scale = to.width / from.width;
+      bg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 120, easing: "ease-out", fill: "forwards" });
+      const glide = lock.animate(
+        [{ transform: "translate(0px, 0px) scale(1)" }, { transform: `translate(${dx}px, ${dy}px) scale(${scale})` }],
+        { duration: 820, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" },
       );
+      glide.finished.then(() => {
+        if (finished) return;
+        html.classList.remove("splashing");
+        target.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+        lock.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-out", fill: "forwards" }).finished.then(finish, finish);
+      }, finish);
     };
 
-    if (prefersReducedMotion()) fadeOut(0.3, 0.6);
+    if (prefersReducedMotion()) fadeOut(300, 600);
     else {
-      // Fly once the word has slid out (at once if that happened before the code loaded).
+      // Glide once the word has slid out (at once if that happened before the code loaded).
+      const later = () => timers.push(window.setTimeout(flyIn, 250));
       const slide = text.getAnimations()[0];
-      if (slide) slide.finished.then(() => tweens.push(gsap.delayedCall(0.25, flyIn)), () => {});
-      else tweens.push(gsap.delayedCall(0.25, flyIn));
+      if (slide) slide.finished.then(later, later);
+      else later();
     }
 
     // Tap, click or any key skips straight to the page.
     const skip = () => {
       if (finished) return;
-      tweens.forEach((t) => t.kill());
-      fadeOut(0.2);
+      fadeOut(200);
     };
     el.addEventListener("pointerdown", skip);
     window.addEventListener("keydown", skip);
     return () => {
-      window.clearTimeout(safety);
-      tweens.forEach((t) => t.kill());
+      timers.forEach((t) => window.clearTimeout(t));
       el.removeEventListener("pointerdown", skip);
       window.removeEventListener("keydown", skip);
       html.classList.remove("splashing");

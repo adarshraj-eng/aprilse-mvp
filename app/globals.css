@@ -1232,6 +1232,12 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
 .wordmark svg {
   flex: none;
 }
+/* Sways from the bottom of the stem (x 32, y 54.5 in the sprout's 16 14.5 35 41 box). */
+.sway-sprout {
+  display: inline-flex;
+  flex: none;
+  transform-origin: 45.7% 97.6%;
+}
 .wordmark span span {
   color: var(--lime);
 }

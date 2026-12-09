@@ -12,7 +12,7 @@ import { Chat, useAsk } from "./Chat";
 import { Home, type SentRequest } from "./Home";
 import { Icon, type IconName } from "./Icon";
 import { Library } from "./Library";
-import { Sprout } from "./Logo";
+import { SwaySprout } from "./SwaySprout";
 import { useScreenEnter } from "./motion";
 import { Payday } from "./Payday";
 import { Raise } from "./Raise";
@@ -205,7 +205,7 @@ export function App() {
   );
   const wordmark = (
     <span className="wordmark" role="img" aria-label="AprilSe">
-      <Sprout height={26} />
+      <SwaySprout height={26} />
       <span aria-hidden="true">
         april<span>se</span>
       </span>
