@@ -8,6 +8,7 @@ const PATHS = {
   upload: "M12 16V4M7 9l5-5 5 5M5 20h14",
   swap: "M4 4v6h6M20 20v-6h-6M5.6 15A7 7 0 0 0 18 17.5M18.4 9A7 7 0 0 0 6 6.5",
   next: "M9 6l6 6-6 6",
+  down: "M6 9l6 6 6-6",
   back: "M19 12H5M11 6l-6 6 6 6",
   check: "M5 12l5 5 9-10",
   send: "M4 12l16-8-6 16-2-7z",

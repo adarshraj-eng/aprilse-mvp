@@ -1,5 +1,6 @@
 // Suggested questions for the chat, and pre-written answers built from the engine's numbers.
 // The pre-written answers show when live AI is off, fails, or fails the number check.
+import { bucketsFor } from "./buckets";
 import { whatIfsIn, type WhatIf } from "./facts";
 import { lakhs, rupees } from "./format";
 import { payslipExplanation } from "./explain";
@@ -69,6 +70,7 @@ export function allChipsFor(p: Persona): Chip[] {
     { id: "about-save", en: "How will AprilSe help me save tax?", hi: "AprilSe टैक्स बचाने में कैसे मदद करेगा?" },
     { id: "perks-how", en: "Do I spend my own money first?", hi: "क्या पहले अपना पैसा खर्च करना होगा?" },
     { id: "perks-track", en: "Will it remind me to use my allowances?", hi: "क्या यह भत्ते इस्तेमाल करने की याद दिलाएगा?" },
+    { id: "buckets", en: "What are my allowance buckets?", hi: "मेरी भत्ता बकेट क्या हैं?" },
   ];
   const seen = new Set<string>();
   return all.filter((c): c is Chip => Boolean(c) && !seen.has((c as Chip).id) && Boolean(seen.add((c as Chip).id)));
@@ -87,6 +89,7 @@ const ABOUT_TOPICS: [RegExp, string][] = [
     /remind|nudge|alert|notif|\bwarn|on track|track (my )?spend|(money|amount|balance) left|left in (my|the|each)|over ?spend|exceed|(cross|go|goes|going|went) (over )?.{0,15}limit|याद दिला|अलर्ट|सीमा पार|सीमा से (ज़्यादा|ज्यादा|ऊपर)/i,
     "perks-track",
   ],
+  [/bucket|बकेट/i, "buckets"],
   [/help.{0,20}save|save.{0,20}help|how (will|would|can|does) (this|it|the app|april ?se|you).{0,25}(save|tax)|टैक्स बचाने में|बचत में मदद/i, "about-save"],
   [
     /what (is|does) (this|the) (app|tool)|what('s| is) april ?se|what (does|can) (april ?se|it|this|you) do|what can you do|who are you|how does (this|the) (app|tool) work|how does april ?se work|(don'?t|do not) understand (this|the|what)|(यह|ये) (ऐप|टूल) क्या|april ?se क्या|(april ?se|यह|ये|ऐप|आप) (मेरे लिए )?क्या कर सकत|(ऐप|टूल|april ?se) कैसे काम करता/i,
@@ -184,8 +187,9 @@ const FOLLOW: Record<string, string[]> = {
   refund: ["pay-tax", "explain-slip", "what-if"],
   about: ["about-save", "perks-how", "explain-slip"],
   "about-save": ["perks-how", "perks-track", "nps"],
-  "perks-how": ["perks-track", "perks", "about-save"],
-  "perks-track": ["perks-how", "about-save", "explain-slip"],
+  "perks-how": ["buckets", "perks-track", "perks", "about-save"],
+  "perks-track": ["buckets", "perks-how", "about-save", "explain-slip"],
+  buckets: ["perks-track", "perks-how", "perks", "about-save"],
 };
 
 const family = (id: string) => id.split(":")[0];
@@ -486,7 +490,7 @@ function answerFor(p: Persona, id: string): Answer | null {
       };
     }
   }
-  if (["about", "about-save", "perks-how", "perks-track"].includes(id)) return aboutAnswer(p, id);
+  if (["about", "about-save", "perks-how", "perks-track", "buckets"].includes(id)) return aboutAnswer(p, id);
   if (id.startsWith("line:")) {
     const line = [...p.earnings, ...p.deductions].find((l) => l.key === id.slice(5));
     if (line)
@@ -696,9 +700,37 @@ function aboutAnswer(p: Persona, id: string): Answer | null {
     }
     case "perks-track":
       return {
-        en: "Not yet. In this demo AprilSe can't see your spends, so it can't show what's left or remind you. Phase 2 plans to show what's left in each allowance, remind you when you pay by UPI in the SalarySe app and before the month ends, and warn you before you cross a limit, since spends over it are taxed. It would only see payments made in the SalarySe app.",
-        hi: "अभी नहीं। इस डेमो में AprilSe आपके खर्च नहीं देख सकता, इसलिए बचा हुआ भत्ता नहीं दिखा सकता और याद नहीं दिला सकता। Phase 2 में योजना है: हर भत्ते में कितना बचा है यह दिखाना, SalarySe ऐप में UPI से भुगतान करते समय और महीना खत्म होने से पहले याद दिलाना, और सीमा पार होने से पहले चेतावनी देना, क्योंकि सीमा से ऊपर का खर्च टैक्स वाला होता है। यह सिर्फ़ SalarySe ऐप में किए गए भुगतान देख पाएगा।",
+        en: "Not for real yet. Save tax shows a demo: allowance buckets made from your payslip, with made-up spends, the nudge you'd get when you pay by UPI, and a warning when a spend goes over a limit, since spends over it are taxed. Real reminders need SalarySe's payment data (Phase 2), and would only see payments made in the SalarySe app.",
+        hi: "असल में अभी नहीं। 'टैक्स बचाएँ' में एक डेमो है: आपकी स्लिप से बनी भत्ता बकेट, बनावटी खर्च के साथ, UPI से भुगतान करते समय मिलने वाली सूचना, और सीमा पार होने पर चेतावनी, क्योंकि सीमा से ऊपर के खर्च पर टैक्स लगता है। असली रिमाइंडर के लिए SalarySe का भुगतान डेटा चाहिए (Phase 2), और यह सिर्फ़ SalarySe ऐप में किए गए भुगतान देख पाएगा।",
       };
+    case "buckets": {
+      const b = bucketsFor(p);
+      if (b.kind === "none")
+        return b.why === "zero-tax"
+          ? {
+              en: "You don't need any: your tax is already ₹0, so spending through SmartPerks wouldn't save you anything.",
+              hi: "आपको इनकी ज़रूरत नहीं: आपका टैक्स पहले से ₹0 है, इसलिए SmartPerks से खर्च करने पर कुछ नहीं बचेगा।",
+            }
+          : {
+              en: "Your payslip has no allowance that could move to SmartPerks. HR can tell you if your pay can be restructured.",
+              hi: "आपकी स्लिप में ऐसा कोई भत्ता नहीं जो SmartPerks में जा सके। HR बता सकता है कि सैलरी का ढाँचा बदल सकता है या नहीं।",
+            };
+      const list = (lang: "en" | "hi") => b.buckets.map((x) => `${x.label[lang]} ${rupees(x.monthly)}`).join(", ");
+      const lead =
+        b.kind === "slip"
+          ? { en: `From your ${p.month} payslip:`, hi: `आपकी ${p.month} की स्लिप से:` }
+          : b.kind === "raise"
+            ? { en: `Planned for your raise from ${b.from}:`, hi: `${b.from} से आपकी बढ़ोतरी के लिए:` }
+            : { en: "Suggested from your special allowance:", hi: "आपके विशेष भत्ते से सुझाई गई:" };
+      return {
+        en: `${lead.en} ${list("en")} a month. Spend them by UPI in the SalarySe app and SmartPerks makes them tax-free; used fully, your tax goes from ${rupees(
+          b.taxBefore,
+        )} to ${rupees(b.taxAfter)} a year. See them in Save tax.`,
+        hi: `${lead.hi} हर महीने ${list("hi")}। इन्हें SalarySe ऐप में UPI से खर्च करें, SmartPerks इन्हें टैक्स-फ़्री बना देता है; पूरा इस्तेमाल करने पर साल का टैक्स ${rupees(
+          b.taxBefore,
+        )} से ${rupees(b.taxAfter)} हो जाता है। 'टैक्स बचाएँ' में देखें।`,
+      };
+    }
   }
   return null;
 }

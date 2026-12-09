@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { allowanceSoFar, bucketsFor, demoSpent, type Spent } from "@/lib/buckets";
 import { groupByPerson, type Entry } from "@/lib/library";
 import { paydaySummary, statusLabel, type Screen } from "@/lib/payday";
 import type { PayslipRead } from "@/lib/payslip";
@@ -65,6 +66,12 @@ export function App() {
   const summary = useMemo(() => (persona ? paydaySummary(persona) : null), [persona]);
   // Year so far uses every payslip uploaded for this person, not just the ones being viewed.
   const year = useMemo(() => (slip ? yearSoFar(entries.map((e) => e.slip), slip) : null), [entries, slip]);
+  // Allowance buckets from this payslip. Spends are made up for the demo and kept per payslip while the app is open.
+  const buckets = useMemo(() => (persona ? bucketsFor(persona) : null), [persona]);
+  const soFar = useMemo(() => (slip ? allowanceSoFar(entries.map((e) => e.slip), slip) : null), [entries, slip]);
+  const [spentBy, setSpentBy] = useState<Record<string, Spent>>({});
+  const spent: Spent =
+    persona && buckets && buckets.kind !== "none" && buckets.kind !== "raise" ? (spentBy[persona.id] ?? demoSpent(buckets.buckets)) : {};
   const ask = useAsk(persona, lang);
   const wide = useMedia("(min-width: 1320px) and (min-height: 541px)");
   const screenRef = useScreenEnter(`${activeId ?? "none"}-${stage}-${screen}`);
@@ -274,6 +281,9 @@ export function App() {
         seenPayslip={visited.includes("payslip")}
         sent={sent}
         year={year}
+        buckets={buckets ?? undefined}
+        spent={spent}
+        soFar={soFar}
         onChangeSlip={toLibrary}
         onAsk={askAbout}
       />
@@ -291,6 +301,10 @@ export function App() {
         onSent={setSent}
         go={go}
         onAsk={askAbout}
+        buckets={buckets ?? undefined}
+        spent={spent}
+        soFar={soFar}
+        onSpent={(s) => setSpentBy((m) => ({ ...m, [id]: s }))}
       />
     ),
     plan: (

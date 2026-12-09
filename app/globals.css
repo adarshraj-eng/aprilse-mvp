@@ -615,38 +615,6 @@ p {
 }
 
 /* ---------- Start and check ---------- */
-.dropzone {
-  background: linear-gradient(155deg, var(--electric) 0%, var(--blue) 100%);
-  border: 2px dashed rgba(255, 255, 255, 0.35);
-  border-radius: var(--radius);
-  padding: 26px 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-  cursor: pointer;
-  color: #fff;
-}
-.dropzone:hover,
-.dropzone-over {
-  border-color: var(--lime);
-}
-.dropzone:focus-within {
-  outline: 3px solid var(--lime);
-  outline-offset: 2px;
-}
-.dropzone .muted {
-  color: rgba(255, 255, 255, 0.8);
-}
-.dropzone-icon {
-  color: var(--lime);
-}
-.dropzone-title {
-  font-family: var(--display);
-  font-weight: 900;
-  font-size: 20px;
-}
 .sample-list {
   list-style: none;
   margin: 0;
@@ -738,24 +706,6 @@ p {
   padding: 3px 10px;
   font-size: 12px;
   font-weight: 700;
-}
-.camera {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  padding: 12px 14px;
-  min-height: 56px;
-  cursor: pointer;
-}
-.camera:hover {
-  border-color: var(--lime);
-}
-.camera:focus-within {
-  outline: 3px solid var(--lime);
-  outline-offset: 2px;
 }
 .tag {
   display: inline-block;
@@ -1694,9 +1644,119 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
 .steps b {
   color: #fff;
 }
-.start-upload {
+/* Compact upload in the opening section: one row for a file or a photo, then samples */
+.upload-compact {
+  border: 2px dashed rgba(238, 241, 74, 0.45);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.upload-compact:hover,
+.upload-compact.dropzone-over {
+  border-color: var(--lime);
+}
+.upload-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.upload-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.upload-row:focus-within,
+.camera-button:focus-within {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+.upload-row > .icon {
+  flex: none;
+  color: var(--lime);
+}
+.upload-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.upload-text b {
+  color: #fff;
+  font-weight: 700;
+}
+.upload-text .small {
+  font-size: 13px;
+}
+.upload-pill {
+  flex: none;
+  background: var(--lime);
+  color: var(--on-lime);
+  border-radius: 100px;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.camera-button {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.sample-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   border-top: 1px solid var(--line);
-  padding-top: 24px;
+  padding-top: 8px;
+}
+.sample-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.all-samples summary {
+  list-style: none;
+  cursor: pointer;
+}
+.all-samples summary::-webkit-details-marker {
+  display: none;
+}
+.all-samples[open] {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.all-samples[open] summary {
+  align-self: flex-start;
+}
+.all-samples[open] summary .icon {
+  transform: rotate(180deg);
+}
+.upload-note {
+  font-size: 12px;
+}
+@media (max-width: 420px) {
+  .upload-pill {
+    display: none;
+  }
 }
 #upload,
 #samples {
@@ -1728,12 +1788,6 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
     max-width: 880px;
     padding-top: 36px;
   }
-  .start-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
 }
 @media (min-width: 1100px) {
   .app[data-stage="start"] .screen {
@@ -1745,5 +1799,72 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
   * {
     scroll-behavior: auto !important;
     transition: none !important;
+  }
+}
+
+/* ---------- Allowance buckets ---------- */
+.bucket-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.bucket-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+}
+.bucket-head > span:first-child {
+  color: #fff;
+  font-weight: 700;
+}
+.bucket-head .over {
+  color: var(--red);
+}
+.bucket-bar {
+  height: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.bucket-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--lime);
+  transition: width 0.3s ease;
+}
+.bucket-bar > span[data-over] {
+  background: var(--red);
+}
+.buckets-left {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.buckets-left .lime {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.buckets-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.buckets-remind {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+#buckets {
+  scroll-margin-top: 84px;
+}
+@media (min-width: 560px) {
+  .buckets-card .bucket-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   }
 }

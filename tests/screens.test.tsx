@@ -2,6 +2,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Home } from "@/components/Home";
+import { bucketsFor, demoSpent } from "@/lib/buckets";
 import { Nps } from "@/components/Nps";
 import { Payday } from "@/components/Payday";
 import { Perks } from "@/components/Perks";
@@ -225,17 +226,65 @@ describe("Save tax: every way to save on one screen", () => {
   });
 });
 
-describe("First page: what AprilSe is, then the upload", () => {
-  it("explains AprilSe, shows a sample dashboard from Riya's payslip, then the upload", () => {
+describe("First page: what AprilSe is, with a compact upload up top", () => {
+  it("explains AprilSe, shows a sample dashboard from Riya's payslip, and puts a compact upload in the opening section", () => {
     const t = text(renderToStaticMarkup(<Start lang="en" onRead={noop} />));
-    for (const s of ["know your pay.", "keep more of it.", "your dashboard", "₹89,100", "pay ₹95,000", "Tax check: all good", "what AprilSe does", "reads any payslip", "checks your tax", "suggests one step", "answers your questions", "how it works", "Approve one step", "check your payslip", "upload payslip", "No payslip handy?"])
+    for (const s of ["know your pay.", "keep more of it.", "your dashboard", "₹89,100", "pay ₹95,000", "Tax check: all good", "what AprilSe does", "reads any payslip", "checks your tax", "suggests one step", "answers your questions", "how it works", "Approve one step", "upload payslip", "choose file", "PDF, Word, photo or scan", "Take a photo of your payslip", "or try a sample:", "Riya", "Arjun", "Neha", "all 9", "Samples are made-up payslips"])
       expect(t).toContain(s);
-    expect(t.indexOf("what AprilSe does")).toBeLessThan(t.indexOf("check your payslip"));
+    expect(t.indexOf("upload payslip")).toBeLessThan(t.indexOf("what AprilSe does"));
+    expect(t).not.toContain("check your payslip");
   });
 
   it("works in Hindi", () => {
     const t = text(renderToStaticMarkup(<Start lang="hi" onRead={noop} />));
     for (const s of ["अपनी सैलरी समझें।", "AprilSe क्या करता है", "यह कैसे काम करता है", "₹89,100"]) expect(t).toContain(s);
     expect(t).not.toContain("what AprilSe does");
+  });
+});
+
+describe("Allowance buckets on Home and in Save tax", () => {
+  const props = (id: string) => {
+    const p = getPersona(id);
+    const plan = bucketsFor(p);
+    const spent = plan.kind === "slip" || plan.kind === "suggested" ? demoSpent(plan.buckets) : {};
+    return { p, plan, spent };
+  };
+  const home = (id: string) => {
+    const { p, plan, spent } = props(id);
+    return text(renderToStaticMarkup(<Home persona={p} summary={paydaySummary(p)} lang="en" go={noop} buckets={plan} spent={spent} soFar={{ months: 6, amount: 21000 }} />));
+  };
+  const save = (id: string, lang: "en" | "hi" = "en") => {
+    const { p, plan, spent } = props(id);
+    return text(
+      renderToStaticMarkup(
+        <Save persona={p} summary={paydaySummary(p)} lang={lang} salary={p.annualGross} setSalary={noop} sent={null} onSent={noop} go={noop} onAsk={noop} buckets={plan} spent={spent} soFar={null} />,
+      ),
+    );
+  };
+
+  it("Home shows what's left to spend tax-free, from the payslip, and the months uploaded", () => {
+    const t = home("arjun");
+    for (const s of ["allowance buckets", "from your December 2026 payslip", "₹1,201", "left to spend tax-free this month", "Fuel", "₹500 of ₹2,000 left", "Phone", "₹701 of ₹1,500 left", "6 payslips uploaded: ₹21,000 of fuel and phone allowance was taxed as salary.", "Used fully, tax goes from ₹26,000 to ₹0 a year.", "see buckets"])
+      expect(t).toContain(s);
+  });
+
+  it("Home shows buckets planned for a raise, and none when tax is already ₹0", () => {
+    expect(home("riya")).toContain("planned for your raise, from April 2027");
+    expect(home("sunita")).not.toContain("allowance buckets");
+  });
+
+  it("Save tax shows the buckets with the payments to try, labelled as a demo", () => {
+    const t = save("arjun");
+    for (const s of ["allowance buckets", "Phase 2 · demo: spends are made up", "₹1,500 spent · ₹500 left of ₹2,000", "try a payment", "pay ₹800 · IndianOil", "pay ₹299 · Airtel", "pay ₹340 · Swiggy", "of tax-free allowance is left"])
+      expect(t).toContain(s);
+  });
+
+  it("Save tax explains suggested buckets and when none are needed, in English and Hindi", () => {
+    const meera = save("meera");
+    expect(meera).toContain("suggested from your special allowance");
+    expect(meera).toContain("Meals");
+    expect(meera).toContain("This split is AprilSe's suggestion");
+    expect(save("sunita")).toContain("None needed: your tax is already ₹0");
+    expect(save("arjun", "hi")).toContain("भत्ता बकेट");
   });
 });

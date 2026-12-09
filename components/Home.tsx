@@ -1,11 +1,13 @@
 "use client";
 import { useMemo } from "react";
 import { chipsFor } from "@/lib/answers";
+import type { BucketPlan, Spent } from "@/lib/buckets";
 import { rupees } from "@/lib/format";
 import type { PaydaySummary, Screen } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
 import type { YearSoFar } from "@/lib/year";
 import { Icon, type IconName } from "./Icon";
+import { BucketsCard, type SoFar } from "./Buckets";
 import { YearCard } from "./Review";
 import { useCountUp } from "./motion";
 import { AskAbout, COLOUR_LABEL, Notice, Row, pick } from "./ui";
@@ -30,6 +32,9 @@ export function Home({
   onChangeSlip,
   onAsk,
   year = null,
+  buckets,
+  spent = {},
+  soFar = null,
 }: {
   persona: Persona;
   summary: PaydaySummary;
@@ -41,6 +46,10 @@ export function Home({
   onAsk?: (q: string, chipId?: string) => void;
   /** With several months uploaded: tax cut so far against tax due, and the take-home trend. */
   year?: YearSoFar | null;
+  /** Allowance buckets made from this payslip, with this month's (demo) spends. */
+  buckets?: BucketPlan;
+  spent?: Spent;
+  soFar?: SoFar;
 }) {
   const t = pick(lang);
   const takeHomeRef = useCountUp(summary.takeHome, rupees);
@@ -140,6 +149,21 @@ export function Home({
             {t("see the working", "पूरा हिसाब देखें")}
           </button>
         </section>
+
+        {buckets && (
+          <BucketsCard
+            plan={buckets}
+            spent={spent}
+            month={persona.month}
+            soFar={soFar}
+            lang={lang}
+            onOpen={() => {
+              go("save");
+              const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              setTimeout(() => document.getElementById("buckets")?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }), 80);
+            }}
+          />
+        )}
 
         {year && year.trend.length > 1 && (
           <section className="card span-all" aria-labelledby="trend-title">

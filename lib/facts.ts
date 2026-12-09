@@ -1,6 +1,7 @@
 // The facts the AI is allowed to use: the person's payslip and the rules engine's results.
 // The AI explains these numbers; it never works out tax itself. A reply that quotes a
 // rupee amount not found here (or in the user's question) is rejected.
+import { bucketsFor } from "./buckets";
 import { lakhs, rupees } from "./format";
 import { annualBills, monthlyPay, paydaySummary, annualBasicAt } from "./payday";
 import type { Persona } from "./personas";
@@ -189,9 +190,31 @@ export function buildFacts(p: Persona): string {
   f.push(
     "ABOUT APRILSE (for questions about the app itself): AprilSe is a pay and tax coach inside the SalarySe app. It reads the employee's payslip (PDF, Word or photo), explains each line in simple words, checks whether the right income tax (TDS) is being cut, shows one step that could cut tax (SmartPerks first, then employer NPS), shows what a raise or bonus would do to tax and take-home, answers questions in English or Hindi, and books a call with a CA only if the employee says yes. It suggests; the employee or employer decides. It never moves money, changes payroll or files returns.",
     "HOW SMARTPERKS WORKS (from SalarySe's own pages): there is no wallet, prepaid card or claim form, and no bills to upload. The employee pays as usual by UPI in the SalarySe app, with their own money. SmartPerks spots eligible spends (such as food, fuel and phone), and that month's payroll pays the same amount of the employee's salary as a tax-free allowance instead of taxed salary. So pay does not go up; less of it goes in tax. The employer's plan sets a limit for each kind of spend; spends above it stay taxed. The employer must offer SmartPerks. It works in both tax regimes.",
-    "NOT IN THIS DEMO YET: AprilSe does not see the employee's spends, so it cannot show allowance balances, send reminders or warn about crossing a limit. Planned for Phase 2, with SalarySe's data: show what is left in each allowance, a reminder when the employee pays by UPI in the SalarySe app, a reminder of unused allowance before the month ends, and a warning before a limit is crossed. It would only see payments made in the SalarySe app, not other UPI apps, cards or cash.",
+    "NOT IN THIS DEMO YET: AprilSe does not see the employee's real spends. Save tax and Home show allowance buckets made from the payslip, with made-up spends and a demo of the nudge at payment and the over-limit warning. Real balances, a reminder when the employee pays by UPI in the SalarySe app, a reminder of unused allowance before the month ends, and a warning before a limit is crossed are planned for Phase 2, with SalarySe's payment data. They would only see payments made in the SalarySe app, not other UPI apps, cards or cash.",
   );
+  f.push(bucketFacts(p));
   return f.join("\n");
+}
+
+/** The allowance buckets the app shows for this payslip, so the chat can talk about them with the same numbers. */
+function bucketFacts(p: Persona): string {
+  const b = bucketsFor(p);
+  if (b.kind === "none")
+    return b.why === "zero-tax"
+      ? "ALLOWANCE BUCKETS: none, because tax is already ₹0, so spending through SmartPerks would save nothing."
+      : "ALLOWANCE BUCKETS: none; the payslip has no allowance that could move to SmartPerks.";
+  const list = b.buckets
+    .map((x) => `${x.label.en} ${rupees(x.monthly)} a month (${x.fromSlip ? "on the payslip" : "suggested"})`)
+    .join(", ");
+  const where =
+    b.kind === "slip"
+      ? "made from the allowances on this payslip"
+      : b.kind === "raise"
+        ? `planned for the raise from ${b.from}, at ${lakhs(b.salary)} a year`
+        : "suggested from the special allowance; AprilSe's split, the employer's SmartPerks plan sets the real limits";
+  return `ALLOWANCE BUCKETS (shown in Save tax and on Home, ${where}): ${list}; ${rupees(b.monthly)} a month in all. Spent through SmartPerks, used fully, tax goes from ${rupees(
+    b.taxBefore,
+  )} to ${rupees(b.taxAfter)} a year. The spends shown in the app are made up for the demo.`;
 }
 
 /** Salaries the employee asks about ("18 lakh", "₹15L", "16,00,000"), for engine what-ifs. */

@@ -24,19 +24,25 @@ const taxYearStart = (order: number) => {
 /** Who a payslip belongs to, so different people's payslips are never added together. */
 export const personKey = (s: PayslipRead) => (s.name ?? "").toLowerCase().replace(/[^a-zऀ-ॿ]+/g, " ").trim();
 
-/** Year so far for the same person, up to the chosen month; null with fewer than two months in that tax year. */
-export function yearSoFar(slips: PayslipRead[], active: PayslipRead): YearSoFar | null {
+/** The same person's payslips in the chosen month's tax year, up to that month, oldest first. */
+export function monthsSoFar(slips: PayslipRead[], active: PayslipRead): PayslipRead[] {
   const at = monthOrder(active.month);
-  if (at === null) return null;
+  if (at === null) return [];
   const start = taxYearStart(at);
   const who = personKey(active);
-  const inYear = slips
+  return slips
     .filter((s) => {
       const o = monthOrder(s.month);
       return o !== null && o <= at && taxYearStart(o) === start && personKey(s) === who;
     })
     .sort((a, b) => monthOrder(a.month)! - monthOrder(b.month)!);
+}
+
+/** Year so far for the same person, up to the chosen month; null with fewer than two months in that tax year. */
+export function yearSoFar(slips: PayslipRead[], active: PayslipRead): YearSoFar | null {
+  const inYear = monthsSoFar(slips, active);
   if (inYear.length < 2) return null;
+  const start = taxYearStart(monthOrder(active.month)!);
 
   const tdsCut = inYear.reduce((t, s) => t + s.tds, 0);
   // Each month's share of the yearly tax on that month's salary.

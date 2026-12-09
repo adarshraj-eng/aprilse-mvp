@@ -331,7 +331,7 @@ describe("suggestions change with what the employee asks", () => {
     (_name, lang, p) => {
       const whatIfs = ["what-if:bonus:100000", "what-if:hike-pct:10", "what-if:hike-amount:200000", `what-if:salary:${p.annualGross}`];
       const chips = [...allChipsFor(p), ...whatIfs.flatMap((last) => followUps(p, [last], last).filter((c) => c.id.startsWith("what-if")))];
-      for (const c of chips) if (/^(what-if|line:|about|perks-how|perks-track)/.test(c.id)) expect([c[lang], topicOf(c[lang], p)]).toEqual([c[lang], c.id]);
+      for (const c of chips) if (/^(what-if|line:|about|perks-how|perks-track|buckets)/.test(c.id)) expect([c[lang], topicOf(c[lang], p)]).toEqual([c[lang], c.id]);
     },
   );
 
@@ -417,8 +417,18 @@ describe("explains AprilSe itself to someone new", () => {
 
   it("is honest that reminders and limit warnings are not in the demo yet", () => {
     const a = fallbackAnswer(arjun, "Will it remind me to use my allowance and warn me when I exceed the limit?", "en");
-    expect(a).toMatch(/^Not yet\./);
+    expect(a).toMatch(/^Not for real yet\./);
     expect(a).toContain("only see payments made in the SalarySe app");
+  });
+
+  it("answers 'what are my allowance buckets' with the same numbers the app shows", () => {
+    expect(topicOf("what are my buckets?", arjun)).toBe("buckets");
+    expect(fallbackAnswer(arjun, "What are my allowance buckets?", "en")).toBe(
+      "From your December 2026 payslip: Fuel ₹2,000, Phone ₹1,500 a month. Spend them by UPI in the SalarySe app and SmartPerks makes them tax-free; used fully, your tax goes from ₹26,000 to ₹0 a year. See them in Save tax.",
+    );
+    expect(fallbackAnswer(getPersona("meera"), "मेरी भत्ता बकेट क्या हैं?", "hi")).toContain("आपके विशेष भत्ते से सुझाई गई");
+    expect(fallbackAnswer(getPersona("sunita"), "What are my allowance buckets?", "en")).toContain("already ₹0");
+    expect(buildFacts(arjun)).toContain("ALLOWANCE BUCKETS (shown in Save tax and on Home, made from the allowances on this payslip): Fuel ₹2,000 a month (on the payslip)");
   });
 
   it("answers 'how will it help me save tax' from the payslip", () => {

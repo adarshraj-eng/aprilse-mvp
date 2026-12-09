@@ -12,6 +12,13 @@ import { COLOUR_LABEL, pick } from "./ui";
 
 type Words = { en: string; hi: string };
 
+/** Samples offered right next to the upload; the rest are under "all". */
+const QUICK_SAMPLES = [
+  { file: "riya.pdf", name: "Riya" },
+  { file: "arjun.pdf", name: "Arjun" },
+  { file: "neha.pdf", name: "Neha" },
+];
+
 const FEATURES: { icon: IconName; title: Words; body: Words }[] = [
   {
     icon: "files",
@@ -152,15 +159,115 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
               "AprilSe आपकी सैलरी स्लिप पढ़ता है, टैक्स जाँचता है और पैसा बचाने का एक कदम सुझाता है। फ़ैसला आपका: आपकी हाँ के बिना कुछ नहीं बदलता।",
             )}
           </p>
-          <div className="button-row">
-            <button type="button" className="primary" disabled={busy !== null} onClick={() => fileRef.current?.click()}>
-              <Icon name="upload" size={20} />
-              {t("upload payslip", "सैलरी स्लिप अपलोड करें")}
-            </button>
-            <a className="ghost" href="#samples">
-              {t("try a sample", "नमूना आज़माएँ")}
-            </a>
+          {/* Upload, compact, right where people start: a file, a photo, or a sample. */}
+          <div
+            id="upload"
+            className={`upload-compact${over ? " dropzone-over" : ""}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              readChosen(e.dataTransfer.files);
+            }}
+          >
+            <div className="upload-main">
+              <label className="upload-row">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  multiple
+                  accept={ACCEPT}
+                  className="visually-hidden"
+                  disabled={busy !== null}
+                  onChange={(e) => {
+                    readChosen(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <Icon name="upload" size={22} />
+                <span className="upload-text">
+                  <b>{busy === "upload" ? t("Reading your payslip…", "सैलरी स्लिप पढ़ी जा रही है…") : t("upload payslip", "सैलरी स्लिप अपलोड करें")}</b>
+                  <span className="muted small">
+                    {busy === "upload" && status
+                      ? status[lang]
+                      : t("PDF, Word, photo or scan · one month or a year", "PDF, Word, फ़ोटो या स्कैन · एक महीना या पूरा साल")}
+                  </span>
+                </span>
+                <span className="upload-pill" aria-hidden="true">
+                  {t("choose file", "फ़ाइल चुनें")}
+                </span>
+              </label>
+              <label className="camera-button" title={t("Take a photo of your payslip", "सैलरी स्लिप की फ़ोटो लें")}>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="visually-hidden"
+                  disabled={busy !== null}
+                  onChange={(e) => {
+                    readChosen(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <Icon name="camera" size={20} />
+                <span className="visually-hidden">{t("Take a photo of your payslip", "सैलरी स्लिप की फ़ोटो लें")}</span>
+              </label>
+            </div>
+
+            <div id="samples" className="sample-row">
+              <span className="muted small">{t("or try a sample:", "या नमूना आज़माएँ:")}</span>
+              {QUICK_SAMPLES.map((q) => {
+                const s = SAMPLE_FILES.find((f) => f.file === q.file)!;
+                return (
+                  <button key={q.file} type="button" className="chip sample-chip" disabled={busy !== null} title={s.title} onClick={() => readSample(s.file, s.mime)}>
+                    {busy === s.file ? t("Reading…", "पढ़ रहे हैं…") : q.name}
+                  </button>
+                );
+              })}
+              <details className="all-samples">
+                <summary className="chip sample-chip">
+                  {t(`all ${SAMPLE_FILES.length}`, `सभी ${SAMPLE_FILES.length}`)} <Icon name="down" size={16} />
+                </summary>
+                <ul className="sample-list">
+                  {SAMPLE_FILES.map((s) => {
+                    const ext = s.file.split(".").pop()!;
+                    return (
+                      <li key={s.file} className="sample">
+                        <button type="button" className="sample-use" disabled={busy !== null} onClick={() => readSample(s.file, s.mime)}>
+                          {busy === s.file ? (status?.[lang] ?? t("Reading…", "पढ़ रहे हैं…")) : s.title}
+                        </button>
+                        <a className="sample-download" href={`/samples/${s.file}`} download={`Sample payslip - ${s.title}.${ext}`}>
+                          {(KIND[ext] ?? KIND.pdf)[lang]}
+                          <span className="visually-hidden">{t(`Download the sample: ${s.title}`, `नमूना डाउनलोड करें: ${s.title}`)}</span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="muted small">
+                  {t(
+                    "Samples are made-up payslips. Download one to try the upload yourself.",
+                    "नमूने बनावटी सैलरी स्लिप हैं। अपलोड आज़माने के लिए कोई एक डाउनलोड करें।",
+                  )}
+                </p>
+              </details>
+            </div>
           </div>
+          <p className="muted upload-note">
+            {t(
+              "PDF and Word are read on your phone. Photos and scans are read by AI (Google Gemini), which never keeps PAN or bank details.",
+              "PDF और Word आपके फ़ोन पर ही पढ़े जाते हैं। फ़ोटो और स्कैन AI (Google Gemini) पढ़ता है, जो PAN या बैंक जानकारी नहीं रखता।",
+            )}
+          </p>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
         </div>
         <DashboardPreview lang={lang} busy={busy !== null} onOpen={() => readSample("riya.pdf", "application/pdf")} />
       </section>
@@ -196,125 +303,6 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
           ))}
         </ol>
       </section>
-
-      <div id="upload" className="start-upload">
-        <h2 className="greeting">{t("check your payslip", "अपनी सैलरी स्लिप जाँचें")}</h2>
-        <p className="muted small">
-          {t(
-            "Upload your payslip. AprilSe explains each line, checks your tax, and suggests one step.",
-            "अपनी सैलरी स्लिप अपलोड करें। AprilSe हर लाइन समझाता है, टैक्स जाँचता है, और एक कदम सुझाता है।",
-          )}
-        </p>
-      </div>
-
-      <div className="start-grid">
-        <div className="stack">
-          <label
-            className={`dropzone${over ? " dropzone-over" : ""}`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setOver(false);
-              readChosen(e.dataTransfer.files);
-            }}
-          >
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              accept={ACCEPT}
-              className="visually-hidden"
-              disabled={busy !== null}
-              onChange={(e) => {
-                readChosen(e.target.files);
-                e.target.value = "";
-              }}
-            />
-            <span className="dropzone-icon" aria-hidden="true">
-              <Icon name="upload" size={30} />
-            </span>
-            <span className="dropzone-title">
-              {busy === "upload" ? t("Reading your payslip…", "सैलरी स्लिप पढ़ी जा रही है…") : t("upload payslip", "सैलरी स्लिप अपलोड करें")}
-            </span>
-            <span className="muted small">
-              {busy === "upload" && status
-                ? status[lang]
-                : t("One month or a whole year, in one file or several", "एक महीना या पूरा साल, एक फ़ाइल में या कई में")}
-            </span>
-            <span className="format-row" aria-hidden="true">
-              <span>PDF</span>
-              <span>Word</span>
-              <span>{t("photo", "फ़ोटो")}</span>
-              <span>{t("scan", "स्कैन")}</span>
-            </span>
-          </label>
-
-          <label className="camera">
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="visually-hidden"
-              disabled={busy !== null}
-              onChange={(e) => {
-                readChosen(e.target.files);
-                e.target.value = "";
-              }}
-            />
-            <Icon name="camera" size={22} />
-            <span>
-              <b>{t("Take a photo of your payslip", "सैलरी स्लिप की फ़ोटो लें")}</b>
-              <br />
-              <span className="muted small">{t("On a phone, this opens the camera", "फ़ोन पर कैमरा खुलेगा")}</span>
-            </span>
-          </label>
-
-          <p className="muted small">
-            {t(
-              "PDF and Word files are read on your phone. Photos, scans and unusual layouts are read by AI (Google Gemini), which never keeps PAN or bank details.",
-              "PDF और Word फ़ाइलें आपके फ़ोन पर ही पढ़ी जाती हैं। फ़ोटो, स्कैन और अलग तरह की स्लिप AI (Google Gemini) पढ़ता है, जो PAN या बैंक जानकारी नहीं रखता।",
-            )}
-          </p>
-
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-
-        <section id="samples" aria-labelledby="samples-title" className="stack">
-          <p id="samples-title" className="eyebrow">
-            {t("No payslip handy? Try a sample", "सैलरी स्लिप नहीं है? नमूना आज़माएँ")}
-          </p>
-          <ul className="sample-list">
-            {SAMPLE_FILES.map((s) => {
-              const ext = s.file.split(".").pop()!;
-              return (
-                <li key={s.file} className="sample">
-                  <button type="button" className="sample-use" disabled={busy !== null} onClick={() => readSample(s.file, s.mime)}>
-                    {busy === s.file ? (status?.[lang] ?? t("Reading…", "पढ़ रहे हैं…")) : s.title}
-                  </button>
-                  <a className="sample-download" href={`/samples/${s.file}`} download={`Sample payslip - ${s.title}.${ext}`}>
-                    {(KIND[ext] ?? KIND.pdf)[lang]}
-                    <span className="visually-hidden">{t(`Download the sample: ${s.title}`, `नमूना डाउनलोड करें: ${s.title}`)}</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="muted small">
-            {t(
-              "Samples are made-up payslips. Download one to try the upload yourself.",
-              "नमूने बनावटी सैलरी स्लिप हैं। अपलोड आज़माने के लिए कोई एक डाउनलोड करें।",
-            )}
-          </p>
-        </section>
-      </div>
     </div>
   );
 }

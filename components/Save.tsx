@@ -1,10 +1,12 @@
 "use client";
 import { hrTdsText } from "@/lib/explain";
+import type { BucketPlan, Spent } from "@/lib/buckets";
 import { lakhs, rupees } from "@/lib/format";
 import { annualBills, type PaydaySummary, type Screen } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
 import { salaryTax } from "@/lib/tax";
 import type { SentRequest } from "./Home";
+import { Buckets, type SoFar } from "./Buckets";
 import { Icon } from "./Icon";
 import { Nps } from "./Nps";
 import { Perks } from "./Perks";
@@ -25,6 +27,10 @@ export function Save({
   onSent,
   go,
   onAsk,
+  buckets,
+  spent = {},
+  soFar = null,
+  onSpent = () => {},
 }: {
   persona: Persona;
   summary: PaydaySummary;
@@ -35,6 +41,10 @@ export function Save({
   onSent: (r: SentRequest) => void;
   go: (s: Screen) => void;
   onAsk: (q: string, chipId?: string) => void;
+  buckets?: BucketPlan;
+  spent?: Spent;
+  soFar?: SoFar;
+  onSpent?: (s: Spent) => void;
 }) {
   const t = pick(lang);
   const today = persona.annualGross;
@@ -131,6 +141,10 @@ export function Save({
         <section className="card">
           <Nps key={salary} persona={persona} lang={lang} salary={salary} onSent={onSent} />
         </section>
+      )}
+
+      {buckets && (
+        <Buckets plan={buckets} spent={spent} month={persona.month} soFar={soFar} oldRegime={persona.regime === "old"} lang={lang} onSpent={onSpent} />
       )}
 
       {wrongTds ? (
