@@ -10,6 +10,14 @@ const display = Google_Sans_Flex({ variable: "--font-display", subsets: ["latin"
 export const metadata: Metadata = {
   title: "AprilSe · pay and tax coach (demo)",
   description: "A Mesa BSL concept for SalarySe: payslip explained, tax worked out by a rules engine, one suggested step.",
+  // The sprout-and-"se" logo: SVG for modern browsers, PNG for older tabs and iPhone home screens.
+  icons: {
+    icon: [
+      { url: "/aprilse-icon.svg", type: "image/svg+xml" },
+      { url: "/icons/32", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/180", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 // interactiveWidget: on Android the page shrinks above the keyboard instead of scrolling under it.

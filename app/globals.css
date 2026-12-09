@@ -1224,8 +1224,15 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
   font-size: 24px;
   letter-spacing: -0.02em;
   color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1;
 }
-.wordmark span {
+.wordmark svg {
+  flex: none;
+}
+.wordmark span span {
   color: var(--lime);
 }
 .lang {
