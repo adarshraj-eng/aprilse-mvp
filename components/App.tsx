@@ -9,6 +9,7 @@ import { personaFromSlip, type Lang } from "@/lib/personas";
 import { RULES } from "@/lib/tax";
 import { personKey, yearSoFar } from "@/lib/year";
 import { Chat, useAsk } from "./Chat";
+import { ForYou } from "./ForYou";
 import { Home, type SentRequest } from "./Home";
 import { Icon, type IconName } from "./Icon";
 import { Library } from "./Library";
@@ -22,6 +23,7 @@ import { Start } from "./Start";
 import { pick } from "./ui";
 
 const NAV: { id: Screen; icon: IconName; en: string; hi: string }[] = [
+  { id: "foryou", icon: "spark", en: "for you", hi: "आपके लिए" },
   { id: "home", icon: "home", en: "home", hi: "होम" },
   { id: "payslip", icon: "payslip", en: "payslip", hi: "स्लिप" },
   { id: "save", icon: "save", en: "save tax", hi: "टैक्स बचाएँ" },
@@ -56,8 +58,9 @@ export function App() {
   const nextId = useRef(0);
 
   const [lang, setLang] = useState<Lang>("en");
-  const [screen, setScreen] = useState<Screen>("home");
-  const [visited, setVisited] = useState<Screen[]>(["home"]);
+  // A payslip opens on "for you": SalarySe's products matched to it, before anything else.
+  const [screen, setScreen] = useState<Screen>("foryou");
+  const [visited, setVisited] = useState<Screen[]>(["foryou"]);
   const [planSalary, setPlanSalary] = useState<number | null>(null);
   const [saveSalary, setSaveSalary] = useState<number | null>(null);
   const [sent, setSent] = useState<SentRequest | null>(null);
@@ -122,8 +125,8 @@ export function App() {
   };
   // A different payslip starts its checks afresh; the chat starts again too, as its facts change.
   const resetChecks = () => {
-    setScreen("home");
-    setVisited(["home"]);
+    setScreen("foryou");
+    setVisited(["foryou"]);
     setPlanSalary(null);
     setSaveSalary(null);
     setSent(null);
@@ -276,6 +279,7 @@ export function App() {
   const toLibrary = () => setStage("library");
 
   const tabs: Record<Screen, ReactNode> = {
+    foryou: <ForYou key={id} persona={persona} lang={lang} go={go} />,
     home: (
       <Home
         persona={persona}

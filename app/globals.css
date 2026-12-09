@@ -2056,3 +2056,220 @@ html.splashing .wordmark {
     animation-delay: 0.9s;
   }
 }
+
+/* ---------- For you: SalarySe products matched to the payslip (components/ForYou.tsx) ---------- */
+.fy-hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.fy-hero-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.fy-ring {
+  width: 104px;
+  height: 104px;
+  flex: none;
+}
+.fy-headline {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 34px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.fy-taxbars {
+  flex: 1;
+  min-width: 200px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fy-taxrow {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.fy-taxbar {
+  height: 14px;
+  border-radius: 5px;
+  background: var(--amber);
+}
+.fy-taxbar.after {
+  background: var(--lime);
+}
+.fy-taxrow .fy-taxbar.now {
+  width: 100%;
+}
+.fy-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 6px 0 10px;
+}
+.fy-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.fy-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.fy-card.on {
+  border-color: rgba(238, 241, 74, 0.55);
+}
+.fy-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.fy-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(238, 241, 74, 0.14);
+  color: var(--lime);
+  flex: none;
+}
+.fy-icon.amber {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+.fy-icon.blue {
+  background: rgba(58, 109, 240, 0.25);
+  color: #9fb6f7;
+}
+.fy-status {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 100px;
+  border: 1px solid rgba(247, 198, 76, 0.5);
+  color: var(--amber);
+}
+.fy-status.on {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--on-lime);
+}
+.fy-card-title {
+  font-weight: 700;
+  color: #fff;
+}
+.fy-amount {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 20px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.fy-amount.blue {
+  color: #9fb6f7;
+}
+.fy-mini {
+  display: block;
+  height: 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.fy-mini i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--lime);
+}
+.fy-mini i.amber {
+  background: var(--amber);
+}
+.fy-mini i.blue {
+  background: #9fb6f7;
+}
+.fy-from {
+  font-size: 13px;
+}
+.fy-btn {
+  min-height: 38px;
+  padding: 7px 14px;
+  font-size: 14px;
+  margin-top: auto;
+  align-self: flex-start;
+}
+.fy-line {
+  width: 100%;
+  height: 60px;
+}
+.fy-rates {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+}
+.fy-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+/* Six places in the bottom bar: share the width evenly, so all fit on a phone. */
+@media (max-width: 759px), (max-height: 540px) {
+  .nav-items > li {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+  }
+  .nav-items > li > .nav-item {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 420px) {
+  .nav-item {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+/* For you on a phone: the money-found headline wraps instead of running off the card. */
+.fy-hero-main {
+  min-width: 0;
+}
+.fy-hero-main > div {
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .fy-ring {
+    width: 76px;
+    height: 76px;
+  }
+  .fy-headline {
+    font-size: 27px;
+  }
+  .fy-hero-main {
+    gap: 12px;
+  }
+}

@@ -4,7 +4,7 @@ import type { Persona } from "./personas";
 import { ZERO_TAX_GROSS, checkTds, npsCheck, perksOption, raiseImpact, salaryTax, type TdsCheck } from "./tax";
 
 /** The five places in the app: always visible in the menu. */
-export type Screen = "home" | "payslip" | "save" | "plan" | "ask";
+export type Screen = "foryou" | "home" | "payslip" | "save" | "plan" | "ask";
 export type CheckColour = "green" | "amber" | "red";
 
 export type Bilingual = { en: string; hi: string };
