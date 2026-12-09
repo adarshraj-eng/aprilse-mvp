@@ -89,12 +89,12 @@ export function Review({
       <section className="card">
         {many && <p className="section-title">{t(`${slip.month ?? "Latest"}, line by line`, `${slip.month ?? "नया"}, हर लाइन`)}</p>}
         <p className="eyebrow">{t("Earnings, this month", "कमाई, इस महीने")}</p>
-        {persona.earnings.map((e) => (
-          <Row key={e.key} label={hi ? e.labelHi : e.label} amount={e.amount} />
+        {persona.earnings.map((e, i) => (
+          <Row key={`${e.key}-${i}`} label={hi ? e.labelHi : e.label} amount={e.amount} />
         ))}
         <p className="eyebrow spaced">{t("Deductions", "कटौती")}</p>
-        {persona.deductions.map((d) => (
-          <Row key={d.key} label={hi ? d.labelHi : d.label} amount={d.amount} sign="-" />
+        {persona.deductions.map((d, i) => (
+          <Row key={`${d.key}-${i}`} label={hi ? d.labelHi : d.label} amount={d.amount} sign="-" />
         ))}
         <Row label={t("Income tax (TDS)", "आयकर (TDS)")} amount={persona.tdsThisMonth} sign="-" />
         <Row label={t("Take-home", "हाथ में आए")} amount={slip.net} strong />

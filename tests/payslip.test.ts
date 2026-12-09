@@ -88,7 +88,7 @@ describe("other payslip layouts", () => {
   it("keeps an unrecognised earning when the slip's total includes it", () => {
     const r = readPayslip([
       ...row(760, ["Basic", 40], ["50,000", 200]),
-      ...row(740, ["Shift Pay", 40], ["5,000", 200]),
+      ...row(740, ["Grade Pay", 40], ["5,000", 200]),
       ...row(720, ["Total Earnings", 40], ["55,000", 200]),
       ...row(700, ["Income Tax", 40], ["1,000", 200]),
     ]);

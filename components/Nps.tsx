@@ -97,13 +97,13 @@ export function Nps({
         </div>
         <section className="card">
           <p className="eyebrow">{t("Earnings", "कमाई")}</p>
-          {next.earnings.map((e) => (
-            <Row key={e.key} label={hi ? e.labelHi : e.label} amount={e.amount} />
+          {next.earnings.map((e, i) => (
+            <Row key={`${e.key}-${i}`} label={hi ? e.labelHi : e.label} amount={e.amount} />
           ))}
           <Row label={t("Total pay in cash", "नकद कुल सैलरी")} amount={next.cashGross} strong />
           <p className="eyebrow spaced">{t("Deductions", "कटौती")}</p>
-          {next.deductions.map((d) => (
-            <Row key={d.key} label={hi ? d.labelHi : d.label} amount={d.amount} sign="-" />
+          {next.deductions.map((d, i) => (
+            <Row key={`${d.key}-${i}`} label={hi ? d.labelHi : d.label} amount={d.amount} sign="-" />
           ))}
           <Row label={t("Income tax (TDS)", "आयकर (TDS)")} amount={next.tds} sign="-" />
           <Row label={t("Take-home", "हाथ में आए")} amount={next.takeHome} strong />

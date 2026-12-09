@@ -211,13 +211,13 @@ export function Home({
           </div>
           <div className="lines">
             <div>
-              {persona.earnings.map((e) => (
-                <Row key={e.key} label={lang === "hi" ? e.labelHi : e.label} amount={e.amount} />
+              {persona.earnings.map((e, i) => (
+                <Row key={`${e.key}-${i}`} label={lang === "hi" ? e.labelHi : e.label} amount={e.amount} />
               ))}
             </div>
             <div>
-              {persona.deductions.map((d) => (
-                <Row key={d.key} label={lang === "hi" ? d.labelHi : d.label} amount={d.amount} sign="-" />
+              {persona.deductions.map((d, i) => (
+                <Row key={`${d.key}-${i}`} label={lang === "hi" ? d.labelHi : d.label} amount={d.amount} sign="-" />
               ))}
               <Row label={t("Income tax (TDS)", "आयकर (TDS)")} amount={persona.tdsThisMonth} sign="-" />
               <Row label={t("Expected tax a month", "हर महीने अनुमानित टैक्स")} amount={summary.tds.expectedMonthly} />

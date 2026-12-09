@@ -1,5 +1,6 @@
 // The person behind a payslip, in the shape every screen uses.
 // It is built from the payslip the employee uploads (or a sample), never typed in by hand.
+import { deductionKind, earningKind } from "./allowances";
 import type { DedKey, EarnKey, PayslipRead } from "./payslip";
 
 export type Lang = "en" | "hi";
@@ -79,6 +80,18 @@ const EARNING_WORDS: Record<EarnKey, Words> = {
   },
 };
 
+/** A line's Hindi name and explanation: from the allowance catalogue when it knows the line, else by its kind. */
+function earningWords(key: EarnKey, label: string): Words {
+  const k = earningKind(label);
+  if (k && (key === "other" || k.id === "internet" || k.id === "conveyance")) return { labelHi: k.hi, explain: k.explain, explainHi: k.explainHi };
+  return { ...EARNING_WORDS[key], labelHi: key === "other" ? label : EARNING_WORDS[key].labelHi };
+}
+function deductionWords(key: DedKey, label: string): Words {
+  const k = key === "other" ? deductionKind(label) : null;
+  if (k) return { labelHi: k.hi, explain: k.explain, explainHi: k.explainHi };
+  return { ...DEDUCTION_WORDS[key], labelHi: key === "other" ? label : DEDUCTION_WORDS[key].labelHi };
+}
+
 const DEDUCTION_WORDS: Record<DedKey, Words> = {
   pf: {
     labelHi: "भविष्य निधि (PF)",
@@ -112,14 +125,21 @@ export function cleanText(s: string, max = 60): string {
 }
 
 /** Lines with the same key are merged, so each key appears once. */
-function merge<K extends string>(lines: { key: K; label: string; amount: number }[]) {
+/** Joins lines of the same kind (two "Basic" rows, say). Different allowances keep their own rows. */
+function merge<K extends string>(lines: { key: K; label: string; amount: number }[], kindOf: (label: string) => string) {
   const out: { key: K; label: string; amount: number }[] = [];
+  const kinds: string[] = [];
   for (const l of lines) {
-    const same = out.find((o) => o.key === l.key);
+    const kind = `${l.key}|${kindOf(l.label)}`;
+    const i = kinds.indexOf(kind);
+    const same = i >= 0 ? out[i] : undefined;
     if (same) {
       same.amount += l.amount;
       same.label = `${same.label} + ${cleanText(l.label, 30)}`;
-    } else out.push({ key: l.key, label: cleanText(l.label), amount: l.amount });
+    } else {
+      out.push({ key: l.key, label: cleanText(l.label), amount: l.amount });
+      kinds.push(kind);
+    }
   }
   return out;
 }
@@ -131,8 +151,8 @@ function hash(s: string): string {
 }
 
 export function personaFromSlip(slip: PayslipRead): Persona {
-  const earnings = merge(slip.earnings);
-  const deductions = merge(slip.deductions);
+  const earnings = merge(slip.earnings, (label) => earningKind(label)?.id ?? "");
+  const deductions = merge(slip.deductions, (label) => deductionKind(label)?.id ?? "");
   const grossMonthly = earnings.reduce((t, e) => t + e.amount, 0);
   const basicMonthly = earnings.filter((e) => e.key === "basic" || e.key === "da").reduce((t, e) => t + e.amount, 0);
   // Basic's share of the year: one-off pay (a bonus) is left out of the ratio, as it comes once.
@@ -142,7 +162,7 @@ export function personaFromSlip(slip: PayslipRead): Persona {
   const basicAt = (g: number) => (slip.annualGross ? Math.round((g * annualBasic) / slip.annualGross) : 0);
 
   const allowances = (["fuel", "phone"] as const)
-    .map((key) => ({ label: key === "fuel" ? ("Fuel" as const) : ("Phone" as const), monthly: earnings.find((e) => e.key === key)?.amount ?? 0 }))
+    .map((key) => ({ label: key === "fuel" ? ("Fuel" as const) : ("Phone" as const), monthly: earnings.filter((e) => e.key === key).reduce((t, e) => t + e.amount, 0) }))
     .filter((a) => a.monthly > 0);
 
   const role = [slip.designation, slip.location].filter(Boolean).map((s) => cleanText(s!)).join(" · ");
@@ -153,8 +173,8 @@ export function personaFromSlip(slip: PayslipRead): Persona {
     month: slip.month ? cleanText(slip.month, 20) : "This month",
     annualGross: slip.annualGross,
     annualBasic,
-    earnings: earnings.map((e) => ({ ...e, ...EARNING_WORDS[e.key], labelHi: e.key === "other" ? e.label : EARNING_WORDS[e.key].labelHi })),
-    deductions: deductions.map((d) => ({ ...d, ...DEDUCTION_WORDS[d.key], labelHi: d.key === "other" ? d.label : DEDUCTION_WORDS[d.key].labelHi })),
+    earnings: earnings.map((e) => ({ ...e, ...earningWords(e.key, e.label) })),
+    deductions: deductions.map((d) => ({ ...d, ...deductionWords(d.key, d.label) })),
     tdsThisMonth: slip.tds,
     raise: slip.raise
       ? { newAnnualGross: slip.raise.newAnnualGross, newAnnualBasic: basicAt(slip.raise.newAnnualGross), from: cleanText(slip.raise.from, 30) }

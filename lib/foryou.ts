@@ -1,12 +1,13 @@
 // "For you": SalarySe's products matched to the uploaded payslip, one card per benefit, with every number
 // from the payslip or the tax engine. Product facts are from salaryse.com (December 2026).
+import { earningKind, type Perk } from "./allowances";
 import { monthlyPay } from "./payday";
 import type { Persona } from "./personas";
 import { maxEmployerNps, salaryTax } from "./tax";
 
 type Words = { en: string; hi: string };
 
-export type SaveKey = "fuel" | "phone" | "meals" | "internet" | "nps" | "device";
+export type SaveKey = Perk | "nps" | "device";
 export type SaveCard = {
   key: SaveKey;
   title: Words;
@@ -42,6 +43,17 @@ export type ForYou = {
 /** The card is offered only when its fee-waiver spend is a modest share of take-home. */
 export const CARD_MAX_SHARE = 0.35;
 
+/** The order cards appear in, and their names. */
+const PERK_ORDER: Perk[] = ["fuel", "phone", "internet", "meals", "medical", "fitness"];
+const PERK_TITLE: Record<Perk, Words> = {
+  fuel: { en: "Fuel", hi: "ईंधन" },
+  phone: { en: "Phone", hi: "फ़ोन" },
+  internet: { en: "Internet", hi: "इंटरनेट" },
+  meals: { en: "Meals", hi: "खाना" },
+  medical: { en: "Medical", hi: "चिकित्सा" },
+  fitness: { en: "Fitness", hi: "फ़िटनेस" },
+};
+
 /** SalarySe FD rate, from salaryse.com. */
 export const FD_RATE = 0.0815;
 /** Suggested SmartPerks amounts when the employer adds a category: ₹100 a working day for meals, ₹1,000 for internet. */
@@ -60,16 +72,33 @@ const sum = (ns: number[]) => ns.reduce((t, n) => t + n, 0);
 
 export function forYou(p: Persona): ForYou {
   const earn = (key: string) => p.earnings.filter((e) => e.key === key).reduce((t, e) => t + Math.max(0, e.amount), 0);
-  const fuel = earn("fuel");
-  const phone = earn("phone");
-  const flexible = earn("special") + earn("other");
+  // Regular (not one-off) lines that can move to a SmartPerks category, grouped by category.
+  const perkOf = (e: Persona["earnings"][number]): Perk | null => {
+    const k = earningKind(e.label);
+    if (k?.perk) return k.perk;
+    return e.key === "fuel" ? "fuel" : e.key === "phone" ? "phone" : null;
+  };
+  const isOneOff = (e: Persona["earnings"][number]) => Boolean((e as { oneOff?: boolean }).oneOff);
+  const onSlipBy = new Map<Perk, { amount: number; labels: string[] }>();
+  for (const e of p.earnings) {
+    const perk = perkOf(e);
+    if (!perk || isOneOff(e) || e.amount <= 0) continue;
+    const had = onSlipBy.get(perk) ?? { amount: 0, labels: [] };
+    onSlipBy.set(perk, { amount: had.amount + e.amount, labels: [...had.labels, e.label] });
+  }
+  const fuel = onSlipBy.get("fuel")?.amount ?? 0;
+  const phone = onSlipBy.get("phone")?.amount ?? 0;
+  // The flexible part of pay that could be restructured: the special allowance and "other" lines that aren't perks already.
+  const flexible = earn("special") + p.earnings.filter((e) => e.key === "other" && !perkOf(e) && !isOneOff(e)).reduce((t, e) => t + Math.max(0, e.amount), 0);
   const basicMonthly = earn("basic") + earn("da");
   const save: SaveCard[] = [];
 
-  const onSlip = (key: "fuel" | "phone", amount: number, title: Words, line: Words) =>
-    save.push({ key, title, monthly: amount, onSlip: true, share: 1, from: line });
-  if (fuel) onSlip("fuel", fuel, { en: "Fuel", hi: "ईंधन" }, { en: "all of Fuel Allowance", hi: "पूरा ईंधन भत्ता" });
-  if (phone) onSlip("phone", phone, { en: "Phone", hi: "फ़ोन" }, { en: "all of Phone Allowance", hi: "पूरा फ़ोन भत्ता" });
+  for (const perk of PERK_ORDER) {
+    const line = onSlipBy.get(perk);
+    if (!line) continue;
+    const name = line.labels.length === 1 ? line.labels[0] : line.labels.join(" + ");
+    save.push({ key: perk, title: PERK_TITLE[perk], monthly: line.amount, onSlip: true, share: 1, from: { en: `all of ${name}`, hi: `पूरा ${name}` } });
+  }
 
   // Categories the employer can add, carved out of the special allowance while it lasts.
   let room = flexible;
@@ -89,9 +118,9 @@ export function forYou(p: Persona): ForYou {
     });
   };
   if (flexible > 0) {
-    fromSpecial("meals", SUGGESTED.meals, { en: "Meals", hi: "खाना" });
-    if (!phone) fromSpecial("phone", 1_000, { en: "Phone", hi: "फ़ोन" });
-    fromSpecial("internet", SUGGESTED.internet, { en: "Internet", hi: "इंटरनेट" });
+    if (!onSlipBy.has("meals")) fromSpecial("meals", SUGGESTED.meals, PERK_TITLE.meals);
+    if (!phone) fromSpecial("phone", 1_000, PERK_TITLE.phone);
+    if (!onSlipBy.has("internet")) fromSpecial("internet", SUGGESTED.internet, PERK_TITLE.internet);
     if (!fuel) fromSpecial("fuel", 2_000, { en: "Fuel and travel", hi: "ईंधन और सफ़र" });
   }
 

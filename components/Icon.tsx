@@ -16,6 +16,8 @@ const PATHS = {
   bank: "M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18",
   device: "M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM12 7v6M9.5 10.5 12 13l2.5-2.5",
   card: "M3 6h18v12H3zM3 10h18M7 15h3",
+  medical: "M9 4h6v5h5v6h-5v5H9v-5H4V9h5z",
+  fitness: "M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12",
   gift: "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10 3 7 4 7.5 6s4.5 1 4.5 1zM12 7c2-4 5-3 4.5-1S12 7 12 7z",
   back: "M19 12H5M11 6l-6 6 6 6",
   check: "M5 12l5 5 9-10",

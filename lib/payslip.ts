@@ -1,3 +1,4 @@
+import { earningKind } from "./allowances";
 // Payslip reader: turns the text of a payslip PDF into pay lines the tax engine can use.
 // It works on positioned text (label and amount side by side on a row), so it handles the
 // usual Indian layout with earnings and deductions in two columns, or one column.
@@ -145,7 +146,7 @@ export function classify(label: string): Kind | null {
   if (/\bvpf\b|voluntary/.test(l)) return { type: "deduction", key: "other" };
   if (/provident|\bepf\b|\bpf\b/.test(l)) return { type: "deduction", key: "pf" };
   if (/\besic?\b|state insurance/.test(l)) return { type: "deduction", key: "esic" };
-  if (/labour welfare|\blwf\b|loan|advance|recovery|deduction|\bnps\b|canteen|insurance|mediclaim|premium|\bgmc\b|\bgpa\b|\bgtl\b/.test(l))
+  if (/labour welfare|\blwf\b|loan|advance|recovery|deduction|\bnps\b|canteen|insurance|mediclaim|premium|\bgmc\b|\bgpa\b|\bgtl\b|donation|charity|\bemi\b/.test(l))
     return { type: "deduction", key: "other" };
   if (/\bbasic\b/.test(l)) return { type: "earning", key: "basic" };
   if (/dearness|^d\.?a\.?$/.test(l)) return { type: "earning", key: "da" };
@@ -153,6 +154,9 @@ export function classify(label: string): Kind | null {
   if (/fuel|petrol|vehicle|car (allowance|maintenance)|conveyance/.test(l)) return { type: "earning", key: "fuel" };
   if (/phone|mobile|telephone|internet|broadband|communication/.test(l)) return { type: "earning", key: "phone" };
   if (/special|flexi|flexible|personal allowance/.test(l)) return { type: "earning", key: "special" };
+  // Other allowances the catalogue knows (meal coupons, CCA, gym…), even without the word "allowance".
+  const kind = earningKind(l);
+  if (kind) return { type: "earning", key: kind.perk === "fuel" ? "fuel" : kind.perk === "phone" || kind.perk === "internet" ? "phone" : "other" };
   if (/allowance|bonus|incentive|overtime|arrears?|\blta\b|leave travel|variable|commission|reimbursement/.test(l))
     return { type: "earning", key: "other" };
   return null;

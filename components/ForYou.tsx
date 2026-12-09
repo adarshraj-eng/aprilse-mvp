@@ -7,7 +7,16 @@ import type { Lang, Persona } from "@/lib/personas";
 import { Icon, type IconName } from "./Icon";
 import { pick } from "./ui";
 
-const ICON: Record<SaveKey, IconName> = { fuel: "fuel", phone: "mobile", meals: "meals", internet: "wifi", nps: "bank", device: "device" };
+const ICON: Record<SaveKey, IconName> = {
+  fuel: "fuel",
+  phone: "mobile",
+  meals: "meals",
+  internet: "wifi",
+  medical: "medical",
+  fitness: "fitness",
+  nps: "bank",
+  device: "device",
+};
 
 /** A ring showing a share of monthly pay. */
 function Ring({ share, label }: { share: number; label: string }) {

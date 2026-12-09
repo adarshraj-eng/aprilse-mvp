@@ -36,17 +36,17 @@ export function Payday({
 
       <section className="card" aria-label={t("Earnings", "कमाई")}>
         <p className="eyebrow">{t("Earnings", "कमाई")}</p>
-        {persona.earnings.map((e) => (
-          <Row key={e.key} label={hi ? e.labelHi : e.label} amount={e.amount} note={hi ? e.explainHi : e.explain} />
+        {persona.earnings.map((e, i) => (
+          <Row key={`${e.key}-${i}`} label={hi ? e.labelHi : e.label} amount={e.amount} note={hi ? e.explainHi : e.explain} />
         ))}
         <Row label={t("Total pay", "कुल सैलरी")} amount={summary.gross} strong />
       </section>
 
       <section className="card" aria-label={t("Deductions", "कटौती")}>
         <p className="eyebrow">{t("Deductions", "कटौती")}</p>
-        {persona.deductions.map((d) => (
+        {persona.deductions.map((d, i) => (
           <Row
-            key={d.key}
+            key={`${d.key}-${i}`}
             label={hi ? d.labelHi : d.label}
             amount={d.amount}
             sign="-"

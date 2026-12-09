@@ -48,8 +48,8 @@ const ESIC_WAGE_LIMIT = 21_000;
 export function monthlyPay(p: Persona, annualGross: number, employerNps = 0, smartPerks = 0): MonthlyPay {
   const monthlyGross = Math.round(annualGross / 12);
   const share = (key: string) => {
-    const line = p.earnings.find((e) => e.key === key);
-    return line ? (line.amount * 12) / p.annualGross : 0;
+    const amount = p.earnings.filter((e) => e.key === key).reduce((t, e) => t + e.amount, 0);
+    return (amount * 12) / p.annualGross;
   };
   const fixedKeys = ["fuel", "phone"];
   // The flexible line absorbs raises and moves to NPS or SmartPerks.
