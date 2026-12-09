@@ -3,9 +3,9 @@ import { useMemo, useRef, useState } from "react";
 import { rupees } from "@/lib/format";
 import { paydaySummary } from "@/lib/payday";
 import { PayslipError, type PayslipRead } from "@/lib/payslip";
-import type { Lang } from "@/lib/personas";
+import { personaFromSlip, type Lang } from "@/lib/personas";
+import { sortSlips } from "@/lib/payslip-many";
 import type { FilesRead } from "@/lib/read-file";
-import { samplePersona } from "@/lib/sample-persona";
 import { SAMPLE_FILES } from "@/lib/samples";
 import { Icon, type IconName } from "./Icon";
 import { COLOUR_LABEL, pick } from "./ui";
@@ -57,23 +57,37 @@ const STEPS: { title: Words; body: Words }[] = [
   },
 ];
 
-/** What the dashboard looks like, worked out from Riya's sample payslip so it always matches the app. */
-function DashboardPreview({ lang, onOpen, busy }: { lang: Lang; onOpen: () => void; busy: boolean }) {
+/** Before anything is chosen: where the dashboard will appear. */
+function DashboardPlaceholder({ lang, reading }: { lang: Lang; reading: { en: string; hi: string } | null }) {
+  const t = pick(lang);
+  return (
+    <div className="preview preview-empty" aria-live="polite">
+      <Icon name="home" size={24} />
+      <p className="feature-title">{reading ? reading[lang] : t("your dashboard appears here", "आपका डैशबोर्ड यहाँ दिखेगा")}</p>
+      <p className="muted small">
+        {reading
+          ? t("This takes a few seconds.", "इसमें कुछ सेकंड लगते हैं।")
+          : t("Upload a payslip or pick a sample to see your take-home, tax check and next step.", "अपनी टेक-होम, टैक्स जाँच और अगला कदम देखने के लिए सैलरी स्लिप अपलोड करें या नमूना चुनें।")}
+      </p>
+    </div>
+  );
+}
+
+/** After a payslip is read: its take-home, next step and tax check, before going into the app. */
+export function DashboardCard({ slips, lang, onOpen }: { slips: PayslipRead[]; lang: Lang; onOpen: () => void }) {
   const t = pick(lang);
   const { persona, summary } = useMemo(() => {
-    const p = samplePersona("riya");
+    const p = personaFromSlip(sortSlips(slips)[0] ?? slips[0]);
     return { persona: p, summary: paydaySummary(p) };
-  }, []);
-  const first = persona.name?.split(" ")[0] ?? "Riya";
+  }, [slips]);
+  const who = persona.name || t("your payslip", "आपकी स्लिप");
   return (
-    <figure className="preview" aria-labelledby="preview-cap">
+    <figure className="preview preview-loaded" aria-labelledby="preview-cap" aria-live="polite">
       <figcaption id="preview-cap" className="preview-cap">
         <span>
-          {t("your dashboard", "आपका डैशबोर्ड")} · {t("sample", "नमूना")}: {first}, {persona.month}
+          {t("your dashboard", "आपका डैशबोर्ड")} · {who}, {persona.month}
+          {slips.length > 1 && t(` · ${slips.length} payslips read, showing the latest`, ` · ${slips.length} स्लिप पढ़ी गईं, सबसे नई दिख रही है`)}
         </span>
-        <button type="button" className="link-button" disabled={busy} onClick={onOpen}>
-          {t("open it", "खोलें")}
-        </button>
       </figcaption>
       <div className="preview-grid">
         <div className="hero preview-tile">
@@ -94,7 +108,10 @@ function DashboardPreview({ lang, onOpen, busy }: { lang: Lang; onOpen: () => vo
             <span className="dot" aria-hidden="true" />
             {COLOUR_LABEL[summary.colour][lang]}
           </span>
-          <span className="muted">{t("payslip · save tax · plan · ask", "स्लिप · टैक्स बचाएँ · प्लान · पूछें")}</span>
+          <button type="button" className="primary preview-open" onClick={onOpen}>
+            {t("open my dashboard", "मेरा डैशबोर्ड खोलें")}
+            <Icon name="next" size={18} />
+          </button>
         </div>
       </div>
     </figure>
@@ -115,7 +132,10 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
   const [status, setStatus] = useState<{ en: string; hi: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  // What was just read: shown as a small dashboard first, opened only when the person chooses.
+  const [picked, setPicked] = useState<{ slips: PayslipRead[]; notes: string[]; who: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const read = async (files: () => Promise<File[]>, who: string) => {
     if (busy) return;
@@ -126,7 +146,15 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
       // The readers load only when needed. PDF and Word text is read here on the device.
       const { readFiles } = await import("@/lib/read-file");
       const result: FilesRead = await readFiles(await files(), setStatus);
-      onRead(result.slips, result.notes);
+      setPicked({ slips: result.slips, notes: result.notes, who });
+      // On a phone the card sits below the upload, so bring it into view.
+      requestAnimationFrame(() => {
+        const card = cardRef.current;
+        const stacked = window.matchMedia("(max-width: 759px)").matches;
+        if (!card || !stacked || card.getBoundingClientRect().bottom <= window.innerHeight) return;
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        card.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest" });
+      });
     } catch (e) {
       const why = e instanceof PayslipError ? e.message : "Try the payslip file from your HR or payroll portal.";
       setError(t(`We couldn't read this payslip. ${why}`, `यह सैलरी स्लिप पढ़ी नहीं जा सकी। ${why}`));
@@ -223,7 +251,15 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
               {QUICK_SAMPLES.map((q) => {
                 const s = SAMPLE_FILES.find((f) => f.file === q.file)!;
                 return (
-                  <button key={q.file} type="button" className="chip sample-chip" disabled={busy !== null} title={s.title} onClick={() => readSample(s.file, s.mime)}>
+                  <button
+                    key={q.file}
+                    type="button"
+                    className="chip sample-chip"
+                    disabled={busy !== null}
+                    aria-pressed={picked?.who === s.file}
+                    title={s.title}
+                    onClick={() => readSample(s.file, s.mime)}
+                  >
                     {busy === s.file ? t("Reading…", "पढ़ रहे हैं…") : q.name}
                   </button>
                 );
@@ -269,7 +305,16 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
             </p>
           )}
         </div>
-        <DashboardPreview lang={lang} busy={busy !== null} onOpen={() => readSample("riya.pdf", "application/pdf")} />
+        <div ref={cardRef} className="preview-slot">
+          {picked ? (
+            <DashboardCard slips={picked.slips} lang={lang} onOpen={() => onRead(picked.slips, picked.notes)} />
+          ) : (
+            <DashboardPlaceholder
+              lang={lang}
+              reading={busy ? (status ?? { en: "Reading your payslip…", hi: "सैलरी स्लिप पढ़ी जा रही है…" }) : null}
+            />
+          )}
+        </div>
       </section>
 
       <section aria-labelledby="does-title" className="stack">

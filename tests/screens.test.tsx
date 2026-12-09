@@ -8,7 +8,7 @@ import { Payday } from "@/components/Payday";
 import { Perks } from "@/components/Perks";
 import { Raise } from "@/components/Raise";
 import { Save } from "@/components/Save";
-import { Start } from "@/components/Start";
+import { DashboardCard, Start } from "@/components/Start";
 import { paydaySummary } from "@/lib/payday";
 import { samplePersona as getPersona } from "@/lib/sample-persona";
 
@@ -229,15 +229,29 @@ describe("Save tax: every way to save on one screen", () => {
 describe("First page: what AprilSe is, with a compact upload up top", () => {
   it("explains AprilSe, shows a sample dashboard from Riya's payslip, and puts a compact upload in the opening section", () => {
     const t = text(renderToStaticMarkup(<Start lang="en" onRead={noop} />));
-    for (const s of ["know your pay.", "keep more of it.", "your dashboard", "₹89,100", "pay ₹95,000", "Tax check: all good", "what AprilSe does", "reads any payslip", "checks your tax", "suggests one step", "answers your questions", "how it works", "Approve one step", "upload payslip", "choose file", "PDF, Word, photo or scan", "Take a photo of your payslip", "or try a sample:", "Riya", "Arjun", "Neha", "all 9", "Samples are made-up payslips"])
+    for (const s of ["know your pay.", "keep more of it.", "your dashboard appears here", "Upload a payslip or pick a sample", "what AprilSe does", "reads any payslip", "checks your tax", "suggests one step", "answers your questions", "how it works", "Approve one step", "upload payslip", "choose file", "PDF, Word, photo or scan", "Take a photo of your payslip", "or try a sample:", "Riya", "Arjun", "Neha", "all 9", "Samples are made-up payslips"])
       expect(t).toContain(s);
     expect(t.indexOf("upload payslip")).toBeLessThan(t.indexOf("what AprilSe does"));
     expect(t).not.toContain("check your payslip");
+    // Nothing is preloaded: no sample's numbers until the person picks one.
+    expect(t).not.toContain("₹89,100");
+    expect(t).not.toContain("open my dashboard");
+  });
+
+  it("after a payslip is read, the card shows its own numbers and opens only on request", () => {
+    const arjunSlip = getPersona("arjun").slip;
+    const t = text(renderToStaticMarkup(<DashboardCard slips={[arjunSlip]} lang="en" onOpen={noop} />));
+    for (const s of ["your dashboard · Arjun, December 2026", "₹1,00,966", "pay ₹1,08,333", "your next step", "₹3,500 a month of allowance taxed as salary", "Tax check: money to save", "open my dashboard"])
+      expect(t).toContain(s);
+    const nov = { ...arjunSlip, month: "November 2026" };
+    const many = text(renderToStaticMarkup(<DashboardCard slips={[nov, arjunSlip]} lang="en" onOpen={noop} />));
+    expect(many).toContain("Arjun, December 2026 · 2 payslips read, showing the latest");
+    expect(text(renderToStaticMarkup(<DashboardCard slips={[arjunSlip]} lang="hi" onOpen={noop} />))).toContain("मेरा डैशबोर्ड खोलें");
   });
 
   it("works in Hindi", () => {
     const t = text(renderToStaticMarkup(<Start lang="hi" onRead={noop} />));
-    for (const s of ["अपनी सैलरी समझें।", "AprilSe क्या करता है", "यह कैसे काम करता है", "₹89,100"]) expect(t).toContain(s);
+    for (const s of ["अपनी सैलरी समझें।", "AprilSe क्या करता है", "यह कैसे काम करता है", "आपका डैशबोर्ड यहाँ दिखेगा"]) expect(t).toContain(s);
     expect(t).not.toContain("what AprilSe does");
   });
 });
