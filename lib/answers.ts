@@ -64,10 +64,35 @@ export function allChipsFor(p: Persona): Chip[] {
       en: `What is ${l.en}?`,
       hi: `${l.hi} क्या है?`,
     })),
+    // For someone new: what AprilSe is, and how SmartPerks works.
+    ABOUT_CHIP,
+    { id: "about-save", en: "How will AprilSe help me save tax?", hi: "AprilSe टैक्स बचाने में कैसे मदद करेगा?" },
+    { id: "perks-how", en: "Do I spend my own money first?", hi: "क्या पहले अपना पैसा खर्च करना होगा?" },
+    { id: "perks-track", en: "Will it remind me to use my allowances?", hi: "क्या यह भत्ते इस्तेमाल करने की याद दिलाएगा?" },
   ];
   const seen = new Set<string>();
   return all.filter((c): c is Chip => Boolean(c) && !seen.has((c as Chip).id) && Boolean(seen.add((c as Chip).id)));
 }
+
+/** Offered first in a new chat, for anyone who isn't sure what AprilSe is. */
+const ABOUT_CHIP: Chip = { id: "about", en: "What can AprilSe do for me?", hi: "AprilSe मेरे लिए क्या कर सकता है?" };
+
+/** Typed questions about AprilSe itself and how SmartPerks works, checked before the tax keywords. */
+const ABOUT_TOPICS: [RegExp, string][] = [
+  [
+    /wallet|reimburs|own money|(pay|spend) (it |them )?(first|upfront)|prepaid|upload .{0,10}bills?|bill uploads?|how does smart ?perks work|वॉलेट|अपना पैसा|अपने पैसे|पहले (पैसे|खर्च)|भरपाई/i,
+    "perks-how",
+  ],
+  [
+    /remind|nudge|alert|notif|\bwarn|on track|track (my )?spend|(money|amount|balance) left|left in (my|the|each)|over ?spend|exceed|(cross|go|goes|going|went) (over )?.{0,15}limit|याद दिला|अलर्ट|सीमा पार|सीमा से (ज़्यादा|ज्यादा|ऊपर)/i,
+    "perks-track",
+  ],
+  [/help.{0,20}save|save.{0,20}help|how (will|would|can|does) (this|it|the app|april ?se|you).{0,25}(save|tax)|टैक्स बचाने में|बचत में मदद/i, "about-save"],
+  [
+    /what (is|does) (this|the) (app|tool)|what('s| is) april ?se|what (does|can) (april ?se|it|this|you) do|what can you do|who are you|how does (this|the) (app|tool) work|how does april ?se work|(don'?t|do not) understand (this|the|what)|(यह|ये) (ऐप|टूल) क्या|april ?se क्या|(april ?se|यह|ये|ऐप|आप) (मेरे लिए )?क्या कर सकत|(ऐप|टूल|april ?se) कैसे काम करता/i,
+    "about",
+  ],
+];
 
 /** Payslip lines worth a "what is this?" question (PF and ESIC have their own). */
 const LINE_CHIPS = [
@@ -140,9 +165,9 @@ function nextWhatIfs(p: Persona, last: string, asked: Set<string>): Chip[] {
 const FOLLOW: Record<string, string[]> = {
   "why-no-tax": ["raise-tax", "what-if", "perks-or-nps"],
   "raise-tax": ["perks-or-nps", "nps", "what-if"],
-  "perks-or-nps": ["perks", "nps", "old-regime"],
-  "cut-tax": ["perks", "nps", "old-regime"],
-  perks: ["nps", "cut-tax", "old-regime"],
+  "perks-or-nps": ["perks", "perks-how", "nps", "old-regime"],
+  "cut-tax": ["perks", "perks-how", "nps", "old-regime"],
+  perks: ["perks-how", "nps", "cut-tax", "old-regime"],
   nps: ["perks", "perks-or-nps", "old-regime"],
   "wrong-tds": ["pay-tax", "explain-slip", "what-if"],
   "low-tds": ["perks-or-nps", "cut-tax", "nps"],
@@ -157,6 +182,10 @@ const FOLLOW: Record<string, string[]> = {
   yearly: ["how-much-tax", "what-if", "take-home"],
   line: ["line", "take-home", "explain-slip"],
   refund: ["pay-tax", "explain-slip", "what-if"],
+  about: ["about-save", "perks-how", "explain-slip"],
+  "about-save": ["perks-how", "perks-track", "nps"],
+  "perks-how": ["perks-track", "perks", "about-save"],
+  "perks-track": ["perks-how", "about-save", "explain-slip"],
 };
 
 const family = (id: string) => id.split(":")[0];
@@ -191,8 +220,15 @@ export function suggestionsFor(p: Persona, turns: ChatTurn[]): Chip[] {
   const asked = asks.flatMap((t) => (t.topic ? [t.topic] : []));
   const passedOver = asks.flatMap((t) => (t.shown ?? []).filter((id) => id !== t.topic));
   const latest = asks[asks.length - 1];
-  if (!latest) return followUps(p, []);
-  if (latest.topic) return followUps(p, asked, latest.topic, passedOver);
+  // A new chat opens with "What can AprilSe do for me?", for anyone not sure what this is.
+  if (!latest) return [ABOUT_CHIP, ...followUps(p, []).slice(0, 2)];
+  if (latest.topic) {
+    const next = followUps(p, asked, latest.topic, passedOver);
+    // Asked about a topic again: don't leave the same three on screen.
+    const same = next.length === latest.shown?.length && next.every((c) => latest.shown!.includes(c.id));
+    const fresh = same ? followUps(p, [...asked, ...latest.shown!], latest.topic, passedOver) : [];
+    return fresh.length ? fresh : next;
+  }
   const lastTopic = asked[asked.length - 1];
   const fresh = followUps(p, [...asked, ...(latest.shown ?? [])], lastTopic, passedOver);
   return fresh.length ? fresh : followUps(p, asked, lastTopic, passedOver);
@@ -202,7 +238,7 @@ export function suggestionsFor(p: Persona, turns: ChatTurn[]): Chip[] {
 export function topicOf(question: string, p?: Persona): string | undefined {
   const [w] = whatIfsIn(question, p?.annualGross ?? 10_00_000);
   if (w) return whatIfId(w);
-  const hits = [...KEYWORDS, ...MORE_TOPICS].filter(([re]) => re.test(question)).map(([, id]) => id);
+  const hits = [...ABOUT_TOPICS, ...KEYWORDS, ...MORE_TOPICS].filter(([re]) => re.test(question)).map(([, id]) => id);
   // "What is the fuel allowance?" is about that payslip line, not SmartPerks.
   if (ASKS_WHAT.test(question)) hits.sort((a, b) => Number(b.startsWith("line:")) - Number(a.startsWith("line:")));
   if (!p) return hits[0];
@@ -450,6 +486,7 @@ function answerFor(p: Persona, id: string): Answer | null {
       };
     }
   }
+  if (["about", "about-save", "perks-how", "perks-track"].includes(id)) return aboutAnswer(p, id);
   if (id.startsWith("line:")) {
     const line = [...p.earnings, ...p.deductions].find((l) => l.key === id.slice(5));
     if (line)
@@ -583,7 +620,7 @@ export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?
     if (w) return scenarioAnswer(p, w)[lang];
   }
   const typed = chipId ? undefined : topicOf(question, p);
-  const tryIds = chipId ? [chipId] : typed?.startsWith("line:") ? [typed] : [];
+  const tryIds = chipId ? [chipId] : typed && (typed.startsWith("line:") || ABOUT_TOPICS.some(([, id]) => id === typed)) ? [typed] : [];
   for (const [re, id] of KEYWORDS) if (re.test(question)) tryIds.push(id);
   for (const id of tryIds) {
     const a = answerFor(p, id);
@@ -605,3 +642,63 @@ export const SENSITIVE_REPLY: Answer = {
   en: "Please don't share PAN, Aadhaar, OTPs or passwords here. AprilSe never needs them to answer your questions.",
   hi: "कृपया यहाँ PAN, आधार, OTP या पासवर्ड न लिखें। आपके सवालों के जवाब के लिए AprilSe को इनकी ज़रूरत नहीं होती।",
 };
+
+/** Plain answers about AprilSe itself and how SmartPerks works (from SalarySe's own pages), tied to this payslip. */
+function aboutAnswer(p: Persona, id: string): Answer | null {
+  const s = paydaySummary(p);
+  const tax = salaryTax({ grossSalary: p.annualGross }).total;
+  switch (id) {
+    case "about":
+      return {
+        en: `AprilSe is a pay and tax coach inside the SalarySe app. It reads your payslip, explains each line in simple words, checks that the right tax is being cut, and shows one step that could save you tax, like SmartPerks or employer NPS. It also shows what a raise or bonus would do. It suggests; you decide. On your payslip: ${s.message.en}`,
+        hi: `AprilSe, SalarySe ऐप के अंदर आपका सैलरी और टैक्स कोच है। यह आपकी सैलरी स्लिप पढ़ता है, हर लाइन आसान शब्दों में समझाता है, देखता है कि सही टैक्स कट रहा है, और टैक्स बचाने का एक कदम बताता है, जैसे SmartPerks या कंपनी NPS। यह भी दिखाता है कि बढ़ोतरी या बोनस से क्या बदलेगा। सुझाव AprilSe का, फ़ैसला आपका। आपकी स्लिप पर: ${s.message.hi}`,
+      };
+    case "about-save": {
+      const lead = (en: string, hi: string, a: Answer | null) => (a ? { en: `${en} ${a.en}`, hi: `${hi} ${a.hi}` } : null);
+      if (s.tds.status === "wrongly-cut") return lead("First, tax you don't owe:", "पहले, वह टैक्स जो बनता ही नहीं:", answerFor(p, "wrong-tds"));
+      if (tax > 0)
+        return lead(
+          "AprilSe looks at your payslip and shows the ways to cut tax that fit you: SmartPerks first, then employer NPS.",
+          "AprilSe आपकी सैलरी स्लिप देखकर टैक्स कम करने के वे तरीके बताता है जो आप पर लागू होते हैं: पहले SmartPerks, फिर कंपनी NPS।",
+          answerFor(p, "cut-tax"),
+        );
+      if (p.raise)
+        return lead("Today your tax is ₹0, and AprilSe plans ahead for your raise.", "आज आपका टैक्स ₹0 है, और AprilSe आपकी बढ़ोतरी के लिए पहले से योजना बनाता है।", answerFor(p, "raise-tax"));
+      return {
+        en: "Your tax is already ₹0, so there is nothing to save right now. AprilSe checks every payslip so tax isn't cut by mistake, and shows what a raise or bonus would change and how to keep tax low.",
+        hi: "आपका टैक्स पहले से ₹0 है, इसलिए अभी बचाने को कुछ नहीं है। AprilSe हर सैलरी स्लिप जाँचता है ताकि गलती से टैक्स न कटे, और दिखाता है कि बढ़ोतरी या बोनस से क्या बदलेगा और टैक्स कम कैसे रखें।",
+      };
+    }
+    case "perks-how": {
+      const bills = annualBills(p);
+      const perks = perksOption({ grossSalary: p.annualGross });
+      const yours =
+        tax === 0
+          ? { en: " Your tax is already ₹0, so for now it wouldn't save you anything.", hi: " आपका टैक्स पहले से ₹0 है, इसलिए अभी इससे कुछ नहीं बचेगा।" }
+          : bills > 0
+            ? (() => {
+                const after = salaryTax({ grossSalary: p.annualGross, exemptReimbursements: bills }).total;
+                return {
+                  en: ` For you, moving your ${rupees(bills)} a year of allowances would take tax from ${rupees(tax)} to ${rupees(after)}.`,
+                  hi: ` आपके लिए, साल के ${rupees(bills)} के भत्ते इसमें ले जाने से टैक्स ${rupees(tax)} से ${rupees(after)} हो जाएगा।`,
+                };
+              })()
+            : perks
+              ? {
+                  en: ` For you, ${rupees(perks.amount)} a year of such spends would take tax from ${rupees(tax)} to ${rupees(perks.tax)}.`,
+                  hi: ` आपके लिए, साल के ${rupees(perks.amount)} के ऐसे खर्च से टैक्स ${rupees(tax)} से ${rupees(perks.tax)} हो जाएगा।`,
+                }
+              : { en: "", hi: "" };
+      return {
+        en: `No wallet, card or bills. You pay as usual by UPI in the SalarySe app, with your own money. SmartPerks spots spends like food, fuel and phone, and that month's payroll pays the same amount of your salary as a tax-free allowance instead of taxed salary. Your pay doesn't go up; less of it goes in tax. Your employer must offer SmartPerks, and spends above its limits stay taxed.${yours.en}`,
+        hi: `कोई वॉलेट, कार्ड या बिल नहीं। आप हमेशा की तरह SalarySe ऐप में UPI से अपने पैसे से भुगतान करते हैं। SmartPerks खाने, ईंधन और फ़ोन जैसे खर्च पहचानता है, और उसी महीने की सैलरी में उतनी रकम टैक्स वाली सैलरी की जगह टैक्स-फ़्री भत्ते के रूप में मिलती है। सैलरी नहीं बढ़ती; उसमें से टैक्स कम जाता है। आपकी कंपनी को SmartPerks देना होगा, और सीमा से ऊपर का खर्च टैक्स वाला रहता है।${yours.hi}`,
+      };
+    }
+    case "perks-track":
+      return {
+        en: "Not yet. In this demo AprilSe can't see your spends, so it can't show what's left or remind you. Phase 2 plans to show what's left in each allowance, remind you when you pay by UPI in the SalarySe app and before the month ends, and warn you before you cross a limit, since spends over it are taxed. It would only see payments made in the SalarySe app.",
+        hi: "अभी नहीं। इस डेमो में AprilSe आपके खर्च नहीं देख सकता, इसलिए बचा हुआ भत्ता नहीं दिखा सकता और याद नहीं दिला सकता। Phase 2 में योजना है: हर भत्ते में कितना बचा है यह दिखाना, SalarySe ऐप में UPI से भुगतान करते समय और महीना खत्म होने से पहले याद दिलाना, और सीमा पार होने से पहले चेतावनी देना, क्योंकि सीमा से ऊपर का खर्च टैक्स वाला होता है। यह सिर्फ़ SalarySe ऐप में किए गए भुगतान देख पाएगा।",
+      };
+  }
+  return null;
+}

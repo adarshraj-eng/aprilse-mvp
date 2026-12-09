@@ -186,6 +186,11 @@ export function buildFacts(p: Persona): string {
   f.push(
     "NOT COVERED BY THE MVP: old regime comparison above ₹12.75L, capital gains, filing the return, tax notices, loans. For these, suggest talking to a CA.",
   );
+  f.push(
+    "ABOUT APRILSE (for questions about the app itself): AprilSe is a pay and tax coach inside the SalarySe app. It reads the employee's payslip (PDF, Word or photo), explains each line in simple words, checks whether the right income tax (TDS) is being cut, shows one step that could cut tax (SmartPerks first, then employer NPS), shows what a raise or bonus would do to tax and take-home, answers questions in English or Hindi, and books a call with a CA only if the employee says yes. It suggests; the employee or employer decides. It never moves money, changes payroll or files returns.",
+    "HOW SMARTPERKS WORKS (from SalarySe's own pages): there is no wallet, prepaid card or claim form, and no bills to upload. The employee pays as usual by UPI in the SalarySe app, with their own money. SmartPerks spots eligible spends (such as food, fuel and phone), and that month's payroll pays the same amount of the employee's salary as a tax-free allowance instead of taxed salary. So pay does not go up; less of it goes in tax. The employer's plan sets a limit for each kind of spend; spends above it stay taxed. The employer must offer SmartPerks. It works in both tax regimes.",
+    "NOT IN THIS DEMO YET: AprilSe does not see the employee's spends, so it cannot show allowance balances, send reminders or warn about crossing a limit. Planned for Phase 2, with SalarySe's data: show what is left in each allowance, a reminder when the employee pays by UPI in the SalarySe app, a reminder of unused allowance before the month ends, and a warning before a limit is crossed. It would only see payments made in the SalarySe app, not other UPI apps, cards or cash.",
+  );
   return f.join("\n");
 }
 

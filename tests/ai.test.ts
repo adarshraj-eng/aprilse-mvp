@@ -255,7 +255,7 @@ describe("suggestions follow the conversation", () => {
     const after = followUps(riya, ["raise-tax"], "raise-tax").map((c) => c.id);
     expect(after).not.toContain("raise-tax");
     expect(after[0]).toBe("perks-or-nps");
-    expect(followUps(riya, ["raise-tax", "perks-or-nps"], "perks-or-nps").map((c) => c.id)).toEqual(["nps", "old-regime", "why-no-tax"]);
+    expect(followUps(riya, ["raise-tax", "perks-or-nps"], "perks-or-nps").map((c) => c.id)).toEqual(["perks-how", "nps", "old-regime"]);
   });
 
   it("never repeats a question, and runs out only when everything is asked", () => {
@@ -331,7 +331,7 @@ describe("suggestions change with what the employee asks", () => {
     (_name, lang, p) => {
       const whatIfs = ["what-if:bonus:100000", "what-if:hike-pct:10", "what-if:hike-amount:200000", `what-if:salary:${p.annualGross}`];
       const chips = [...allChipsFor(p), ...whatIfs.flatMap((last) => followUps(p, [last], last).filter((c) => c.id.startsWith("what-if")))];
-      for (const c of chips) if (c.id.startsWith("what-if") || c.id.startsWith("line:")) expect([c[lang], topicOf(c[lang], p)]).toEqual([c[lang], c.id]);
+      for (const c of chips) if (/^(what-if|line:|about|perks-how|perks-track)/.test(c.id)) expect([c[lang], topicOf(c[lang], p)]).toEqual([c[lang], c.id]);
     },
   );
 
@@ -347,4 +347,84 @@ describe("suggestions change with what the employee asks", () => {
       }
     },
   );
+});
+
+describe("explains AprilSe itself to someone new", () => {
+  const riya = getPersona("riya");
+  const arjun = getPersona("arjun");
+
+  it("a new chat opens with 'What can AprilSe do for me?', then the payslip's own questions", () => {
+    expect(suggestionsFor(riya, []).map((c) => c.id)).toEqual(["about", "why-no-tax", "raise-tax"]);
+    const [, ...next] = [suggestionsFor(riya, []), suggestionsFor(riya, [{ role: "user", topic: "about", shown: ["about"] }])];
+    expect(next[0].map((c) => c.id)).toEqual(["about-save", "perks-how", "explain-slip"]);
+  });
+
+  it.each([
+    ["What does this app do?", "about"],
+    ["I don't understand what this is for", "about"],
+    ["यह ऐप क्या करता है?", "about"],
+    ["How will this help me save tax?", "about-save"],
+    ["AprilSe टैक्स बचाने में कैसे मदद करेगा?", "about-save"],
+    ["Would I first have to spend my own money and then have it reimbursed by the employer?", "perks-how"],
+    ["Will it bucket the allowances into a wallet for each item?", "perks-how"],
+    ["क्या पहले अपना पैसा खर्च करना होगा?", "perks-how"],
+    ["Will it remind me when I pay by UPI or scan a QR code?", "perks-track"],
+    ["Will it warn me if I'm exceeding my fuel limit?", "perks-track"],
+    ["Will it warn me if I go over my fuel limit?", "perks-track"],
+    ["What happens if I cross the meal limit?", "perks-track"],
+    ["Will the app warn me before I spend too much?", "perks-track"],
+    ["क्या यह भत्ते इस्तेमाल करने की याद दिलाएगा?", "perks-track"],
+  ])("understands %s", (q, id) => {
+    expect(topicOf(q, arjun)).toBe(id);
+  });
+
+  it.each([
+    ["what is this deduction?", undefined],
+    ["PF कैसे काम करता है?", "pf-esic"],
+    ["what is the fuel allowance?", "line:fuel"],
+    ["How do I stop paying ₹26,000 tax?", "cut-tax"],
+  ])("doesn't mistake everyday questions for app questions: %s", (q, id) => {
+    expect(topicOf(q, arjun)).toBe(id);
+  });
+
+  it("says you pay with your own money by UPI, with no wallet, and what it means for this payslip", () => {
+    const a = fallbackAnswer(arjun, "Do I have to spend my own money first and get it reimbursed?", "en");
+    expect(a).toContain("No wallet, card or bills");
+    expect(a).toContain("with your own money");
+    expect(a).toContain("from ₹26,000 to ₹0");
+    expect(fallbackAnswer(getPersona("sunita"), "Do I spend my own money first?", "en", "perks-how")).toContain("already ₹0");
+  });
+
+  it("moves on after each app question, even one asked again in other words", () => {
+    const steps = [
+      0,
+      "Would I first have to spend my own money and then have it reimbursed? Or will it put the allowances in a wallet for each item?",
+      "Will it nudge me when I scan a QR code or pay by UPI, remind me there is money left in my allowance bucket, and warn me when I am exceeding the limit?",
+      "will it remind me?",
+    ];
+    const p = arjun;
+    const turns: ChatTurn[] = [];
+    let before = suggestionsFor(p, turns).map((c) => c.id);
+    for (const step of steps) {
+      const topic = typeof step === "number" ? before[step] : topicOf(step, p);
+      turns.push({ role: "user", topic, shown: before }, { role: "assistant" });
+      const after = suggestionsFor(p, turns).map((c) => c.id);
+      expect(after).not.toEqual(before);
+      before = after;
+    }
+    expect(turns.filter((t) => t.role === "user").map((t) => t.topic)).toEqual(["about", "perks-how", "perks-track", "perks-track"]);
+  });
+
+  it("is honest that reminders and limit warnings are not in the demo yet", () => {
+    const a = fallbackAnswer(arjun, "Will it remind me to use my allowance and warn me when I exceed the limit?", "en");
+    expect(a).toMatch(/^Not yet\./);
+    expect(a).toContain("only see payments made in the SalarySe app");
+  });
+
+  it("answers 'how will it help me save tax' from the payslip", () => {
+    expect(fallbackAnswer(getPersona("neha"), "How will AprilSe help me save tax?", "en", "about-save")).toContain("Ask HR to stop the cut");
+    expect(fallbackAnswer(arjun, "How will AprilSe help me save tax?", "en", "about-save")).toContain("SmartPerks");
+    expect(fallbackAnswer(getPersona("sunita"), "How will AprilSe help me save tax?", "hi", "about-save")).toContain("₹0");
+    expect(fallbackAnswer(riya, "What can AprilSe do for me?", "hi", "about")).toContain("सैलरी स्लिप पढ़ता है");
+  });
 });
