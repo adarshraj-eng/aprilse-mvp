@@ -1913,3 +1913,140 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   }
 }
+
+/* ---------- Opening animation (components/Splash.tsx) ---------- */
+/* A scaled copy of the header logo (sprout 22 × 26, text 24px, gap 4px), so it lands exactly on it. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  /* If the page's code never loads, get out of the way after the animation. */
+  animation: splash-fallback 0.3s ease 3.2s forwards;
+}
+.splash-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+}
+.splash-lock {
+  --k: 2.6;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4px * var(--k));
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: calc(24px * var(--k));
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #fff;
+  will-change: transform;
+}
+.splash-sprout {
+  flex: none;
+  width: calc(22px * var(--k));
+  height: calc(26px * var(--k));
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+}
+.splash-text-wrap {
+  display: inline-flex;
+  overflow: hidden;
+}
+.splash-text {
+  display: inline-block;
+  animation: splash-slide 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 1.25s both;
+}
+.splash-text span {
+  color: var(--lime);
+}
+.splash-plant,
+.splash-leaf-r,
+.splash-leaf-l {
+  transform-box: view-box;
+}
+.splash-plant {
+  transform-origin: 32px 54px;
+  animation: splash-sway 0.72s ease-in-out 1s both;
+}
+.splash-stem {
+  stroke-dasharray: 23 40;
+  animation: splash-grow 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+.splash-leaf-r {
+  transform-origin: 32px 33px;
+  animation: splash-leaf 0.42s ease-out 0.45s both;
+}
+.splash-leaf-l {
+  transform-origin: 32px 38px;
+  animation: splash-leaf 0.42s ease-out 0.6s both;
+}
+html.splashing .wordmark {
+  visibility: hidden;
+}
+@keyframes splash-grow {
+  from {
+    stroke-dashoffset: 23;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes splash-leaf {
+  0% {
+    transform: scale(0);
+  }
+  75% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes splash-sway {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  35% {
+    transform: rotate(-6deg);
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes splash-slide {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes splash-fallback {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (max-width: 520px) {
+  .splash-lock {
+    --k: 1.7;
+  }
+}
+/* Reduced motion: the finished logo, still; it fades after a moment. */
+@media (prefers-reduced-motion: reduce) {
+  .splash-text,
+  .splash-plant,
+  .splash-stem,
+  .splash-leaf-r,
+  .splash-leaf-l {
+    animation: none;
+  }
+  .splash {
+    animation-delay: 0.9s;
+  }
+}

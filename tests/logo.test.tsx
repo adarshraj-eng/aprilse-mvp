@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { GET as icon } from "@/app/icons/[size]/route";
 import manifest from "@/app/manifest";
 import { LogoMark, Sprout } from "@/components/Logo";
+import { Splash } from "@/components/Splash";
 import { LOGO, logoSvg } from "@/lib/logo";
 
 describe("AprilSe logo", () => {
@@ -74,5 +75,14 @@ describe("AprilSe logo", () => {
     const m = manifest();
     expect(m.short_name).toBe("AprilSe");
     expect(m.icons?.map((i) => i.sizes)).toEqual(["192x192", "512x512", "any"]);
+  });
+
+  it("the opening screen is the sprout and the word aprilse, hidden from screen readers", () => {
+    const html = renderToStaticMarkup(<Splash />);
+    expect(html).toContain('class="splash" aria-hidden="true"');
+    for (const d of [LOGO.sprout.stem, LOGO.sprout.leafRight, LOGO.sprout.leafLeft]) expect(html).toContain(d);
+    expect(html.replace(/<[^>]+>/g, "")).toBe("aprilse");
+    // The same sprout box as the header logo, so it can land exactly on it.
+    expect(html).toContain(`viewBox="${LOGO.sprout.viewBox}"`);
   });
 });
