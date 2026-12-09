@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { SENSITIVE_REPLY, followUps, looksSensitive, topicOf } from "@/lib/answers";
+import { SENSITIVE_REPLY, looksSensitive, suggestionsFor, topicOf } from "@/lib/answers";
 import { MAX_TEXT, type AiReply, type ChatMessage, type FallbackReason } from "@/lib/api-types";
 import type { Lang, Persona } from "@/lib/personas";
 import { Icon } from "./Icon";
@@ -12,6 +12,8 @@ export type ChatEntry = ChatMessage & {
   mock?: boolean;
   /** Which suggested question a user message was about, so suggestions can move on. */
   topic?: string;
+  /** The suggestions on screen when it was sent, so ones passed over make way for others. */
+  shown?: string[];
   /** A "Book a call with a CA?" card, and whether it has been answered. */
   caAsk?: boolean;
   answered?: boolean;
@@ -62,7 +64,8 @@ export function useAsk(persona: Persona | null, lang: Lang): Ask {
       ]);
       return;
     }
-    const userMsg: ChatEntry = { role: "user", text: q, topic: chipId ?? topicOf(q) };
+    const shown = suggestionsFor(persona, latest.current).map((c) => c.id);
+    const userMsg: ChatEntry = { role: "user", text: q, topic: chipId ?? topicOf(q, persona), shown };
     const history = [...latest.current.filter((m) => !m.mock), userMsg].map(({ role, text }) => ({ role, text }));
     update((m) => [...m, userMsg]);
     busyRef.current = true;
@@ -133,9 +136,7 @@ export function useAsk(persona: Persona | null, lang: Lang): Ask {
 export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: Lang; ask: Ask; inputId: string }) {
   const t = pick(lang);
   const { messages, busy, send, talkToCa, answerCa } = ask;
-  const asked = messages.filter((m) => m.role === "user" && m.topic).map((m) => m.topic!);
-  const last = asked[asked.length - 1];
-  const chips = followUps(persona, asked, last);
+  const chips = suggestionsFor(persona, messages);
   const [draft, setDraft] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
 

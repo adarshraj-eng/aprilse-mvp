@@ -8,9 +8,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { fallbackAnswer } from "@/lib/answers";
+import { allChipsFor, fallbackAnswer, followUps } from "@/lib/answers";
 import { docxToItems } from "@/lib/docx";
-import { buildFacts, whatIfsIn } from "@/lib/facts";
+import { buildFacts, unknownAmounts, whatIfFacts, whatIfsIn } from "@/lib/facts";
 import { Nps } from "@/components/Nps";
 import { Review } from "@/components/Review";
 import { paydaySummary, statusLabel } from "@/lib/payday";
@@ -152,5 +152,20 @@ describe("what the screens say about them", () => {
     const t = html(createElement(Nps, { persona: p, lang: "en", salary: p.annualGross }));
     expect(t).toContain("already puts ₹21,000 a month into NPS");
     expect(t).not.toContain("most allowed (14% of basic)");
+  });
+});
+
+describe("suggested questions on them", () => {
+  const files = readdirSync(DIR).filter((f) => truth[f]);
+  it.each(files)("%s: every suggestion, including ones built on a what-if, has a real answer from engine numbers", async (file) => {
+    const p = personaFromSlip(await slipOf(file));
+    const lasts = ["what-if:bonus:100000", "what-if:hike-pct:10", "what-if:hike-amount:200000", `what-if:salary:${p.annualGross}`];
+    const chips = [...allChipsFor(p), ...lasts.flatMap((last) => followUps(p, [last], last))];
+    for (const c of chips)
+      for (const lang of ["en", "hi"] as const) {
+        const answer = fallbackAnswer(p, c[lang], lang, c.id);
+        expect([c.id, lang, answer]).not.toContainEqual(expect.stringMatching(/Try one of the suggested questions|ऊपर दिए सवालों/));
+        expect([c.id, lang, unknownAmounts(answer, buildFacts(p), whatIfFacts(p, c[lang]), c[lang])]).toEqual([c.id, lang, []]);
+      }
   });
 });

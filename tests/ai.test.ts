@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { POST as chat } from "@/app/api/chat/route";
 import { POST as explain } from "@/app/api/explain/route";
-import { allChipsFor, chipsFor, fallbackAnswer, followUps, looksSensitive, topicOf } from "@/lib/answers";
+import { allChipsFor, chipsFor, fallbackAnswer, followUps, looksSensitive, suggestionsFor, topicOf, type ChatTurn } from "@/lib/answers";
 import { parseMessages, parseSlip } from "@/lib/api-types";
 import { amountsIn, buildFacts, salaryMentions, unknownAmounts, whatIfFacts, whatIfsIn } from "@/lib/facts";
 import { samplePersona as getPersona } from "@/lib/sample-persona";
@@ -65,7 +65,7 @@ describe("number check", () => {
     (_name, chipId, lang, p) => {
       const chip = chipsFor(p).find((c) => c.id === chipId)!;
       const answer = fallbackAnswer(p, chip[lang], lang, chipId);
-      expect(answer).not.toContain("Try one of the suggested questions");
+      expect(answer).not.toMatch(/Try one of the suggested questions|ऊपर दिए सवालों/);
       // The chat adds the engine's figures for any salary the question names, as it does here.
       expect(unknownAmounts(answer, buildFacts(p), whatIfFacts(p, chip[lang]), chip[lang])).toEqual([]);
     },
@@ -143,7 +143,7 @@ describe("bonuses and raises people ask about", () => {
       [neha, "अगर मुझे 20% हाइक मिले तो टैक्स कितना होगा?", hike],
     ] as const)
       expect(unknownAmounts(a, buildFacts(p), whatIfFacts(p, q), q)).toEqual([]);
-    expect(topicOf("What if I get a 20% hike?")).toBe("what-if");
+    expect(topicOf("What if I get a 20% hike?")).toBe("what-if:hike-pct:20");
   });
 });
 
@@ -265,7 +265,7 @@ describe("suggestions follow the conversation", () => {
   });
 
   it("knows which topic a typed question is about", () => {
-    expect(topicOf("what about 18 lakh?")).toBe("what-if");
+    expect(topicOf("what about 18 lakh?")).toBe("what-if:salary:1800000");
     expect(topicOf("should I go for the old regime")).toBe("old-regime");
     expect(topicOf("hello")).toBeUndefined();
   });
@@ -275,9 +275,76 @@ describe("suggestions follow the conversation", () => {
     (_name, chipId, lang, p) => {
       const chip = allChipsFor(p).find((c) => c.id === chipId)!;
       const answer = fallbackAnswer(p, chip[lang], lang, chipId);
-      expect(answer).not.toContain("Try one of the suggested questions");
+      expect(answer).not.toMatch(/Try one of the suggested questions|ऊपर दिए सवालों/);
       // The chat adds the engine's figures for any salary the question names, as it does here.
       expect(unknownAmounts(answer, buildFacts(p), whatIfFacts(p, chip[lang]), chip[lang])).toEqual([]);
+    },
+  );
+});
+
+describe("suggestions change with what the employee asks", () => {
+  /** Plays a chat: each step is a typed question, or the index of a suggestion to tap. */
+  function chat(id: string, steps: (string | number)[]) {
+    const p = getPersona(id);
+    const turns: ChatTurn[] = [];
+    const seen: string[][] = [suggestionsFor(p, turns).map((c) => c.id)];
+    for (const step of steps) {
+      const chips = suggestionsFor(p, turns);
+      const topic = typeof step === "number" ? chips[step].id : topicOf(step, p);
+      turns.push({ role: "user", topic, shown: chips.map((c) => c.id) }, { role: "assistant" });
+      seen.push(suggestionsFor(p, turns).map((c) => c.id));
+    }
+    return seen;
+  }
+
+  it("builds on a bonus or raise the employee typed", () => {
+    const [, afterBonus, afterRaise] = chat("riya", ["What if I get a bonus of 1 lakh?", 1]);
+    expect(afterBonus.slice(0, 2)).toEqual(["what-if:bonus:200000", "what-if:hike-pct:10"]);
+    expect(afterRaise.slice(0, 2)).toEqual(["what-if:hike-pct:15", "what-if:bonus:95000"]);
+  });
+
+  it("keeps building when the obvious next what-ifs were already asked, in Hindi too", () => {
+    const seen = chat("riya", ["What if I get a bonus of 1 lakh?", 1, "₹50,000 का बोनस मिले तो?"]);
+    expect(seen[3].slice(0, 2)).toEqual(["what-if:bonus:150000", "what-if:hike-pct:15"]);
+  });
+
+  it("moves to other payslip lines after a question about one", () => {
+    const [, after] = chat("riya", ["what is HRA?"]);
+    expect(after).toEqual(["line:basic", "take-home", "explain-slip"]);
+  });
+
+  it("after a question the suggestions don't cover, shows ones not on screen before", () => {
+    for (const id of ["riya", "arjun", "sunita", "neha"]) {
+      const [start, after] = chat(id, ["how do I file my ITR?"]);
+      expect(after.filter((c) => start.includes(c))).toEqual([]);
+      expect(after).toHaveLength(3);
+    }
+  });
+
+  it("never offers a question already asked, and always changes after an answer", () => {
+    const seen = chat("arjun", [0, "what is my take home", 0, "thanks", 2, "is my tax right?", 1]);
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toEqual(seen[i - 1]);
+  });
+
+  it.each(PERSONAS.flatMap((p) => (["en", "hi"] as const).map((l) => [p.name, l, p] as const)))(
+    "%s / %s: every suggestion, typed in, is understood as itself",
+    (_name, lang, p) => {
+      const whatIfs = ["what-if:bonus:100000", "what-if:hike-pct:10", "what-if:hike-amount:200000", `what-if:salary:${p.annualGross}`];
+      const chips = [...allChipsFor(p), ...whatIfs.flatMap((last) => followUps(p, [last], last).filter((c) => c.id.startsWith("what-if")))];
+      for (const c of chips) if (c.id.startsWith("what-if") || c.id.startsWith("line:")) expect([c[lang], topicOf(c[lang], p)]).toEqual([c[lang], c.id]);
+    },
+  );
+
+  it.each(PERSONAS.flatMap((p) => (["en", "hi"] as const).map((l) => [p.name, l, p] as const)))(
+    "%s / %s: what-if suggestions built on earlier ones have real answers from engine numbers",
+    (_name, lang, p) => {
+      for (const last of ["what-if:bonus:100000", "what-if:hike-pct:10", "what-if:hike-amount:200000", `what-if:salary:${p.annualGross}`]) {
+        for (const c of followUps(p, [last], last).filter((c) => c.id.startsWith("what-if"))) {
+          const answer = fallbackAnswer(p, c[lang], lang, c.id);
+          expect(answer).not.toMatch(/Try one of the suggested questions|ऊपर दिए सवालों/);
+          expect(unknownAmounts(answer, buildFacts(p), whatIfFacts(p, c[lang]), c[lang])).toEqual([]);
+        }
+      }
     },
   );
 });

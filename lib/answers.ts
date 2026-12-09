@@ -48,17 +48,95 @@ export function allChipsFor(p: Persona): Chip[] {
     (tax > 0 || !!p.raise) && { id: "nps", en: "Tell me more about employer NPS", hi: "कंपनी NPS के बारे में और बताइए" },
     p.deductions.some((d) => d.key === "pf") &&
       !p.deductions.some((d) => d.key === "esic") && { id: "pf-esic", en: "What is PF?", hi: "PF क्या है?" },
-    { id: "what-if", en: `What would my tax be at ${lakhs(whatIfSalary(p))}?`, hi: `${lakhs(whatIfSalary(p))} पर मेरा टैक्स कितना होगा?` },
+    salaryChip(whatIfSalary(p)),
     p.annualGross <= ZERO_TAX_GROSS && { id: "old-regime", en: "Should I pick the old tax regime?", hi: "क्या मुझे पुरानी टैक्स व्यवस्था चुननी चाहिए?" },
+    // Deeper questions about this payslip, offered as the chat goes on.
+    (s.tds.status === "too-high" || (s.tds.status === "ok" && tax > 0)) && {
+      id: "tax-check",
+      en: "Is my tax being cut right?",
+      hi: "क्या मेरा टैक्स सही कट रहा है?",
+    },
+    tax > 0 && { id: "how-much-tax", en: "How much tax will I pay this year?", hi: "इस साल मुझे कितना टैक्स देना होगा?" },
+    { id: "take-home", en: "How is my take-home worked out?", hi: "मेरे हाथ में आने वाली सैलरी कैसे बनती है?" },
+    { id: "yearly", en: "What is my yearly salary?", hi: "मेरी सालाना सैलरी कितनी है?" },
+    ...LINE_CHIPS.filter((l) => [...p.earnings, ...p.deductions].some((e) => e.key === l.key)).map((l) => ({
+      id: `line:${l.key}`,
+      en: `What is ${l.en}?`,
+      hi: `${l.hi} क्या है?`,
+    })),
   ];
   const seen = new Set<string>();
   return all.filter((c): c is Chip => Boolean(c) && !seen.has((c as Chip).id) && Boolean(seen.add((c as Chip).id)));
 }
 
+/** Payslip lines worth a "what is this?" question (PF and ESIC have their own). */
+const LINE_CHIPS = [
+  { key: "basic", en: "basic pay", hi: "मूल वेतन" },
+  { key: "hra", en: "HRA", hi: "HRA (मकान किराया भत्ता)" },
+  { key: "da", en: "DA", hi: "महँगाई भत्ता (DA)" },
+  { key: "special", en: "the special allowance", hi: "विशेष भत्ता" },
+  { key: "fuel", en: "the fuel allowance", hi: "ईंधन भत्ता" },
+  { key: "phone", en: "the phone allowance", hi: "फ़ोन भत्ता" },
+  { key: "pt", en: "professional tax", hi: "प्रोफेशनल टैक्स" },
+];
+
 /** A salary about a fifth higher (or the raise, plus a bit more), for the "what if" question. */
 const whatIfSalary = (p: Persona) => Math.round(((p.raise?.newAnnualGross ?? p.annualGross) * 1.2) / 10_000) * 10_000;
 
-/** After each answer, the questions people usually ask next. */
+// What-if suggestions carry their amount in the id ("what-if:bonus:100000"), so the next ones can build on it.
+const round = (n: number) => (n >= 1_00_000 ? Math.round(n / 10_000) * 10_000 : Math.round(n / 5_000) * 5_000);
+const money = (n: number) => (n >= 1_00_000 ? lakhs(n) : rupees(n));
+const inRange = (n: number) => n >= 5_000 && n <= 50_00_000;
+
+function salaryChip(g: number): Chip {
+  return { id: `what-if:salary:${g}`, en: `What would my tax be at ${lakhs(g)}?`, hi: `${lakhs(g)} पर मेरा टैक्स कितना होगा?` };
+}
+function bonusChip(b: number): Chip | null {
+  if (!inRange(b)) return null;
+  return { id: `what-if:bonus:${b}`, en: `What if I got a ${money(b)} bonus?`, hi: `${money(b)} का बोनस मिले तो?` };
+}
+function raisePctChip(pct: number): Chip | null {
+  if (pct <= 0 || pct > 100) return null;
+  return { id: `what-if:hike-pct:${pct}`, en: `What about a ${pct}% raise?`, hi: `${pct}% बढ़ोतरी हो तो?` };
+}
+function raiseByChip(a: number): Chip | null {
+  if (!inRange(a)) return null;
+  return { id: `what-if:hike-amount:${a}`, en: `What about a raise of ${money(a)}?`, hi: `${money(a)} की बढ़ोतरी हो तो?` };
+}
+
+/** The suggestion id for a what-if the employee asked about. */
+function whatIfId(w: WhatIf): string {
+  if (w.kind === "bonus") return `what-if:bonus:${w.amount}`;
+  if (w.kind === "hike-pct") return `what-if:hike-pct:${w.pct}`;
+  if (w.kind === "hike-amount") return `what-if:hike-amount:${w.amount}`;
+  return `what-if:salary:${w.gross}`;
+}
+
+/**
+ * After a what-if, the natural next ones: a bigger amount, and the other kind of extra pay.
+ * Each takes the first option not asked yet, so the chat keeps moving.
+ */
+function nextWhatIfs(p: Persona, last: string, asked: Set<string>): Chip[] {
+  const [family, kind, raw] = last.split(":");
+  const v = Number(raw);
+  if (family !== "what-if" || !v) return [];
+  const firstNew = (options: (Chip | null)[]) => options.find((c): c is Chip => Boolean(c) && !asked.has(c!.id)) ?? null;
+  const monthsPay = round(p.annualGross / 12);
+  const bonuses = firstNew([monthsPay, monthsPay * 2, monthsPay * 3].map((b) => bonusChip(round(b))));
+  const raises = firstNew([10, 15, 20, 25].map(raisePctChip));
+  const bigger = (make: (n: number) => Chip | null) => firstNew([2, 3, 1.5, 4].map((k) => make(round(v * k))));
+  const next =
+    kind === "bonus"
+      ? [bigger(bonusChip), raises]
+      : kind === "hike-pct"
+        ? [firstNew((v < 20 ? [v + 5, v + 10, v + 15] : [v + 10, v + 20, v - 5]).map(raisePctChip)), bonuses]
+        : kind === "hike-amount"
+          ? [bigger(raiseByChip), bonuses]
+          : [firstNew([1.1, 1.2, 1.3].map((k) => (v * k <= 5_00_00_000 ? salaryChip(round(v * k)) : null))), bonuses];
+  return next.filter((c): c is Chip => Boolean(c));
+}
+
+/** After each answer, the questions people usually ask next. "what-if" and "line" stand for any of that kind. */
 const FOLLOW: Record<string, string[]> = {
   "why-no-tax": ["raise-tax", "what-if", "perks-or-nps"],
   "raise-tax": ["perks-or-nps", "nps", "what-if"],
@@ -68,30 +146,71 @@ const FOLLOW: Record<string, string[]> = {
   nps: ["perks", "perks-or-nps", "old-regime"],
   "wrong-tds": ["pay-tax", "explain-slip", "what-if"],
   "low-tds": ["perks-or-nps", "cut-tax", "nps"],
-  "pf-esic": ["pay-tax", "explain-slip", "what-if"],
+  "pf-esic": ["pay-tax", "take-home", "explain-slip", "what-if"],
   "pay-tax": ["pf-esic", "explain-slip", "what-if"],
-  "explain-slip": ["pf-esic", "why-no-tax", "cut-tax"],
+  "explain-slip": ["take-home", "line", "pf-esic", "why-no-tax", "cut-tax"],
   "old-regime": ["perks-or-nps", "nps", "what-if"],
-  "what-if": ["perks-or-nps", "raise-tax", "old-regime"],
+  "what-if": ["perks-or-nps", "raise-tax", "old-regime", "cut-tax"],
+  "tax-check": ["how-much-tax", "cut-tax", "perks-or-nps", "take-home"],
+  "how-much-tax": ["tax-check", "cut-tax", "perks-or-nps", "what-if"],
+  "take-home": ["pf-esic", "line", "explain-slip", "tax-check"],
+  yearly: ["how-much-tax", "what-if", "take-home"],
+  line: ["line", "take-home", "explain-slip"],
+  refund: ["pay-tax", "explain-slip", "what-if"],
 };
 
+const family = (id: string) => id.split(":")[0];
+
 /**
- * The next three suggestions: questions not asked yet, with the usual follow-ups to the last one first.
+ * The next three suggestions: questions not asked yet, with follow-ups to the last one first
+ * (for a what-if, ones built on its amount). Suggestions passed over move to the back.
  * Before anything is asked, these are the first three for the payslip.
  */
-export function followUps(p: Persona, asked: string[], last?: string): Chip[] {
-  const pool = allChipsFor(p).filter((c) => !asked.includes(c.id));
-  const prefer = (last && FOLLOW[last]) || [];
-  const first = prefer.map((id) => pool.find((c) => c.id === id)).filter((c): c is Chip => Boolean(c));
-  return [...first, ...pool.filter((c) => !prefer.includes(c.id))].slice(0, 3);
+export function followUps(p: Persona, asked: string[], last?: string, passedOver: string[] = []): Chip[] {
+  const done = new Set(asked);
+  const pool = allChipsFor(p).filter((c) => !done.has(c.id));
+  const first: Chip[] = last ? nextWhatIfs(p, last, done) : [];
+  for (const want of (last && (FOLLOW[last] ?? FOLLOW[family(last)])) || []) {
+    const c = pool.find((c) => (c.id === want || family(c.id) === want) && !first.some((f) => f.id === c.id));
+    if (c) first.push(c);
+  }
+  const rest = pool.filter((c) => !first.some((f) => f.id === c.id));
+  const skip = new Set(passedOver);
+  return [...first, ...rest.filter((c) => !skip.has(c.id)), ...rest.filter((c) => skip.has(c.id))].slice(0, 3);
 }
 
-/** Which suggested question a typed question is closest to, if any. */
-export function topicOf(question: string): string | undefined {
-  // Any salary will do here: this only asks whether the question is a what-if.
-  if (whatIfsIn(question, 1_00_000).length) return "what-if";
-  return KEYWORDS.find(([re]) => re.test(question))?.[1];
+/** A message in the chat, as far as suggestions care. */
+export type ChatTurn = { role: "user" | "assistant"; topic?: string; shown?: string[]; mock?: boolean };
+
+/**
+ * The suggestions to show under a conversation. They follow the latest question; if it was about
+ * something the suggestions don't cover, they stay on the last topic but swap in ones not shown yet.
+ */
+export function suggestionsFor(p: Persona, turns: ChatTurn[]): Chip[] {
+  const asks = turns.filter((t) => t.role === "user" && !t.mock);
+  const asked = asks.flatMap((t) => (t.topic ? [t.topic] : []));
+  const passedOver = asks.flatMap((t) => (t.shown ?? []).filter((id) => id !== t.topic));
+  const latest = asks[asks.length - 1];
+  if (!latest) return followUps(p, []);
+  if (latest.topic) return followUps(p, asked, latest.topic, passedOver);
+  const lastTopic = asked[asked.length - 1];
+  const fresh = followUps(p, [...asked, ...(latest.shown ?? [])], lastTopic, passedOver);
+  return fresh.length ? fresh : followUps(p, asked, lastTopic, passedOver);
 }
+
+/** Which suggested question a typed question is closest to, if any. With the payslip, prefers questions it offers. */
+export function topicOf(question: string, p?: Persona): string | undefined {
+  const [w] = whatIfsIn(question, p?.annualGross ?? 10_00_000);
+  if (w) return whatIfId(w);
+  const hits = [...KEYWORDS, ...MORE_TOPICS].filter(([re]) => re.test(question)).map(([, id]) => id);
+  // "What is the fuel allowance?" is about that payslip line, not SmartPerks.
+  if (ASKS_WHAT.test(question)) hits.sort((a, b) => Number(b.startsWith("line:")) - Number(a.startsWith("line:")));
+  if (!p) return hits[0];
+  const offered = new Set(allChipsFor(p).map((c) => c.id));
+  return hits.find((id) => offered.has(id)) ?? hits[0];
+}
+
+const ASKS_WHAT = /^\s*(what('s| is| are)|explain)\b|क्या (है|होता है|होते हैं)\s*\??\s*$/i;
 
 type Answer = { en: string; hi: string };
 
@@ -297,9 +416,55 @@ function answerFor(p: Persona, id: string): Answer | null {
             en: `Above ${lakhs(ZERO_TAX_GROSS)}, it depends on your rent, home loan and investments, so a CA should compare both with your numbers. Tap 'Talk to a CA'. Either way, SmartPerks can lower your tax in the new regime.`,
             hi: `${lakhs(ZERO_TAX_GROSS)} से ऊपर यह आपके किराए, होम लोन और निवेश पर निर्भर है, इसलिए CA आपके आँकड़ों से दोनों की तुलना करे। 'CA से बात करें' दबाएँ। नई व्यवस्था में SmartPerks से टैक्स कम हो सकता है।`,
           };
+    case "tax-check":
+      return { en: `${s.message.en} ${perMonth(s).en}`, hi: `${s.message.hi} ${perMonth(s).hi}` };
+    case "how-much-tax":
+      return {
+        en: `Tax for the year: ${rupees(s.annualTax)} under the new regime. ${perMonth(s).en}`,
+        hi: `साल का टैक्स: नई व्यवस्था में ${rupees(s.annualTax)}। ${perMonth(s).hi}`,
+      };
+    case "yearly": {
+      const how = p.slip.annualGrossPrinted
+        ? { en: "as printed on your payslip", hi: "जैसा आपकी स्लिप पर छपा है" }
+        : p.oneOff
+          ? { en: `this month's regular pay × 12, with ${rupees(p.oneOff)} of one-off pay counted once`, hi: `इस महीने की नियमित सैलरी × 12, और ${rupees(p.oneOff)} एक बार की रकम एक ही बार गिनी गई` }
+          : { en: "this month's pay × 12", hi: "इस महीने की सैलरी × 12" };
+      return {
+        en: `Your yearly salary is ${rupees(p.annualGross)}, ${how.en}. Tax on it is ${rupees(s.annualTax)} for the year under the new regime.`,
+        hi: `आपकी सालाना सैलरी ${rupees(p.annualGross)} है (${how.hi})। नई व्यवस्था में इस पर साल का टैक्स ${rupees(s.annualTax)} है।`,
+      };
+    }
+    case "take-home": {
+      const cuts = p.deductions.filter((d) => d.amount > 0);
+      const tds = p.tdsThisMonth > 0;
+      const en = [...cuts.map((d) => `${d.label} ${rupees(d.amount)}`), ...(tds ? [`income tax ${rupees(p.tdsThisMonth)}`] : [])];
+      const hi = [...cuts.map((d) => `${d.labelHi} ${rupees(d.amount)}`), ...(tds ? [`आयकर ${rupees(p.tdsThisMonth)}`] : [])];
+      const pf = cuts.some((d) => d.key === "pf");
+      return {
+        en: `Your pay this month is ${rupees(s.gross)}. ${en.length ? `Taken off: ${en.join(", ")}.` : "Nothing is taken off."} What reaches your bank: ${rupees(
+          s.takeHome,
+        )}.${pf ? " PF is still your money, saved for later." : ""}`,
+        hi: `इस महीने आपकी सैलरी ${rupees(s.gross)} है। ${hi.length ? `कटौती: ${hi.join(", ")}।` : "कोई कटौती नहीं।"} बैंक में आता है: ${rupees(
+          s.takeHome,
+        )}।${pf ? " PF फिर भी आपका ही पैसा है, बाद के लिए बचत।" : ""}`,
+      };
+    }
+  }
+  if (id.startsWith("line:")) {
+    const line = [...p.earnings, ...p.deductions].find((l) => l.key === id.slice(5));
+    if (line)
+      return {
+        en: `${line.label}: ${rupees(line.amount)} a month on your payslip. ${line.explain}`,
+        hi: `${line.labelHi}: आपकी स्लिप पर हर महीने ${rupees(line.amount)}। ${line.explainHi}`,
+      };
   }
   return null;
 }
+
+const perMonth = (s: ReturnType<typeof paydaySummary>): Answer => ({
+  en: `Expected tax a month: ${rupees(s.tds.expectedMonthly)}; cut this month: ${rupees(s.tds.actualMonthly)}.`,
+  hi: `हर महीने अनुमानित टैक्स: ${rupees(s.tds.expectedMonthly)}; इस महीने कटा: ${rupees(s.tds.actualMonthly)}।`,
+});
 
 const GENERIC: Answer = {
   en: "I can't work that one out from your payslip. I can explain your payslip and your tax, and what a raise, a bonus, SmartPerks or NPS would do; for anything else, tap Talk to a CA. Try one of the suggested questions.",
@@ -326,13 +491,16 @@ const KEYWORDS: [RegExp, string][] = [
 function whatIfAnswer(p: Persona, g: number): Answer {
   const t = salaryTax({ grossSalary: g });
   const pay = monthlyPay(p, g).takeHome;
+  const lower = t.total > 0;
   return {
     en: `On ${lakhs(g)} a year, AprilSe's tax check gives tax of ${rupees(t.total)} a year (about ${rupees(
       t.monthlyTax,
-    )} a month) under the new regime, and take-home of about ${rupees(pay)} a month. The structure check shows how SmartPerks or NPS could lower it.`,
+    )} a month) under the new regime, and take-home of about ${rupees(pay)} a month.${
+      lower ? " The structure check shows how SmartPerks or NPS could lower it." : ""
+    }`,
     hi: `${lakhs(g)} सालाना पर AprilSe की टैक्स जाँच के हिसाब से नई व्यवस्था में साल का टैक्स ${rupees(t.total)} (हर महीने लगभग ${rupees(
       t.monthlyTax,
-    )}) होगा, और हाथ में हर महीने लगभग ${rupees(pay)} आएँगे। सैलरी ढाँचे की जाँच में देखें कि SmartPerks या NPS से यह कैसे घट सकता है।`,
+    )}) होगा, और हाथ में हर महीने लगभग ${rupees(pay)} आएँगे।${lower ? " सैलरी ढाँचे की जाँच में देखें कि SmartPerks या NPS से यह कैसे घट सकता है।" : ""}`,
   };
 }
 
@@ -381,47 +549,41 @@ const LINE_WORDS: [RegExp, string][] = [
   [/professional tax|\bpt\b|व्यवसाय कर|प्रोफेशनल/i, "pt"],
 ];
 
+const TAX_RIGHT = /(tax|tds|टैक्स).*(right|correct|\bok\b|okay|wrong|fine|सही|गलत|ग़लत)|is my tax|मेरा टैक्स/i;
+const YEARLY = /(yearly|annual|a year|per year).*(salary|pay|income)|(salary|pay|income).*(yearly|annual|a year|per year)|सालाना|साल की सैलरी/i;
+const HOW_MUCH_TAX = /how much tax|tax (this|for the|for this) year|tax will i (pay|owe)|कितना टैक्स|टैक्स कितना/i;
+const TAKE_HOME = /take[- ]?home|in[- ]?hand|net pay|reach(es)? (my )?bank|हाथ में|इन-हैंड/i;
+
 /** Plain answers from the tax check and the payslip itself, for common questions the suggestions don't cover. */
 function payslipAnswer(p: Persona, q: string): Answer | null {
-  const s = paydaySummary(p);
-  const perMonth = { en: `Expected tax a month: ${rupees(s.tds.expectedMonthly)}; cut this month: ${rupees(s.tds.actualMonthly)}.`, hi: `हर महीने अनुमानित टैक्स: ${rupees(s.tds.expectedMonthly)}; इस महीने कटा: ${rupees(s.tds.actualMonthly)}।` };
-  if (/(tax|tds|टैक्स).*(right|correct|\bok\b|okay|wrong|fine|सही|गलत|ग़लत)|is my tax|मेरा टैक्स/i.test(q))
-    return { en: `${s.message.en} ${perMonth.en}`, hi: `${s.message.hi} ${perMonth.hi}` };
-  if (/(yearly|annual|a year|per year).*(salary|pay|income)|(salary|pay|income).*(yearly|annual|a year|per year)|सालाना|साल की सैलरी/i.test(q)) {
-    const how = p.slip.annualGrossPrinted
-      ? { en: "as printed on your payslip", hi: "जैसा आपकी स्लिप पर छपा है" }
-      : p.oneOff
-        ? { en: `this month's regular pay × 12, with ${rupees(p.oneOff)} of one-off pay counted once`, hi: `इस महीने की नियमित सैलरी × 12, और ${rupees(p.oneOff)} एक बार की रकम एक ही बार गिनी गई` }
-        : { en: "this month's pay × 12", hi: "इस महीने की सैलरी × 12" };
-    return {
-      en: `Your yearly salary is ${rupees(p.annualGross)}, ${how.en}. Tax on it is ${rupees(s.annualTax)} for the year under the new regime.`,
-      hi: `आपकी सालाना सैलरी ${rupees(p.annualGross)} है (${how.hi})। नई व्यवस्था में इस पर साल का टैक्स ${rupees(s.annualTax)} है।`,
-    };
-  }
-  if (/how much tax|tax (this|for the|for this) year|tax will i (pay|owe)|कितना टैक्स|टैक्स कितना/i.test(q))
-    return {
-      en: `Tax for the year: ${rupees(s.annualTax)} under the new regime. ${perMonth.en}`,
-      hi: `साल का टैक्स: नई व्यवस्था में ${rupees(s.annualTax)}। ${perMonth.hi}`,
-    };
+  if (TAX_RIGHT.test(q)) return answerFor(p, "tax-check");
+  if (YEARLY.test(q)) return answerFor(p, "yearly");
+  if (HOW_MUCH_TAX.test(q)) return answerFor(p, "how-much-tax");
+  if (TAKE_HOME.test(q)) return answerFor(p, "take-home");
   for (const [re, key] of LINE_WORDS) {
-    if (!re.test(q)) continue;
-    const line = [...p.earnings, ...p.deductions].find((l) => l.key === key);
-    if (line)
-      return {
-        en: `${line.label}: ${rupees(line.amount)} a month on your payslip. ${line.explain}`,
-        hi: `${line.labelHi}: आपकी स्लिप पर हर महीने ${rupees(line.amount)}। ${line.explainHi}`,
-      };
+    const a = re.test(q) && answerFor(p, `line:${key}`);
+    if (a) return a;
   }
   return null;
 }
 
+/** Topics for typed questions beyond the suggested-question keywords, checked after them. */
+const MORE_TOPICS: [RegExp, string][] = [
+  [TAKE_HOME, "take-home"],
+  [HOW_MUCH_TAX, "how-much-tax"],
+  [TAX_RIGHT, "tax-check"],
+  [YEARLY, "yearly"],
+  ...LINE_WORDS.map(([re, key]): [RegExp, string] => [re, key === "pf" || key === "esic" ? "pf-esic" : `line:${key}`]),
+];
+
 /** A pre-written answer for a suggested question, or the best keyword match for a typed one. */
 export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?: string): string {
-  if (!chipId || chipId === "what-if") {
+  if (!chipId || chipId.startsWith("what-if")) {
     const [w] = whatIfsIn(question, p.annualGross);
     if (w) return scenarioAnswer(p, w)[lang];
   }
-  const tryIds = chipId ? [chipId] : [];
+  const typed = chipId ? undefined : topicOf(question, p);
+  const tryIds = chipId ? [chipId] : typed?.startsWith("line:") ? [typed] : [];
   for (const [re, id] of KEYWORDS) if (re.test(question)) tryIds.push(id);
   for (const id of tryIds) {
     const a = answerFor(p, id);
