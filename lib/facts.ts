@@ -2,6 +2,7 @@
 // The AI explains these numbers; it never works out tax itself. A reply that quotes a
 // rupee amount not found here (or in the user's question) is rejected.
 import { bucketsFor } from "./buckets";
+import { compareRegimes } from "./regime";
 import { lakhs, rupees } from "./format";
 import { annualBills, monthlyPay, paydaySummary, annualBasicAt } from "./payday";
 import type { Persona } from "./personas";
@@ -185,7 +186,7 @@ export function buildFacts(p: Persona): string {
     )} of salary the new regime always wins, because tax is already ₹0; above that, old versus new depends on rent, home loan and investments, so a CA should compare.`,
   );
   f.push(
-    "NOT COVERED BY THE MVP: old regime comparison above ₹12.75L, capital gains, filing the return, tax notices, loans. For these, suggest talking to a CA.",
+    "NOT COVERED BY THE MVP: capital gains, filing the return, tax notices, loans, and old-regime cases beyond salary (let-out property, senior citizens, deductions other than rent, 80C, own NPS, health insurance and home-loan interest). For these, suggest talking to a CA.",
   );
   f.push(
     "ABOUT APRILSE (for questions about the app itself): AprilSe is a pay and tax coach inside the SalarySe app. It reads the employee's payslip (PDF, Word or photo), explains each line in simple words, checks whether the right income tax (TDS) is being cut, shows one step that could cut tax (SmartPerks first, then employer NPS), shows what a raise or bonus would do to tax and take-home, answers questions in English or Hindi, and books a call with a CA only if the employee says yes. It suggests; the employee or employer decides. It never moves money, changes payroll or files returns.",
@@ -193,7 +194,20 @@ export function buildFacts(p: Persona): string {
     "NOT IN THIS DEMO YET: AprilSe does not see the employee's real spends. Save tax and Home show allowance buckets made from the payslip, with made-up spends and a demo of the nudge at payment and the over-limit warning. Real balances, a reminder when the employee pays by UPI in the SalarySe app, a reminder of unused allowance before the month ends, and a warning before a limit is crossed are planned for Phase 2, with SalarySe's payment data. They would only see payments made in the SalarySe app, not other UPI apps, cards or cash.",
   );
   f.push(bucketFacts(p));
+  f.push(regimeFacts(p));
   return f.join("\n");
+}
+
+/** Old versus new from the payslip alone, the same numbers the "old or new regime" card in Save tax shows. */
+function regimeFacts(p: Persona): string {
+  const c = compareRegimes(p);
+  if (c.newTax === 0)
+    return `REGIME COMPARISON: on ${lakhs(c.salary)} the new regime's tax is ₹0, so the old regime can't do better; stay on the new regime.`;
+  return `REGIME COMPARISON (AprilSe rules engine, old and new regimes 2026-27, from the payslip alone; the "old or new regime" card in Save tax lets the employee add rent, 80C savings, health insurance, home-loan interest and own NPS): new regime tax ${rupees(
+    c.newTax,
+  )} a year. The old regime only wins if total old-regime deductions (with the ₹50,000 standard deduction) pass ${rupees(c.breakEven)}. The payslip shows ${rupees(
+    c.fromPayslip,
+  )} of them (standard deduction, PF, professional tax), so ${rupees(c.shortBy)} more would be needed. With only the payslip, old-regime tax would be ${rupees(c.old.total)}.`;
 }
 
 /** The allowance buckets the app shows for this payslip, so the chat can talk about them with the same numbers. */

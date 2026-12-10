@@ -10,6 +10,7 @@ import { Buckets, type SoFar } from "./Buckets";
 import { Icon } from "./Icon";
 import { Nps } from "./Nps";
 import { Perks } from "./Perks";
+import { Regime } from "./Regime";
 import { AskAbout, Notice, pick } from "./ui";
 
 /**
@@ -125,6 +126,9 @@ export function Save({
         </section>
       )}
 
+      {/* On the old regime, which regime to be on is the first question. */}
+      {persona.regime === "old" && <Regime persona={persona} lang={lang} />}
+
       {allowances > 0 && isToday && tax > 0 ? (
         <>
           <section className="card">
@@ -142,6 +146,8 @@ export function Save({
           <Nps key={salary} persona={persona} lang={lang} salary={salary} onSent={onSent} />
         </section>
       )}
+
+      {persona.regime !== "old" && <Regime persona={persona} lang={lang} />}
 
       {buckets && (
         <Buckets plan={buckets} spent={spent} month={persona.month} soFar={soFar} oldRegime={persona.regime === "old"} lang={lang} onSpent={onSpent} />

@@ -1,6 +1,7 @@
 // Suggested questions for the chat, and pre-written answers built from the engine's numbers.
 // The pre-written answers show when live AI is off, fails, or fails the number check.
 import { bucketsFor } from "./buckets";
+import { compareRegimes } from "./regime";
 import { whatIfsIn, type WhatIf } from "./facts";
 import { lakhs, rupees } from "./format";
 import { payslipExplanation } from "./explain";
@@ -452,10 +453,21 @@ function answerFor(p: Persona, id: string): Answer | null {
             en: `Stay on the new regime. On ${lakhs(p.annualGross)} your tax is already ₹0, and up to ${lakhs(ZERO_TAX_GROSS)} of salary the new regime always wins.`,
             hi: `नई व्यवस्था में ही रहें। ${lakhs(p.annualGross)} पर आपका टैक्स पहले से ₹0 है, और ${lakhs(ZERO_TAX_GROSS)} तक की सैलरी पर नई व्यवस्था हमेशा बेहतर है।`,
           }
-        : {
-            en: `Above ${lakhs(ZERO_TAX_GROSS)}, it depends on your rent, home loan and investments, so a CA should compare both with your numbers. Tap 'Talk to a CA'. Either way, SmartPerks can lower your tax in the new regime.`,
-            hi: `${lakhs(ZERO_TAX_GROSS)} से ऊपर यह आपके किराए, होम लोन और निवेश पर निर्भर है, इसलिए CA आपके आँकड़ों से दोनों की तुलना करे। 'CA से बात करें' दबाएँ। नई व्यवस्था में SmartPerks से टैक्स कम हो सकता है।`,
-          };
+        : (() => {
+            const c = compareRegimes(p);
+            return {
+              en: `On ${lakhs(p.annualGross)}, the new regime's tax is ${rupees(c.newTax)} a year. The old regime only wins if your deductions pass ${rupees(
+                c.breakEven,
+              )} (rent, 80C savings, health insurance, home-loan interest and the ₹50,000 standard deduction). Your payslip shows ${rupees(
+                c.fromPayslip,
+              )}, so you'd need ${rupees(c.shortBy)} more. Add your rent and savings under 'old or new regime' in Save tax to see both side by side; a CA can confirm.`,
+              hi: `${lakhs(p.annualGross)} पर नई व्यवस्था में साल का टैक्स ${rupees(c.newTax)} है। पुरानी व्यवस्था तभी बेहतर है जब आपकी छूट ${rupees(
+                c.breakEven,
+              )} से ज़्यादा हो (किराया, 80C बचत, स्वास्थ्य बीमा, होम लोन ब्याज और ₹50,000 स्टैंडर्ड डिडक्शन)। आपकी स्लिप में ${rupees(
+                c.fromPayslip,
+              )} दिखती है, यानी ${rupees(c.shortBy)} और चाहिए। 'टैक्स बचाएँ' में 'पुरानी या नई व्यवस्था' के तहत अपना किराया और बचत जोड़कर दोनों साथ-साथ देखें; CA पुष्टि कर सकता है।`,
+            };
+          })();
     case "tax-check":
       return { en: `${s.message.en} ${perMonth(s).en}`, hi: `${s.message.hi} ${perMonth(s).hi}` };
     case "how-much-tax":

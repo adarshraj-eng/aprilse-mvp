@@ -278,10 +278,10 @@ export function paydaySummary(p: Persona): PaydaySummary {
               hi: "इस सैलरी पर नई व्यवस्था में टैक्स ₹0 है। अगले साल चुनने से पहले तुलना करें; CA आपकी छूट जाँच सकता है।",
             }
           : {
-              en: "Compare both before March; a CA can check your rent, investments and deductions.",
-              hi: "मार्च से पहले दोनों की तुलना करें; CA आपका किराया, निवेश और छूट जाँच सकता है।",
+              en: "See both side by side in Save tax: add your rent and savings, and AprilSe works out which costs less.",
+              hi: "'टैक्स बचाएँ' में दोनों साथ-साथ देखें: अपना किराया और बचत जोड़ें, AprilSe बताएगा कि किसमें कम टैक्स है।",
             },
-      screen: "ask",
+      screen: tax.total === 0 ? "ask" : "save",
     };
   }
 
