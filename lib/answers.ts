@@ -533,7 +533,7 @@ const KEYWORDS: [RegExp, string][] = [
   [/nps/i, "nps"],
   [/raise|appraisal|hike|बढ़/i, "raise-tax"],
   [/\bpf\b|esic|provident/i, "pf-esic"],
-  [/old regime|पुरानी/i, "old-regime"],
+  [/old regime|regime|old or new|new or old|पुरानी|नई या पुरानी|कौन सी व्यवस्था|टैक्स व्यवस्था/i, "old-regime"],
   [/save|stop paying|cut my|reduce|lower|zero|nil|avoid|बचा|कम कर|शून्य/i, "cut-tax"],
   [/explain|payslip|salary slip|each line|स्लिप|समझा/i, "explain-slip"],
   [/no tax|why.*tax|क्यों नहीं/i, "why-no-tax"],

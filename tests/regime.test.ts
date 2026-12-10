@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Regime } from "@/components/Regime";
+import { fallbackAnswer } from "@/lib/answers";
 import { buildFacts } from "@/lib/facts";
 import { breakEvenDeductions, compareRegimes, hraExemption, oldRegimeTax, oldTaxOnIncome, regimeInputs } from "@/lib/regime";
 import { samplePersona } from "@/lib/sample-persona";
@@ -124,5 +125,16 @@ describe("the old-or-new card and the chat", () => {
     expect(f).toContain("REGIME COMPARISON");
     expect(f).toContain("pass ₹6,92,000");
     expect(buildFacts(samplePersona("riya"))).toContain("REGIME COMPARISON: on ₹11.4L the new regime's tax is ₹0");
+  });
+
+  it.each([
+    "Which tax regime is better for me, old or new?",
+    "new or old: which should I pick?",
+    "should I switch regime?",
+    "मेरे लिए कौन सी व्यवस्था बेहतर है?",
+    "Should I pick the old tax regime?",
+  ])("answers a regime question in any wording: %s", (q) => {
+    const a = fallbackAnswer(samplePersona("farhan"), q, /[ऀ-ॿ]/.test(q) ? "hi" : "en");
+    expect(a).toMatch(/₹6,92,000/);
   });
 });
