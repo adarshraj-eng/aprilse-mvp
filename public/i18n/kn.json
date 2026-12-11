@@ -884,5 +884,12 @@
  "Filled in from the previous-employer figures printed on your new payslip. Change them if Form {0} says otherwise.": "ನಿಮ್ಮ ಹೊಸ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಮುದ್ರಿತವಾದ ಹಿಂದಿನ ಉದ್ಯೋಗದಾತರ ಅಂಕಿಗಳಿಂದ ತುಂಬಲಾಗಿದೆ. Form {0} ಬೇರೆ ಹೇಳಿದರೆ ಬದಲಾಯಿಸಿ.",
  "As printed on your new payslip (the previous-employer figures it uses for your tax).": "ನಿಮ್ಮ ಹೊಸ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಮುದ್ರಿತವಾದಂತೆ (ನಿಮ್ಮ ತೆರಿಗೆಗೆ ಅದು ಬಳಸುವ ಹಿಂದಿನ ಉದ್ಯೋಗದಾತರ ಅಂಕಿಗಳು).",
  "{0} tax cut this month; about {1} would be enough, counting your old job's pay and tax.": "ಈ ತಿಂಗಳು {0} ತೆರಿಗೆ ಕಡಿತವಾಗಿದೆ; ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ಮತ್ತು ತೆರಿಗೆ ಸೇರಿಸಿದರೆ ಸುಮಾರು {1} ಸಾಕಾಗುತ್ತಿತ್ತು.",
- "Paid back against your bills, outside your salary. It isn't taxed.": "ನಿಮ್ಮ ಬಿಲ್‌ಗಳಿಗೆ ಮರುಪಾವತಿಸಿದ ಹಣ, ಸಂಬಳದ ಹೊರಗೆ. ಇದಕ್ಕೆ ತೆರಿಗೆ ಇಲ್ಲ."
+ "Paid back against your bills, outside your salary. It isn't taxed.": "ನಿಮ್ಮ ಬಿಲ್‌ಗಳಿಗೆ ಮರುಪಾವತಿಸಿದ ಹಣ, ಸಂಬಳದ ಹೊರಗೆ. ಇದಕ್ಕೆ ತೆರಿಗೆ ಇಲ್ಲ.",
+ "{0} more tax than your year needs will be cut by {1}": "{1} ಒಳಗೆ ನಿಮ್ಮ ವರ್ಷಕ್ಕೆ ಬೇಕಾದುದಕ್ಕಿಂತ {0} ಹೆಚ್ಚು ತೆರಿಗೆ ಕಡಿತವಾಗುತ್ತದೆ",
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}. Ask HR to cut {5} a month from {6} {7}.": "ನಿಮ್ಮ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ({0}) ಮತ್ತು ತೆರಿಗೆ ({1}) ಮುದ್ರಿತವಾಗಿದೆ. ಇಡೀ ವರ್ಷದ ತೆರಿಗೆ {2}; ಈ ತಿಂಗಳ ದರದಲ್ಲಿ {4} ಒಳಗೆ {3} ಕಡಿತವಾಗುತ್ತದೆ. {6} {7} ರಿಂದ ತಿಂಗಳಿಗೆ {5} ಕಡಿತಗೊಳಿಸಲು HR ಗೆ ಹೇಳಿ.",
+ "See the job-switch check": "ಕೆಲಸ ಬದಲಾವಣೆ ಪರಿಶೀಲನೆ ನೋಡಿ",
+ "Both jobs together are cutting the right tax": "ಎರಡೂ ಕೆಲಸಗಳು ಸೇರಿ ಸರಿಯಾದ ತೆರಿಗೆ ಕಡಿತಗೊಳಿಸುತ್ತಿವೆ",
+ "{0} more tax is due on your year": "ನಿಮ್ಮ ವರ್ಷದ ಮೇಲೆ ಇನ್ನೂ {0} ತೆರಿಗೆ ಬಾಕಿ ಇದೆ",
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}, and about that will be cut by {3}.": "ನಿಮ್ಮ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ({0}) ಮತ್ತು ತೆರಿಗೆ ({1}) ಮುದ್ರಿತವಾಗಿದೆ. ಇಡೀ ವರ್ಷದ ತೆರಿಗೆ {2}, ಮತ್ತು {3} ಒಳಗೆ ಸುಮಾರು ಅಷ್ಟೇ ಕಡಿತವಾಗುತ್ತದೆ.",
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "ನಿಮ್ಮ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ({0}) ಮತ್ತು ತೆರಿಗೆ ({1}) ಮುದ್ರಿತವಾಗಿದೆ. ಇಡೀ ವರ್ಷದ ತೆರಿಗೆ {2}; ಈ ತಿಂಗಳ ದರದಲ್ಲಿ {4} ಒಳಗೆ {3} ಕಡಿತವಾಗುತ್ತದೆ."
 }

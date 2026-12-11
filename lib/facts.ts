@@ -6,6 +6,7 @@ import { OLD_RULES, compareRegimes } from "./regime";
 import { lakhs, rupees } from "./format";
 import { annualBills, monthlyPay, paydaySummary, annualBasicAt } from "./payday";
 import type { Persona } from "./personas";
+import { joinedThisYear, monthLabel, monthPayOf, switchCheck } from "./switch";
 import { RULES, ZERO_TAX_GROSS, marginalReliefEndGross, npsCheck, perksOption, raiseImpact, salaryTax, type NpsCheck } from "./tax";
 
 const STATUS_WORDS = {
@@ -76,6 +77,21 @@ export function buildFacts(p: Persona): string {
         STATUS_WORDS[s.tds.status]
       }.`,
   );
+  const pv = p.slip.previous;
+  const joined = pv && pv.gross > 0 ? joinedThisYear(p.slip) : null;
+  const current = joined !== null ? monthPayOf(p.slip) : null;
+  if (pv && joined !== null && current) {
+    const r = switchCheck({ joined, current, old: { gross: pv.gross, tds: pv.tds } });
+    f.push(
+      `JOB CHANGE THIS YEAR: joined this employer in ${monthLabel(joined)}. The payslip prints the previous employer's pay this year (${rupees(pv.gross)}) and tax cut (${rupees(pv.tds)})${
+        pv.employer ? `, at ${pv.employer}` : ""
+      }. Tax on the whole year, both jobs together: ${rupees(r.correct.total)}. Less the old job's ${rupees(pv.tds)}, this job should cut ${rupees(
+        s.tds.expectedMonthly,
+      )} a month over its ${r.next.months} months to March; that is where the expected monthly tax above comes from, not from the single-job yearly figure. At this month's rate ${rupees(
+        r.projectedCut,
+      )} would be cut by March (${r.gap < 0 ? `${rupees(-r.gap)} too much` : r.gap > 0 ? `${rupees(r.gap)} too little` : "about right"}); the fix is to cut ${rupees(r.newMonthlyTds)} a month from next month. The single-job yearly salary and tax elsewhere in these facts assume a full year at this job only.`,
+    );
+  }
   if (p.oneOff && p.oneOff > 0)
     f.push(
       `ONE-OFF PAY: this month includes ${rupees(p.oneOff)} of one-off pay (such as a bonus or arrears). It is counted once in the yearly salary of ${rupees(

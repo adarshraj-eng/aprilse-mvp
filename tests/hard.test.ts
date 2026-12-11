@@ -200,4 +200,21 @@ describe("the traps in them", () => {
     const b = bucketsFor(p);
     expect(b.kind === "none" ? [] : b.buckets.map((x) => x.key)).toEqual(["meals"]);
   });
+
+  it("the joiner's first screen uses the old job's figures printed on the payslip", async () => {
+    const [h06] = (await read("h06-joiner-reimbursements.pdf")).slips;
+    const h = hookFor(personaFromSlip(h06));
+    // ₹1,60,125 for the year; ₹98,200 + 5 × ₹31,460 = ₹2,55,500 cut at this rate.
+    expect(h.title.en).toBe("₹95,375 more tax than your year needs will be cut by March");
+    expect(h.body.en).toContain("Ask HR to cut ₹7,620 a month from December 2026.");
+    expect(h.body.en).not.toContain("sees only");
+  });
+
+  it("the chat's facts explain a joiner's tax from both jobs", async () => {
+    const [h06] = (await read("h06-joiner-reimbursements.pdf")).slips;
+    const facts = buildFacts(personaFromSlip(h06));
+    expect(facts).toContain("Tax on the whole year, both jobs together: ₹1,60,125");
+    expect(facts).toContain("this job should cut ₹12,385 a month over its 5 months to March");
+    expect(unknownAmounts("Cut ₹7,620 a month from December; ₹95,375 too much by March.", facts)).toEqual([]);
+  });
 });

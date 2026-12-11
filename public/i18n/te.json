@@ -884,5 +884,12 @@
  "Filled in from the previous-employer figures printed on your new payslip. Change them if Form {0} says otherwise.": "మీ కొత్త జీతం స్లిప్‌పై ముద్రించిన మునుపటి యజమాని అంకెల నుంచి నింపాం. Form {0} వేరుగా చెబితే మార్చండి.",
  "As printed on your new payslip (the previous-employer figures it uses for your tax).": "మీ కొత్త జీతం స్లిప్‌పై ముద్రించినట్లు (మీ పన్నుకు అది వాడే మునుపటి యజమాని అంకెలు).",
  "{0} tax cut this month; about {1} would be enough, counting your old job's pay and tax.": "ఈ నెల {0} పన్ను కోశారు; పాత ఉద్యోగం జీతం, పన్ను కలిపితే సుమారు {1} సరిపోయేది.",
- "Paid back against your bills, outside your salary. It isn't taxed.": "మీ బిల్లులకు బదులుగా తిరిగి ఇచ్చిన డబ్బు, జీతానికి బయట. దీనిపై పన్ను లేదు."
+ "Paid back against your bills, outside your salary. It isn't taxed.": "మీ బిల్లులకు బదులుగా తిరిగి ఇచ్చిన డబ్బు, జీతానికి బయట. దీనిపై పన్ను లేదు.",
+ "{0} more tax than your year needs will be cut by {1}": "{1} నాటికి మీ ఏడాదికి కావాల్సిన దానికంటే {0} ఎక్కువ పన్ను కోస్తారు",
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}. Ask HR to cut {5} a month from {6} {7}.": "మీ జీతం స్లిప్‌పై పాత ఉద్యోగం జీతం ({0}), పన్ను ({1}) ముద్రించి ఉన్నాయి. ఏడాది మొత్తం పన్ను {2}; ఈ నెల రేటుతో {4} నాటికి {3} కోస్తారు. {6} {7} నుంచి నెలకు {5} కోయమని HRకి చెప్పండి.",
+ "See the job-switch check": "ఉద్యోగం మారిన తనిఖీ చూడండి",
+ "Both jobs together are cutting the right tax": "రెండు ఉద్యోగాలు కలిసి సరైన పన్నే కోస్తున్నాయి",
+ "{0} more tax is due on your year": "మీ ఏడాదిపై ఇంకా {0} పన్ను కట్టాలి",
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}, and about that will be cut by {3}.": "మీ జీతం స్లిప్‌పై పాత ఉద్యోగం జీతం ({0}), పన్ను ({1}) ముద్రించి ఉన్నాయి. ఏడాది మొత్తం పన్ను {2}, {3} నాటికి దాదాపు అంతే కోస్తారు.",
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "మీ జీతం స్లిప్‌పై పాత ఉద్యోగం జీతం ({0}), పన్ను ({1}) ముద్రించి ఉన్నాయి. ఏడాది మొత్తం పన్ను {2}; ఈ నెల రేటుతో {4} నాటికి {3} కోస్తారు."
 }

@@ -37,6 +37,43 @@ export function hookFor(p: Persona, s: PaydaySummary = paydaySummary(p)): Hook {
   // Joined this tax year, after April: the new employer sees only its own months. Check that first.
   const joined = joinedThisYear(p.slip);
   const current = monthPayOf(p.slip);
+  const printed = p.slip.previous && p.slip.previous.gross > 0 ? p.slip.previous : null;
+  if (joined !== null && current && printed) {
+    // The payslip prints the old job's pay and tax (Form 12B figures): check the whole year now.
+    const r = switchCheck({ joined, current, old: { gross: printed.gross, tds: printed.tds } });
+    const from = monthLabel(joined);
+    const next = monthLabel(current.order + 1);
+    const known = {
+      en: `Your payslip prints your old job's pay (${rupees(printed.gross)}) and tax (${rupees(printed.tds)}). Tax on the whole year is ${rupees(r.correct.total)}`,
+      hi: `आपकी स्लिप पर पिछली नौकरी की सैलरी (${rupees(printed.gross)}) और टैक्स (${rupees(printed.tds)}) छपा है। पूरे साल का टैक्स ${rupees(r.correct.total)} है`,
+    };
+    const fix = r.monthsLeft > 0 && (r.status === "over" || r.status === "short");
+    const body: W =
+      r.status === "over" || r.status === "short"
+        ? {
+            en: `${known.en}; at this month's rate, ${rupees(r.projectedCut)} will be cut by March.${fix ? ` Ask HR to cut ${rupees(r.newMonthlyTds)} a month from ${next}.` : ""}`,
+            hi: `${known.hi}; इस महीने की दर से मार्च तक ${rupees(r.projectedCut)} कटेगा।${fix ? ` HR से ${next} से हर महीने ${rupees(r.newMonthlyTds)} काटने को कहें।` : ""}`,
+          }
+        : { en: `${known.en}, and about that will be cut by March.`, hi: `${known.hi}, और मार्च तक लगभग इतना ही कटेगा।` };
+    const gap = Math.abs(r.gap);
+    return {
+      ...base,
+      colour: r.status === "over" || r.status === "short" ? "amber" : "green",
+      amount: r.status === "over" || r.status === "short" ? gap : r.correct.total,
+      per: null,
+      eyebrow: { en: `You joined in ${from}`, hi: `आप ${from} में जुड़े` },
+      title:
+        r.status === "over"
+          ? { en: `${rupees(gap)} more tax than your year needs will be cut by March`, hi: `मार्च तक साल की ज़रूरत से ${rupees(gap)} ज़्यादा टैक्स कटेगा` }
+          : r.status === "short"
+            ? { en: `${rupees(gap)} more tax is due on your year`, hi: `आपके साल पर ${rupees(gap)} और टैक्स बनता है` }
+            : { en: "Both jobs together are cutting the right tax", hi: "दोनों नौकरियाँ मिलकर सही टैक्स काट रही हैं" },
+      body,
+      bars: null,
+      cta: { en: "See the job-switch check", hi: "नौकरी बदलने की जाँच देखें" },
+      screen: "switch",
+    };
+  }
   if (joined !== null && current) {
     const own = switchCheck({ joined, current, old: { gross: 0, tds: 0 } });
     const from = monthLabel(joined);
