@@ -1,5 +1,5 @@
 "use client";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { rupees } from "@/lib/format";
 import type { Screen } from "@/lib/payday";
 import { monthOrder, type PayslipRead } from "@/lib/payslip";
@@ -143,7 +143,10 @@ export function Switch({
   onSent,
   onAsk,
   initial = {},
+  shared,
 }: {
+  /** An earlier job's uploaded payslips, kept by the app so the Tax Passport sees them too. */
+  shared?: [PayslipRead[], Dispatch<SetStateAction<PayslipRead[]>>];
   /** Where to start: for tests and the translation harvest. */
   initial?: { stage?: "check" | "review" | "sent"; mode?: "slips" | "typed"; typed?: { gross: number; tds: number }; joined?: number };
   persona: Persona;
@@ -170,7 +173,9 @@ export function Switch({
   const [joined, setJoined] = useState<number>(initial.joined ?? guess ?? 0);
   const [firstOld, setFirstOld] = useState<number>(start === null ? 0 : aprilOf(start));
   const [lastOld, setLastOld] = useState<number>((initial.joined ?? guess ?? 1) - 1);
-  const [uploaded, setUploaded] = useState<PayslipRead[]>([]);
+  const [ownUploaded, setOwnUploaded] = useState<PayslipRead[]>([]);
+  const uploaded = shared?.[0] ?? ownUploaded;
+  const setUploaded = shared?.[1] ?? setOwnUploaded;
   const [mode, setMode] = useState<"slips" | "typed">(initial.mode ?? "slips");
   const [typedGross, setTypedGross] = useState<number | null>(initial.typed?.gross ?? null);
   const [typedTds, setTypedTds] = useState<number | null>(initial.typed?.tds ?? null);

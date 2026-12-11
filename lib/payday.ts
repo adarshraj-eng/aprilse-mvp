@@ -5,7 +5,7 @@ import { ZERO_TAX_GROSS, checkTds, npsCheck, perksOption, raiseImpact, salaryTax
 
 /** The five places in the app: always visible in the menu. */
 /** "switch" (changed jobs this year) and "leaving" (final settlement) open from cards, not the menu. */
-export type Screen = "foryou" | "home" | "payslip" | "save" | "plan" | "ask" | "switch" | "leaving";
+export type Screen = "foryou" | "home" | "payslip" | "save" | "plan" | "ask" | "switch" | "leaving" | "passport";
 export type CheckColour = "green" | "amber" | "red";
 
 export type Bilingual = { en: string; hi: string };

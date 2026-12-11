@@ -166,3 +166,48 @@ describe("odd inputs", () => {
     expect(finite(fnfEstimate({ ...base, lastDay: "2028-02-29" }))).toEqual([]);
   });
 });
+
+import { passportFor } from "@/lib/passport";
+import type { PayslipRead } from "@/lib/payslip";
+
+describe("Tax Passport, random libraries", () => {
+  const MONTHS = "January February March April May June July August September October November December".split(" ");
+  const label = (o: number) => `${MONTHS[o % 12]} ${Math.floor(o / 12)}`;
+  const mk = (o: number, gross: number, tds: number, name: string, joined: string | null): PayslipRead => ({
+    month: label(o), name, designation: null, location: null, annualGross: gross * 12, annualGrossPrinted: false,
+    earnings: [{ key: "basic", label: "Basic", amount: gross }],
+    deductions: [{ key: "pf", label: "PF", amount: Math.round(gross * 0.04) }, { key: "pt", label: "PT", amount: 200 }],
+    tds, employerNps: 0, grossMonthly: gross, net: gross - tds, raise: null, warnings: [], joined,
+  });
+  it("holds its rules for 2,000 libraries", () => {
+    const r = rng(41);
+    for (let n = 0; n < 2000; n++) {
+      const at = APRIL_2026 + Math.floor(r() * 12);
+      const switched = r() < 0.5 && at > APRIL_2026;
+      const joinedAt = switched ? APRIL_2026 + 1 + Math.floor(r() * (at - APRIL_2026)) : null;
+      const joinedIso = joinedAt === null ? "2020-01-01" : `${Math.floor(joinedAt / 12)}-${String((joinedAt % 12) + 1).padStart(2, "0")}-01`;
+      const pay = Math.round(10_000 + r() * 5_00_000);
+      const active = mk(at, pay, Math.round(r() * pay * 0.2), "Asha Rao", joinedIso);
+      const lib: PayslipRead[] = [];
+      for (let o = APRIL_2026 - 2; o <= at + 2; o++) if (r() < 0.4) lib.push(mk(o, Math.round(10_000 + r() * 5_00_000), Math.round(r() * 50_000), r() < 0.1 ? "Someone Else" : "Asha Rao", null));
+      const p = passportFor(lib, active)!;
+      const tag = JSON.stringify({ n, at, joinedAt, pay });
+      expect(finite(p), tag).toEqual([]);
+      expect(p.total.gross, tag).toBe(p.stints.reduce((t, s) => t + s.gross, 0));
+      expect(p.taxableSoFar, tag).toBeGreaterThanOrEqual(0);
+      expect(p.taxableSoFar, tag).toBeLessThanOrEqual(p.total.gross);
+      expect(p.switched, tag).toBe(joinedAt !== null);
+      const cur = p.stints[p.stints.length - 1];
+      expect(cur.kind, tag).toBe("current");
+      expect(cur.to, tag).toBe(at);
+      expect(cur.from, tag).toBe(joinedAt ?? APRIL_2026);
+      for (const s of p.stints) {
+        expect(s.months, tag).toBe(s.to - s.from + 1);
+        expect(s.slips + s.estimated, tag).toBe(s.months);
+        expect(s.from, tag).toBeGreaterThanOrEqual(APRIL_2026);
+      }
+      if (p.stints.length === 2) expect(p.stints[0].to, tag).toBeLessThan(cur.from);
+      if (p.hr) expect(p.hr.correct.total, tag).toBeGreaterThanOrEqual(0);
+    }
+  });
+});

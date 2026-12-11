@@ -2,6 +2,7 @@
 // Runs only with HARVEST=1 (npx cross-env not needed: set HARVEST=1 in the shell).
 import { readFileSync, writeFileSync } from "node:fs";
 import { Leaving, type LeavingStart } from "@/components/Leaving";
+import { Passport } from "@/components/Passport";
 import { LifeCard, Switch, SwitchBanner } from "@/components/Switch";
 import { KARAN_OLD, KARAN_OLD_MONTHS } from "@/lib/samples";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -104,6 +105,17 @@ describe.runIf(run)("harvest i18n keys", () => {
       { lastDay: "2027-02-14", leaveDays: 400, bonus: 10_00_000 },
     ];
     for (const s of SAMPLE_SLIPS) for (const initial of leaving) harvest(<Leaving persona={samplePersona(s.id)} lang="en" onAsk={noop} initial={initial} />);
+
+    // Tax Passport: switcher with and without the old job, everyone else, every stage.
+    const keep = () => {};
+    for (const stage of ["passport", "shared", "stopped"] as const)
+      for (const detail of [false, true]) {
+        harvest(<Passport persona={karan} slips={[karan.slip]} lang="en" go={noop} onAsk={noop} oldSlips={oldAll} setOldSlips={keep} initial={{ stage, detail, withEmployer: true, employer: "Kaveri", email: "hr@x.com" }} />);
+        harvest(<Passport persona={karan} slips={[karan.slip]} lang="en" go={noop} onAsk={noop} oldSlips={[]} setOldSlips={keep} initial={{ stage, detail, email: "hr@x.com" }} />);
+      }
+    for (const s of SAMPLE_SLIPS) harvest(<Passport persona={samplePersona(s.id)} slips={[]} lang="en" onAsk={noop} oldSlips={[]} setOldSlips={keep} />);
+    harvest(<Passport persona={{ ...karan, slip: { ...karan.slip, month: "March 2027" } }} slips={[]} lang="en" oldSlips={oldAll} setOldSlips={keep} />);
+    harvest(<Passport persona={{ ...karan, slip: { ...karan.slip, month: null } }} slips={[]} lang="en" oldSlips={[]} setOldSlips={keep} />);
 
     // Keys found by reading the source (strings the screens above can't reach) are kept.
     for (const k of JSON.parse(readFileSync("scripts/i18n-keys.json", "utf8")) as string[]) keys.add(k);

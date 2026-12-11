@@ -16,6 +16,7 @@ import { Home, type SentRequest } from "./Home";
 import { Hook } from "./Hook";
 import { Icon, type IconName } from "./Icon";
 import { Leaving } from "./Leaving";
+import { Passport } from "./Passport";
 import { Library } from "./Library";
 import { LifeCard, Switch, SwitchBanner } from "./Switch";
 import { SwaySprout } from "./SwaySprout";
@@ -33,6 +34,7 @@ const NAV: { id: Screen; icon: IconName; en: string; hi: string }[] = [
   { id: "home", icon: "home", en: "Home", hi: "होम" },
   { id: "payslip", icon: "payslip", en: "Payslip", hi: "स्लिप" },
   { id: "save", icon: "save", en: "Save tax", hi: "टैक्स बचाएँ" },
+  { id: "passport", icon: "passport", en: "Passport", hi: "पासपोर्ट" },
   { id: "plan", icon: "plan", en: "Plan", hi: "प्लान" },
   { id: "ask", icon: "ask", en: "Ask", hi: "पूछें" },
 ];
@@ -42,6 +44,7 @@ const SCREEN_NAME: Record<Screen, { en: string; hi: string }> = {
   ...(Object.fromEntries(NAV.map((n) => [n.id, { en: n.en, hi: n.hi }])) as Record<Screen, { en: string; hi: string }>),
   switch: { en: "Changed jobs this year", hi: "इस साल नौकरी बदली" },
   leaving: { en: "Leaving this job", hi: "यह नौकरी छोड़ रहे हैं" },
+  passport: { en: "Tax Passport", hi: "टैक्स पासपोर्ट" },
 };
 
 /** Media query as state, without effects: true on wide desktops where the chat panel is always open. */
@@ -159,6 +162,8 @@ export function App() {
   const [planSalary, setPlanSalary] = useState<number | null>(null);
   const [saveSalary, setSaveSalary] = useState<number | null>(null);
   const [sent, setSent] = useState<SentRequest | null>(null);
+  // An earlier job's payslips, uploaded on the job-switch check or the Tax Passport: shared by both.
+  const [oldSlips, setOldSlips] = useState<PayslipRead[]>([]);
 
   const slip = entries.find((e) => e.id === activeId)?.slip ?? null;
   const persona = useMemo(() => (slip ? personaFromSlip(slip) : null), [slip]);
@@ -286,6 +291,7 @@ export function App() {
     setActiveId(null);
     setNotes([]);
     setDeleted([]);
+    setOldSlips([]);
     setStage("start");
   };
   /** Shows the picked payslips, grouped by person, latest month first. The rest stay in the library. */
@@ -465,7 +471,29 @@ export function App() {
       <LifeCard lang={lang} go={go} />
       </div>
     ),
-    switch: <Switch key={id} persona={persona} slips={entries.map((e) => e.slip)} lang={lang} onSent={setSent} onAsk={askAbout} />,
+    switch: (
+      <Switch
+        key={id}
+        persona={persona}
+        slips={entries.map((e) => e.slip)}
+        lang={lang}
+        onSent={setSent}
+        onAsk={askAbout}
+        shared={[oldSlips, setOldSlips]}
+      />
+    ),
+    passport: (
+      <Passport
+        key={id}
+        persona={persona}
+        slips={entries.map((e) => e.slip)}
+        lang={lang}
+        go={go}
+        onAsk={askAbout}
+        oldSlips={oldSlips}
+        setOldSlips={setOldSlips}
+      />
+    ),
     leaving: <Leaving key={id} persona={persona} lang={lang} onAsk={askAbout} />,
     ask: null,
   };
