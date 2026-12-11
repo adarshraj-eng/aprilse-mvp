@@ -891,5 +891,17 @@
  "Both jobs together are cutting the right tax": "ಎರಡೂ ಕೆಲಸಗಳು ಸೇರಿ ಸರಿಯಾದ ತೆರಿಗೆ ಕಡಿತಗೊಳಿಸುತ್ತಿವೆ",
  "{0} more tax is due on your year": "ನಿಮ್ಮ ವರ್ಷದ ಮೇಲೆ ಇನ್ನೂ {0} ತೆರಿಗೆ ಬಾಕಿ ಇದೆ",
  "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}, and about that will be cut by {3}.": "ನಿಮ್ಮ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ({0}) ಮತ್ತು ತೆರಿಗೆ ({1}) ಮುದ್ರಿತವಾಗಿದೆ. ಇಡೀ ವರ್ಷದ ತೆರಿಗೆ {2}, ಮತ್ತು {3} ಒಳಗೆ ಸುಮಾರು ಅಷ್ಟೇ ಕಡಿತವಾಗುತ್ತದೆ.",
- "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "ನಿಮ್ಮ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ({0}) ಮತ್ತು ತೆರಿಗೆ ({1}) ಮುದ್ರಿತವಾಗಿದೆ. ಇಡೀ ವರ್ಷದ ತೆರಿಗೆ {2}; ಈ ತಿಂಗಳ ದರದಲ್ಲಿ {4} ಒಳಗೆ {3} ಕಡಿತವಾಗುತ್ತದೆ."
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "ನಿಮ್ಮ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ({0}) ಮತ್ತು ತೆರಿಗೆ ({1}) ಮುದ್ರಿತವಾಗಿದೆ. ಇಡೀ ವರ್ಷದ ತೆರಿಗೆ {2}; ಈ ತಿಂಗಳ ದರದಲ್ಲಿ {4} ಒಳಗೆ {3} ಕಡಿತವಾಗುತ್ತದೆ.",
+ "Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "ಪ್ರಿನ್ಸಿಪಲ್ ಎಂಜಿನಿಯರ್: RSU, ಬಾಕಿ ಮೊತ್ತ, ವೇತನರಹಿತ ದಿನಗಳು, {0} ಪುಟದ ತೆರಿಗೆ ಲೆಕ್ಕ",
+ "Download the sample: Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ: ಪ್ರಿನ್ಸಿಪಲ್ ಎಂಜಿನಿಯರ್: RSU, ಬಾಕಿ ಮೊತ್ತ, ವೇತನರಹಿತ ದಿನಗಳು, {0} ಪುಟದ ತೆರಿಗೆ ಲೆಕ್ಕ",
+ "Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "ತಿಂಗಳ ಮಧ್ಯೆ ಸೇರಿದವರು: ಮರುಪಾವತಿಗಳು, ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ಮುದ್ರಿತ (Form {0}B)",
+ "Download the sample: Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ: ತಿಂಗಳ ಮಧ್ಯೆ ಸೇರಿದವರು: ಮರುಪಾವತಿಗಳು, ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ಮುದ್ರಿತ (Form {0}B)",
+ "CFO on {0} crore: ESOP, surcharge, negative take-home": "{0} ಕೋಟಿಯ CFO: ESOP, ಸರ್‌ಚಾರ್ಜ್, ಋಣಾತ್ಮಕ ಕೈಗೆ ಬರುವ ಸಂಬಳ",
+ "Download the sample: CFO on {0} crore: ESOP, surcharge, negative take-home": "ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ: {0} ಕೋಟಿಯ CFO: ESOP, ಸರ್‌ಚಾರ್ಜ್, ಋಣಾತ್ಮಕ ಕೈಗೆ ಬರುವ ಸಂಬಳ",
+ "Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "ಸರ್ಕಾರಿ ಅಧಿಕಾರಿ: {0} ಪುಟಗಳು, TA ಮೇಲಿನ DA, NPS {1}, CGHS",
+ "Download the sample: Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ: ಸರ್ಕಾರಿ ಅಧಿಕಾರಿ: {0} ಪುಟಗಳು, TA ಮೇಲಿನ DA, NPS {1}, CGHS",
+ "Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "ಜವಳಿ ಗಿರಣಿ: ಒಂದೇ ಫೈಲ್‌ನಲ್ಲಿ {0} ತಿಂಗಳು, \"/-\" ಮತ್ತು ಆವರಣದ ಮೊತ್ತಗಳು",
+ "Download the sample: Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ: ಜವಳಿ ಗಿರಣಿ: ಒಂದೇ ಫೈಲ್‌ನಲ್ಲಿ {0} ತಿಂಗಳು, \"/-\" ಮತ್ತು ಆವರಣದ ಮೊತ್ತಗಳು",
+ "Hardest {0}": "ಅತ್ಯಂತ ಕಠಿಣ {0}",
+ "Made-up stress-test payslips with the hardest complications. Tap one to read it, or download it.": "ಅತ್ಯಂತ ಕಠಿಣ ಜಟಿಲತೆಗಳಿರುವ ಕಾಲ್ಪನಿಕ ಪರೀಕ್ಷಾ ಸಂಬಳ ಚೀಟಿಗಳು. ಓದಲು ಒಂದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ."
 }

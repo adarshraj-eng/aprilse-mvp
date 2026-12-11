@@ -145,7 +145,10 @@ function merge<K extends string>(lines: { key: K; label: string; amount: number;
   const out: { key: K; label: string; amount: number; oneOff?: boolean; taxFree?: boolean; full?: number }[] = [];
   const kinds: string[] = [];
   for (const l of lines) {
-    const kind = `${l.key}|${kindOf(l.label)}|${l.oneOff ? 1 : 0}|${l.taxFree ? 1 : 0}`;
+    // Lines of no known kind join only when their labels match: a spot award and an RSU perquisite stay apart.
+    // Arrears of two allowances, or two different recoveries, stay apart too: "other" lines join only on the same label.
+    const known = l.key === "other" ? "" : kindOf(l.label);
+    const kind = `${l.key}|${known || l.label.toLowerCase().replace(/[^a-z]/g, "")}|${l.oneOff ? 1 : 0}|${l.taxFree ? 1 : 0}`;
     const i = kinds.indexOf(kind);
     const same = i >= 0 ? out[i] : undefined;
     if (same) {

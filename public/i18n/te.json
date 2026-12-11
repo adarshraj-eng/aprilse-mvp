@@ -891,5 +891,17 @@
  "Both jobs together are cutting the right tax": "రెండు ఉద్యోగాలు కలిసి సరైన పన్నే కోస్తున్నాయి",
  "{0} more tax is due on your year": "మీ ఏడాదిపై ఇంకా {0} పన్ను కట్టాలి",
  "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}, and about that will be cut by {3}.": "మీ జీతం స్లిప్‌పై పాత ఉద్యోగం జీతం ({0}), పన్ను ({1}) ముద్రించి ఉన్నాయి. ఏడాది మొత్తం పన్ను {2}, {3} నాటికి దాదాపు అంతే కోస్తారు.",
- "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "మీ జీతం స్లిప్‌పై పాత ఉద్యోగం జీతం ({0}), పన్ను ({1}) ముద్రించి ఉన్నాయి. ఏడాది మొత్తం పన్ను {2}; ఈ నెల రేటుతో {4} నాటికి {3} కోస్తారు."
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "మీ జీతం స్లిప్‌పై పాత ఉద్యోగం జీతం ({0}), పన్ను ({1}) ముద్రించి ఉన్నాయి. ఏడాది మొత్తం పన్ను {2}; ఈ నెల రేటుతో {4} నాటికి {3} కోస్తారు.",
+ "Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "ప్రిన్సిపల్ ఇంజనీర్: RSU, బకాయిలు, జీతం లేని రోజులు, {0} పేజీల పన్ను లెక్క",
+ "Download the sample: Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "శాంపిల్ డౌన్‌లోడ్ చేయండి: ప్రిన్సిపల్ ఇంజనీర్: RSU, బకాయిలు, జీతం లేని రోజులు, {0} పేజీల పన్ను లెక్క",
+ "Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "నెల మధ్యలో చేరినవారు: రీయింబర్స్‌మెంట్లు, పాత ఉద్యోగం జీతం ముద్రించి ఉంది (Form {0}B)",
+ "Download the sample: Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "శాంపిల్ డౌన్‌లోడ్ చేయండి: నెల మధ్యలో చేరినవారు: రీయింబర్స్‌మెంట్లు, పాత ఉద్యోగం జీతం ముద్రించి ఉంది (Form {0}B)",
+ "CFO on {0} crore: ESOP, surcharge, negative take-home": "{0} కోట్ల CFO: ESOP, సర్‌ఛార్జ్, నెగటివ్ టేక్-హోమ్",
+ "Download the sample: CFO on {0} crore: ESOP, surcharge, negative take-home": "శాంపిల్ డౌన్‌లోడ్ చేయండి: {0} కోట్ల CFO: ESOP, సర్‌ఛార్జ్, నెగటివ్ టేక్-హోమ్",
+ "Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "ప్రభుత్వ అధికారి: {0} పేజీలు, TA పై DA, NPS {1}, CGHS",
+ "Download the sample: Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "శాంపిల్ డౌన్‌లోడ్ చేయండి: ప్రభుత్వ అధికారి: {0} పేజీలు, TA పై DA, NPS {1}, CGHS",
+ "Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "వస్త్ర మిల్లు: ఒకే ఫైల్‌లో {0} నెలలు, \"/-\", బ్రాకెట్ మొత్తాలు",
+ "Download the sample: Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "శాంపిల్ డౌన్‌లోడ్ చేయండి: వస్త్ర మిల్లు: ఒకే ఫైల్‌లో {0} నెలలు, \"/-\", బ్రాకెట్ మొత్తాలు",
+ "Hardest {0}": "అత్యంత కష్టమైన {0}",
+ "Made-up stress-test payslips with the hardest complications. Tap one to read it, or download it.": "అత్యంత కష్టమైన చిక్కులున్న కల్పిత టెస్ట్ జీతం స్లిప్‌లు. చదవడానికి ఒకదానిపై ట్యాప్ చేయండి, లేదా డౌన్‌లోడ్ చేయండి."
 }

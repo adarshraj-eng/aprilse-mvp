@@ -257,3 +257,15 @@ export const SAMPLE_FILES: SampleFile[] = [
   { file: "riya-photo.png", title: "Software engineer, a photo of the payslip (read by AI)", mime: "image/png" },
   ...SAMPLE_SLIPS.slice(3).map((s) => ({ file: `${s.id}.pdf`, title: s.title, mime: "application/pdf" })),
 ];
+
+/**
+ * The five hardest test payslips (tests/fixtures/hard, made by scripts/make-hard-payslips.mts), offered
+ * on the start screen so anyone can try them. tests/hard.test.ts checks every number read from them.
+ */
+export const HARD_SAMPLE_FILES: (SampleFile & { fixture: string })[] = [
+  { file: "hard-engineer-rsu.pdf", fixture: "h01-tech-rsu-worksheet.pdf", title: "Principal engineer: RSUs, arrears, unpaid days, 2-page tax worksheet", mime: "application/pdf" },
+  { file: "hard-joiner-12b.pdf", fixture: "h06-joiner-reimbursements.pdf", title: "Joined mid-month: reimbursements, old job's pay printed (Form 12B)", mime: "application/pdf" },
+  { file: "hard-cfo-crore.pdf", fixture: "h05-cfo-crore.pdf", title: "CFO on ₹1.6 crore: ESOP, surcharge, negative take-home", mime: "application/pdf" },
+  { file: "hard-govt-two-pages.pdf", fixture: "h08-govt-two-pages.pdf", title: "Government officer: 2 pages, DA on TA, NPS 14%, CGHS", mime: "application/pdf" },
+  { file: "hard-mill-two-months.pdf", fixture: "h02-mill-two-months.pdf", title: 'Textile mill: 2 months in one file, "/-" and bracketed amounts', mime: "application/pdf" },
+];

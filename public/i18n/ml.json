@@ -891,5 +891,17 @@
  "Both jobs together are cutting the right tax": "രണ്ട് ജോലികളും ചേർന്ന് ശരിയായ നികുതിയാണ് പിടിക്കുന്നത്",
  "{0} more tax is due on your year": "നിങ്ങളുടെ വർഷത്തിന് ഇനിയും {0} നികുതി ബാക്കിയുണ്ട്",
  "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}, and about that will be cut by {3}.": "നിങ്ങളുടെ ശമ്പള സ്ലിപ്പിൽ പഴയ ജോലിയുടെ ശമ്പളവും ({0}) നികുതിയും ({1}) അച്ചടിച്ചിട്ടുണ്ട്. മുഴുവൻ വർഷത്തെ നികുതി {2}, {3}-ഓടെ ഏകദേശം അത്രയും പിടിക്കും.",
- "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "നിങ്ങളുടെ ശമ്പള സ്ലിപ്പിൽ പഴയ ജോലിയുടെ ശമ്പളവും ({0}) നികുതിയും ({1}) അച്ചടിച്ചിട്ടുണ്ട്. മുഴുവൻ വർഷത്തെ നികുതി {2}; ഈ മാസത്തെ നിരക്കിൽ {4}-ഓടെ {3} പിടിക്കും."
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "നിങ്ങളുടെ ശമ്പള സ്ലിപ്പിൽ പഴയ ജോലിയുടെ ശമ്പളവും ({0}) നികുതിയും ({1}) അച്ചടിച്ചിട്ടുണ്ട്. മുഴുവൻ വർഷത്തെ നികുതി {2}; ഈ മാസത്തെ നിരക്കിൽ {4}-ഓടെ {3} പിടിക്കും.",
+ "Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "പ്രിൻസിപ്പൽ എഞ്ചിനീയർ: RSU, കുടിശ്ശിക, ശമ്പളമില്ലാത്ത ദിവസങ്ങൾ, {0} പേജ് നികുതി കണക്ക്",
+ "Download the sample: Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "സാമ്പിൾ ഡൗൺലോഡ് ചെയ്യൂ: പ്രിൻസിപ്പൽ എഞ്ചിനീയർ: RSU, കുടിശ്ശിക, ശമ്പളമില്ലാത്ത ദിവസങ്ങൾ, {0} പേജ് നികുതി കണക്ക്",
+ "Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "മാസത്തിനിടെ ചേർന്നയാൾ: റീഇംബേഴ്സ്മെന്റുകൾ, പഴയ ജോലിയുടെ ശമ്പളം അച്ചടിച്ചത് (Form {0}B)",
+ "Download the sample: Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "സാമ്പിൾ ഡൗൺലോഡ് ചെയ്യൂ: മാസത്തിനിടെ ചേർന്നയാൾ: റീഇംബേഴ്സ്മെന്റുകൾ, പഴയ ജോലിയുടെ ശമ്പളം അച്ചടിച്ചത് (Form {0}B)",
+ "CFO on {0} crore: ESOP, surcharge, negative take-home": "{0} കോടിയുടെ CFO: ESOP, സർചാർജ്, നെഗറ്റീവ് ടേക്ക്-ഹോം",
+ "Download the sample: CFO on {0} crore: ESOP, surcharge, negative take-home": "സാമ്പിൾ ഡൗൺലോഡ് ചെയ്യൂ: {0} കോടിയുടെ CFO: ESOP, സർചാർജ്, നെഗറ്റീവ് ടേക്ക്-ഹോം",
+ "Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "സർക്കാർ ഉദ്യോഗസ്ഥൻ: {0} പേജ്, TA-യിലെ DA, NPS {1}, CGHS",
+ "Download the sample: Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "സാമ്പിൾ ഡൗൺലോഡ് ചെയ്യൂ: സർക്കാർ ഉദ്യോഗസ്ഥൻ: {0} പേജ്, TA-യിലെ DA, NPS {1}, CGHS",
+ "Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "തുണിമിൽ: ഒരു ഫയലിൽ {0} മാസം, \"/-\"-ഉം ബ്രാക്കറ്റിലുള്ള തുകകളും",
+ "Download the sample: Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "സാമ്പിൾ ഡൗൺലോഡ് ചെയ്യൂ: തുണിമിൽ: ഒരു ഫയലിൽ {0} മാസം, \"/-\"-ഉം ബ്രാക്കറ്റിലുള്ള തുകകളും",
+ "Hardest {0}": "ഏറ്റവും കഠിനമായ {0}",
+ "Made-up stress-test payslips with the hardest complications. Tap one to read it, or download it.": "ഏറ്റവും കഠിനമായ സങ്കീർണതകളുള്ള സാങ്കൽപ്പിക ടെസ്റ്റ് ശമ്പള സ്ലിപ്പുകൾ. വായിക്കാൻ ഒന്നിൽ ടാപ്പ് ചെയ്യൂ, അല്ലെങ്കിൽ ഡൗൺലോഡ് ചെയ്യൂ."
 }

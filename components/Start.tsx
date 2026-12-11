@@ -6,7 +6,7 @@ import { PayslipError, type PayslipRead } from "@/lib/payslip";
 import { personaFromSlip, type Lang } from "@/lib/personas";
 import { sortSlips } from "@/lib/payslip-many";
 import type { FilesRead } from "@/lib/read-file";
-import { SAMPLE_FILES } from "@/lib/samples";
+import { HARD_SAMPLE_FILES, SAMPLE_FILES, type SampleFile } from "@/lib/samples";
 import { Icon, type IconName } from "./Icon";
 import { COLOUR_LABEL, pick } from "./ui";
 
@@ -124,6 +124,51 @@ const KIND: Record<string, { en: string; hi: string }> = {
   docx: { en: "Word", hi: "Word" },
   png: { en: "Photo", hi: "फ़ोटो" },
 };
+
+/** A sample chip that opens a list of sample payslips: tap one to read it, or download it. Only one list is open at a time. */
+function SampleList({
+  label,
+  files,
+  note,
+  busy,
+  status,
+  lang,
+  onRead,
+}: {
+  label: string;
+  files: SampleFile[];
+  note: string;
+  busy: string | null;
+  status: string | null;
+  lang: Lang;
+  onRead: (file: string, mime: string) => void;
+}) {
+  const t = pick(lang);
+  return (
+    <details className="all-samples" name="samples">
+      <summary className="chip sample-chip">
+        {label} <Icon name="down" size={16} />
+      </summary>
+      <ul className="sample-list">
+        {files.map((s) => {
+          const ext = s.file.split(".").pop()!;
+          return (
+            <li key={s.file} className="sample">
+              <button type="button" className="sample-use" disabled={busy !== null} onClick={() => onRead(s.file, s.mime)}>
+                {busy === s.file ? (status ?? t("Reading…", "पढ़ रहे हैं…")) : s.title}
+              </button>
+              <a className="sample-download" href={`/samples/${s.file}`} download={`Sample payslip - ${s.title}.${ext}`}>
+                {(KIND[ext] ?? KIND.pdf)[lang]}
+                <span className="visually-hidden">{t(`Download the sample: ${s.title}`, `नमूना डाउनलोड करें: ${s.title}`)}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted small">{note}</p>
+    </details>
+  );
+}
 
 /** Start screen: upload any payslip file (PDF, Word, photo; one month or many), or try a sample. */
 export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRead[], notes: string[]) => void }) {
@@ -264,33 +309,27 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
                   </button>
                 );
               })}
-              <details className="all-samples">
-                <summary className="chip sample-chip">
-                  {t(`All ${SAMPLE_FILES.length}`, `सभी ${SAMPLE_FILES.length}`)} <Icon name="down" size={16} />
-                </summary>
-                <ul className="sample-list">
-                  {SAMPLE_FILES.map((s) => {
-                    const ext = s.file.split(".").pop()!;
-                    return (
-                      <li key={s.file} className="sample">
-                        <button type="button" className="sample-use" disabled={busy !== null} onClick={() => readSample(s.file, s.mime)}>
-                          {busy === s.file ? (status?.[lang] ?? t("Reading…", "पढ़ रहे हैं…")) : s.title}
-                        </button>
-                        <a className="sample-download" href={`/samples/${s.file}`} download={`Sample payslip - ${s.title}.${ext}`}>
-                          {(KIND[ext] ?? KIND.pdf)[lang]}
-                          <span className="visually-hidden">{t(`Download the sample: ${s.title}`, `नमूना डाउनलोड करें: ${s.title}`)}</span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p className="muted small">
-                  {t(
-                    "Samples are made-up payslips. Download one to try the upload yourself.",
-                    "नमूने बनावटी सैलरी स्लिप हैं। अपलोड आज़माने के लिए कोई एक डाउनलोड करें।",
-                  )}
-                </p>
-              </details>
+              <SampleList
+                label={t(`All ${SAMPLE_FILES.length}`, `सभी ${SAMPLE_FILES.length}`)}
+                files={SAMPLE_FILES}
+                note={t("Samples are made-up payslips. Download one to try the upload yourself.", "नमूने बनावटी सैलरी स्लिप हैं। अपलोड आज़माने के लिए कोई एक डाउनलोड करें।")}
+                busy={busy}
+                status={status?.[lang] ?? null}
+                lang={lang}
+                onRead={readSample}
+              />
+              <SampleList
+                label={t(`Hardest ${HARD_SAMPLE_FILES.length}`, `सबसे कठिन ${HARD_SAMPLE_FILES.length}`)}
+                files={HARD_SAMPLE_FILES}
+                note={t(
+                  "Made-up stress-test payslips with the hardest complications. Tap one to read it, or download it.",
+                  "सबसे कठिन उलझनों वाली बनावटी टेस्ट स्लिप। पढ़ने के लिए किसी पर टैप करें, या डाउनलोड करें।",
+                )}
+                busy={busy}
+                status={status?.[lang] ?? null}
+                lang={lang}
+                onRead={readSample}
+              />
             </div>
           </div>
           <p className="muted upload-note">

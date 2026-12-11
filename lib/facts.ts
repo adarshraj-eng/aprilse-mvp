@@ -374,14 +374,15 @@ export function whatIfFacts(p: Persona, userText: string, when = "asked by the e
     .join("\n");
 }
 
-const AMOUNT = /(?:₹|rs\.?\s?|inr\s?)\s?(\d[\d,]*(?:\.\d+)?)\s*(lakh|लाख|l\b|crore|करोड़)?/gi;
+// "₹13.5L" and "₹2 lakh" are lakhs; in "₹720, L.W.F." the L is the next line's label, not a unit.
+const AMOUNT = /(?:₹|rs\.?\s?|inr\s?)\s?(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*(lakh|लाख|crore|करोड़)|(l)(?![a-z]|\.[a-z]))?/gi;
 
 /** Every rupee amount in a text, as plain numbers (₹13.5L → 1350000). */
 export function amountsIn(text: string): number[] {
   const out: number[] = [];
   for (const m of text.matchAll(AMOUNT)) {
     let n = Number(m[1].replace(/,/g, ""));
-    const unit = (m[2] ?? "").toLowerCase();
+    const unit = (m[2] ?? m[3] ?? "").toLowerCase();
     if (unit === "lakh" || unit === "लाख" || unit === "l") n *= 1_00_000;
     else if (unit === "crore" || unit === "करोड़") n *= 1_00_00_000;
     if (Number.isFinite(n)) out.push(Math.round(n));

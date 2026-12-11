@@ -891,5 +891,17 @@
  "Both jobs together are cutting the right tax": "இரண்டு வேலைகளும் சேர்ந்து சரியான வரியைப் பிடிக்கின்றன",
  "{0} more tax is due on your year": "உங்கள் ஆண்டுக்கு இன்னும் {0} வரி செலுத்த வேண்டும்",
  "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}, and about that will be cut by {3}.": "உங்கள் சம்பளச் சீட்டில் பழைய வேலையின் சம்பளம் ({0}) மற்றும் வரி ({1}) அச்சிடப்பட்டுள்ளது. முழு ஆண்டின் வரி {2}, {3}-க்குள் கிட்டத்தட்ட அவ்வளவே பிடிக்கப்படும்.",
- "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "உங்கள் சம்பளச் சீட்டில் பழைய வேலையின் சம்பளம் ({0}) மற்றும் வரி ({1}) அச்சிடப்பட்டுள்ளது. முழு ஆண்டின் வரி {2}; இந்த மாத விகிதத்தில் {4}-க்குள் {3} பிடிக்கப்படும்."
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "உங்கள் சம்பளச் சீட்டில் பழைய வேலையின் சம்பளம் ({0}) மற்றும் வரி ({1}) அச்சிடப்பட்டுள்ளது. முழு ஆண்டின் வரி {2}; இந்த மாத விகிதத்தில் {4}-க்குள் {3} பிடிக்கப்படும்.",
+ "Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "பிரின்சிபல் இன்ஜினியர்: RSU, நிலுவை, சம்பளமில்லா நாட்கள், {0} பக்க வரிக் கணக்கு",
+ "Download the sample: Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "மாதிரியைப் பதிவிறக்கு: பிரின்சிபல் இன்ஜினியர்: RSU, நிலுவை, சம்பளமில்லா நாட்கள், {0} பக்க வரிக் கணக்கு",
+ "Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "மாத நடுவில் சேர்ந்தவர்: திருப்பிச் செலுத்தல்கள், பழைய வேலையின் சம்பளம் அச்சிடப்பட்டது (Form {0}B)",
+ "Download the sample: Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "மாதிரியைப் பதிவிறக்கு: மாத நடுவில் சேர்ந்தவர்: திருப்பிச் செலுத்தல்கள், பழைய வேலையின் சம்பளம் அச்சிடப்பட்டது (Form {0}B)",
+ "CFO on {0} crore: ESOP, surcharge, negative take-home": "{0} கோடி CFO: ESOP, கூடுதல் வரி, எதிர்மறை கைச்சம்பளம்",
+ "Download the sample: CFO on {0} crore: ESOP, surcharge, negative take-home": "மாதிரியைப் பதிவிறக்கு: {0} கோடி CFO: ESOP, கூடுதல் வரி, எதிர்மறை கைச்சம்பளம்",
+ "Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "அரசு அதிகாரி: {0} பக்கங்கள், TA மீது DA, NPS {1}, CGHS",
+ "Download the sample: Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "மாதிரியைப் பதிவிறக்கு: அரசு அதிகாரி: {0} பக்கங்கள், TA மீது DA, NPS {1}, CGHS",
+ "Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "ஜவுளி ஆலை: ஒரே கோப்பில் {0} மாதங்கள், \"/-\" மற்றும் அடைப்புக்குறி தொகைகள்",
+ "Download the sample: Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "மாதிரியைப் பதிவிறக்கு: ஜவுளி ஆலை: ஒரே கோப்பில் {0} மாதங்கள், \"/-\" மற்றும் அடைப்புக்குறி தொகைகள்",
+ "Hardest {0}": "மிகக் கடினமான {0}",
+ "Made-up stress-test payslips with the hardest complications. Tap one to read it, or download it.": "மிகக் கடினமான சிக்கல்கள் கொண்ட கற்பனை சோதனைச் சம்பளச் சீட்டுகள். படிக்க ஒன்றைத் தட்டுங்கள், அல்லது பதிவிறக்குங்கள்."
 }

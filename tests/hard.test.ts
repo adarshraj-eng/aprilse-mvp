@@ -218,3 +218,22 @@ describe("the traps in them", () => {
     expect(unknownAmounts("Cut ₹7,620 a month from December; ₹95,375 too much by March.", facts)).toEqual([]);
   });
 });
+
+describe("the five hardest payslips offered on the start screen", () => {
+  it("are the checked test payslips, byte for byte", async () => {
+    const { HARD_SAMPLE_FILES } = await import("@/lib/samples");
+    expect(HARD_SAMPLE_FILES).toHaveLength(5);
+    for (const s of HARD_SAMPLE_FILES) {
+      const offered = readFileSync(path.join(process.cwd(), "public", "samples", s.file));
+      expect(offered.equals(readFileSync(path.join(DIR, s.fixture))), s.file).toBe(true);
+    }
+  });
+});
+
+describe("amounts in answers", () => {
+  it("reads lakhs and crores, but not a label that starts with L after an amount", async () => {
+    const { amountsIn } = await import("@/lib/facts");
+    expect(amountsIn("Canteen ₹720, L.W.F. ₹12; ₹13.5L a year, ₹2 lakh, ₹1.6 crore, about ₹5L.")).toEqual([720, 12, 13_50_000, 2_00_000, 1_60_00_000, 5_00_000]);
+  });
+});
+

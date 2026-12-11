@@ -891,5 +891,17 @@
  "Both jobs together are cutting the right tax": "দুই চাকরি মিলে ঠিক ট্যাক্সই কাটছে",
  "{0} more tax is due on your year": "আপনার বছরের উপর আরও {0} ট্যাক্স বাকি",
  "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}, and about that will be cut by {3}.": "আপনার পে-স্লিপে আগের চাকরির বেতন ({0}) ও ট্যাক্স ({1}) ছাপা আছে। পুরো বছরের ট্যাক্স {2}, আর {3}-এর মধ্যে প্রায় ততটাই কাটা হবে।",
- "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "আপনার পে-স্লিপে আগের চাকরির বেতন ({0}) ও ট্যাক্স ({1}) ছাপা আছে। পুরো বছরের ট্যাক্স {2}; এই মাসের হারে {4}-এর মধ্যে {3} কাটা হবে।"
+ "Your payslip prints your old job's pay ({0}) and tax ({1}). Tax on the whole year is {2}; at this month's rate, {3} will be cut by {4}.": "আপনার পে-স্লিপে আগের চাকরির বেতন ({0}) ও ট্যাক্স ({1}) ছাপা আছে। পুরো বছরের ট্যাক্স {2}; এই মাসের হারে {4}-এর মধ্যে {3} কাটা হবে।",
+ "Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "প্রিন্সিপাল ইঞ্জিনিয়ার: RSU, এরিয়ার, বিনা বেতনের দিন, {0} পাতার ট্যাক্স হিসাব",
+ "Download the sample: Principal engineer: RSUs, arrears, unpaid days, {0}-page tax worksheet": "নমুনা ডাউনলোড করুন: প্রিন্সিপাল ইঞ্জিনিয়ার: RSU, এরিয়ার, বিনা বেতনের দিন, {0} পাতার ট্যাক্স হিসাব",
+ "Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "মাসের মাঝে যোগদান: রিইমবার্সমেন্ট, আগের চাকরির বেতন ছাপা (Form {0}B)",
+ "Download the sample: Joined mid-month: reimbursements, old job's pay printed (Form {0}B)": "নমুনা ডাউনলোড করুন: মাসের মাঝে যোগদান: রিইমবার্সমেন্ট, আগের চাকরির বেতন ছাপা (Form {0}B)",
+ "CFO on {0} crore: ESOP, surcharge, negative take-home": "{0} কোটির CFO: ESOP, সারচার্জ, ঋণাত্মক টেক-হোম",
+ "Download the sample: CFO on {0} crore: ESOP, surcharge, negative take-home": "নমুনা ডাউনলোড করুন: {0} কোটির CFO: ESOP, সারচার্জ, ঋণাত্মক টেক-হোম",
+ "Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "সরকারি অফিসার: {0} পাতা, TA-র উপর DA, NPS {1}, CGHS",
+ "Download the sample: Government officer: {0} pages, DA on TA, NPS {1}, CGHS": "নমুনা ডাউনলোড করুন: সরকারি অফিসার: {0} পাতা, TA-র উপর DA, NPS {1}, CGHS",
+ "Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "টেক্সটাইল মিল: এক ফাইলে {0} মাস, \"/-\" ও বন্ধনীর মধ্যে অঙ্ক",
+ "Download the sample: Textile mill: {0} months in one file, \"/-\" and bracketed amounts": "নমুনা ডাউনলোড করুন: টেক্সটাইল মিল: এক ফাইলে {0} মাস, \"/-\" ও বন্ধনীর মধ্যে অঙ্ক",
+ "Hardest {0}": "সবচেয়ে কঠিন {0}",
+ "Made-up stress-test payslips with the hardest complications. Tap one to read it, or download it.": "সবচেয়ে কঠিন জটিলতা সহ বানানো টেস্ট পে-স্লিপ। পড়তে একটিতে ট্যাপ করুন, বা ডাউনলোড করুন।"
 }
