@@ -15,7 +15,9 @@ import { ForYou } from "./ForYou";
 import { Home, type SentRequest } from "./Home";
 import { Hook } from "./Hook";
 import { Icon, type IconName } from "./Icon";
+import { Leaving } from "./Leaving";
 import { Library } from "./Library";
+import { LifeCard, Switch, SwitchBanner } from "./Switch";
 import { SwaySprout } from "./SwaySprout";
 import { useScreenEnter } from "./motion";
 import { Payday } from "./Payday";
@@ -34,6 +36,13 @@ const NAV: { id: Screen; icon: IconName; en: string; hi: string }[] = [
   { id: "plan", icon: "plan", en: "Plan", hi: "प्लान" },
   { id: "ask", icon: "ask", en: "Ask", hi: "पूछें" },
 ];
+
+/** Names of every screen, for the screen's label; the last two open from cards, not the menu. */
+const SCREEN_NAME: Record<Screen, { en: string; hi: string }> = {
+  ...(Object.fromEntries(NAV.map((n) => [n.id, { en: n.en, hi: n.hi }])) as Record<Screen, { en: string; hi: string }>),
+  switch: { en: "Changed jobs this year", hi: "इस साल नौकरी बदली" },
+  leaving: { en: "Leaving this job", hi: "यह नौकरी छोड़ रहे हैं" },
+};
 
 /** Media query as state, without effects: true on wide desktops where the chat panel is always open. */
 function useMedia(query: string) {
@@ -397,9 +406,16 @@ export function App() {
   const toLibrary = () => setStage("library");
 
   const tabs: Record<Screen, ReactNode> = {
-    foryou: <ForYou key={id} persona={persona} lang={lang} go={go} />,
+    foryou: (
+      <>
+        <SwitchBanner persona={persona} lang={lang} go={go} />
+        <ForYou key={id} persona={persona} lang={lang} go={go} />
+      </>
+    ),
     home: (
       <Home
+        life={<LifeCard lang={lang} go={go} />}
+        banner={<SwitchBanner persona={persona} lang={lang} go={go} />}
         persona={persona}
         summary={summary}
         lang={lang}
@@ -434,6 +450,7 @@ export function App() {
       />
     ),
     plan: (
+      <div className="stack">
       <Raise
         persona={persona}
         lang={lang}
@@ -445,7 +462,11 @@ export function App() {
         }}
         onAsk={askAbout}
       />
+      <LifeCard lang={lang} go={go} />
+      </div>
     ),
+    switch: <Switch key={id} persona={persona} slips={entries.map((e) => e.slip)} lang={lang} onSent={setSent} onAsk={askAbout} />,
+    leaving: <Leaving key={id} persona={persona} lang={lang} onAsk={askAbout} />,
     ask: null,
   };
 
@@ -562,7 +583,7 @@ export function App() {
             .filter((s) => s !== "ask" && (visited.includes(s) || s === shown))
             .map((s) => (
               // Each place keeps its state when you switch away and come back.
-              <section key={s} hidden={shown !== s} aria-label={NAV.find((n) => n.id === s)![lang]}>
+              <section key={s} hidden={shown !== s} aria-label={SCREEN_NAME[s][lang]}>
                 {tabs[s]}
               </section>
             ))}

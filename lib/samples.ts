@@ -181,7 +181,64 @@ export const SAMPLE_SLIPS: SampleSlip[] = [
     employerContributions: [["Employer PF", 5_360]],
     expect: { tds: 5_633, net: 1_00_674 },
   },
+  {
+    // Changed jobs in October. The new employer sees only October to March (₹9.6L, under the ₹12.75L
+    // tax-free line), so it cuts no tax, though with the old job's ₹8.4L the year is ₹18L.
+    id: "karan",
+    title: "Product manager, joined in October, no tax cut",
+    employer: "Nilgiri Fintech Pvt. Ltd.",
+    employerPlace: "Mumbai, Maharashtra",
+    name: "Karan Bhatia",
+    employeeId: "NF-2610",
+    designation: "Product Manager",
+    department: "Product",
+    location: "Mumbai",
+    joined: "1 Oct 2026",
+    month: "December 2026",
+    annualGross: 19_20_000,
+    earnings: [
+      ["Basic Pay", 64_000],
+      ["House Rent Allowance", 32_000],
+      ["Special Allowance", 64_000],
+    ],
+    deductions: [
+      ["Provident Fund (PF)", 7_680],
+      ["Professional Tax", 200],
+      ["Income Tax (TDS)", 0],
+    ],
+    employerContributions: [["Employer PF", 7_680]],
+    expect: { tds: 0, net: 1_52_120 },
+  },
 ];
+
+/** Karan's old job, April to September 2026, six payslips in one PDF: the sample for "changed jobs this year". */
+export const KARAN_OLD: SampleSlip = {
+  id: "karan-old-job",
+  title: "Karan's old job, April to September 2026",
+  employer: "Kaveri Retail Tech Pvt. Ltd.",
+  employerPlace: "Bengaluru, Karnataka",
+  name: "Karan Bhatia",
+  employeeId: "KR-1187",
+  designation: "Associate Product Manager",
+  department: "Product",
+  location: "Bengaluru",
+  joined: "15 Jul 2023",
+  month: "April 2026",
+  annualGross: 16_80_000,
+  earnings: [
+    ["Basic Pay", 56_000],
+    ["House Rent Allowance", 28_000],
+    ["Special Allowance", 56_000],
+  ],
+  deductions: [
+    ["Provident Fund (PF)", 6_720],
+    ["Professional Tax", 200],
+    ["Income Tax (TDS)", 10_487],
+  ],
+  employerContributions: [["Employer PF", 6_720]],
+  expect: { tds: 10_487, net: 1_22_593 },
+};
+export const KARAN_OLD_MONTHS = ["April 2026", "May 2026", "June 2026", "July 2026", "August 2026", "September 2026"];
 
 /** The months in the multi-month sample: Arjun's payslip for July to December 2026 in one PDF. */
 export const MULTI_MONTHS = ["July 2026", "August 2026", "September 2026", "October 2026", "November 2026", "December 2026"];

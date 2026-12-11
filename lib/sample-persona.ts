@@ -1,6 +1,6 @@
 // The sample payslips as the reader sees them, without opening the PDFs.
 // tests/payslip.test.ts checks that reading each PDF gives exactly this.
-import { classify, type DedKey, type EarnKey, type PayslipRead } from "./payslip";
+import { classify, isoDate, type DedKey, type EarnKey, type PayslipRead } from "./payslip";
 import { personaFromSlip, type Persona } from "./personas";
 import { SAMPLE_SLIPS, type SampleSlip } from "./samples";
 
@@ -31,6 +31,7 @@ export function sampleRead(s: SampleSlip): PayslipRead {
     net: s.expect.net,
     raise: s.expect.raise ?? null,
     warnings: [],
+    joined: isoDate(s.joined),
   };
 }
 

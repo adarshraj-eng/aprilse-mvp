@@ -4,6 +4,7 @@ import { rupees } from "./format";
 import { forYou } from "./foryou";
 import { paydaySummary, statusLabel, type CheckColour, type PaydaySummary, type Screen } from "./payday";
 import type { Persona } from "./personas";
+import { joinedThisYear, marchOf, monthLabel, monthPayOf, switchCheck, taxYearOf } from "./switch";
 
 type W = { en: string; hi: string };
 
@@ -32,6 +33,33 @@ export function hookFor(p: Persona, s: PaydaySummary = paydaySummary(p)): Hook {
   const cut = s.tds.actualMonthly;
   const expected = s.tds.expectedMonthly;
   const base = { status, saving };
+
+  // Joined this tax year, after April: the new employer sees only its own months. Check that first.
+  const joined = joinedThisYear(p.slip);
+  const current = monthPayOf(p.slip);
+  if (joined !== null && current) {
+    const own = switchCheck({ joined, current, old: { gross: 0, tds: 0 } });
+    const from = monthLabel(joined);
+    const to = monthLabel(marchOf(taxYearOf(current.order)));
+    return {
+      ...base,
+      colour: "amber",
+      amount: own.next.tdsProjected,
+      per: null,
+      eyebrow: { en: `You joined in ${from}`, hi: `आप ${from} में जुड़े` },
+      title: {
+        en: `Your new employer will cut ${rupees(own.next.tdsProjected)} in tax this year`,
+        hi: `नई कंपनी इस साल ${rupees(own.next.tdsProjected)} टैक्स काटेगी`,
+      },
+      body: {
+        en: `It sees only ${rupees(own.next.gross)} of pay, ${from} to ${to}. If you worked elsewhere earlier this year, tax on your whole year may be due when you file. Add that job's payslips to check.`,
+        hi: `उसे ${from} से ${to} तक सिर्फ़ ${rupees(own.next.gross)} की सैलरी दिखती है। अगर इस साल पहले कहीं और काम किया, तो पूरे साल का टैक्स रिटर्न के समय देना पड़ सकता है। जाँचने के लिए उस नौकरी की स्लिप जोड़ें।`,
+      },
+      bars: null,
+      cta: { en: "Check with my old job's pay", hi: "पुरानी नौकरी की सैलरी से जाँचें" },
+      screen: "switch",
+    };
+  }
 
   if (s.tds.status === "wrongly-cut" && p.regime !== "old") {
     return {

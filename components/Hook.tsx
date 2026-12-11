@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { rupees } from "@/lib/format";
 import type { Hook as HookData } from "@/lib/hook";
 import type { Lang } from "@/lib/personas";
@@ -46,6 +46,19 @@ export function Hook({ hook, lang, onDone }: { hook: HookData; lang: Lang; onDon
       window.setTimeout(() => target.classList.remove("pill-catch"), 900);
     };
   };
+
+  // Escape works like the button, so a keyboard user is never stuck on this screen.
+  const finishRef = useRef(finish);
+  useEffect(() => {
+    finishRef.current = finish;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") finishRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const max = hook.bars ? Math.max(1, hook.bars.now) : 1;
   return (

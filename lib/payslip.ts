@@ -37,6 +37,8 @@ export type PayslipRead = {
   source?: "device" | "ai";
   /** The uploaded file this payslip came from. */
   file?: string;
+  /** Date of joining, "2026-10-01", when the slip prints it: a joining date this tax year means a job switch. */
+  joined?: string | null;
 };
 
 export class PayslipError extends Error {}
@@ -196,11 +198,40 @@ export function yearlyGross(earnings: SlipLine<EarnKey>[], annualPrinted: number
   return { annualGross: printed ? annualPrinted! : fromMonthly, printed, warnings };
 }
 
-const DETAIL_LABELS: [RegExp, "name" | "designation" | "location"][] = [
+const DETAIL_LABELS: [RegExp, "name" | "designation" | "location" | "joined"][] = [
   [/^(employee )?name$/i, "name"],
   [/^designation$|^job title$|^role$|^position$/i, "designation"],
   [/^(work |base |job )?location$|^city$|^place of posting$/i, "location"],
+  [/^(date of joining|joining date|doj|d\.o\.j\.?|joined on|date joined)$/i, "joined"],
 ];
+
+const MON3 = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * A date as written on a payslip → "2019-06-01". Reads "1 Jun 2019", "01-Jun-19", "1st June 2019",
+ * "June 1, 2019", "01/06/2019", "01.06.2019" (day first, as in India) and "2019-06-01". Null if it isn't a date.
+ */
+export function isoDate(s: string): string | null {
+  const t = s.trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, "$1");
+  const year = (y: string) => (y.length === 2 ? 2000 + Number(y) : Number(y));
+  const ok = (y: number, m: number, d: number) => {
+    const date = new Date(Date.UTC(y, m - 1, d));
+    return y >= 1950 && y <= 2100 && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null;
+  };
+  let m: RegExpMatchArray | null;
+  if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return ok(Number(m[1]), Number(m[2]), Number(m[3]));
+  if ((m = t.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})$/))) return ok(year(m[3]), Number(m[2]), Number(m[1]));
+  if ((m = t.match(/^(\d{1,2})[\s\-.,']*([a-z]{3,9})\.?[\s\-.,']*(\d{4}|\d{2})$/))) {
+    const i = MON3.indexOf(m[2].slice(0, 3));
+    return i < 0 ? null : ok(year(m[3]), i + 1, Number(m[1]));
+  }
+  if ((m = t.match(/^([a-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})$/))) {
+    const i = MON3.indexOf(m[1].slice(0, 3));
+    return i < 0 ? null : ok(Number(m[3]), i + 1, Number(m[2]));
+  }
+  return null;
+}
 
 /** Labels found in the details block of a payslip. */
 const DETAIL_FIELD =
@@ -215,7 +246,7 @@ export function readPayslip(items: TextItem[]): PayslipRead {
   const earnings: SlipLine<EarnKey>[] = [];
   const deductions: SlipLine<DedKey>[] = [];
   const totals: Partial<Record<"gross" | "deductions" | "net", number>> = {};
-  const details: Partial<Record<"name" | "designation" | "location", string>> = {};
+  const details: Partial<Record<"name" | "designation" | "location" | "joined", string>> = {};
   const skipped: string[] = [];
   let tds: number | null = null;
   let employerNps = 0;
@@ -348,6 +379,7 @@ export function readPayslip(items: TextItem[]): PayslipRead {
     raise: findRaise(text, annualGross),
     warnings,
     regime,
+    joined: details.joined ? isoDate(details.joined) : null,
   };
 }
 

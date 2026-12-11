@@ -229,7 +229,7 @@ describe("Save tax: every way to save on one screen", () => {
 describe("First page: what AprilSe is, with a compact upload up top", () => {
   it("explains AprilSe, shows a sample dashboard from Riya's payslip, and puts a compact upload in the opening section", () => {
     const t = text(renderToStaticMarkup(<Start lang="en" onRead={noop} />));
-    for (const s of ["Know your pay.", "Keep more of it.", "Your dashboard appears here", "Upload a payslip or pick a sample", "What AprilSe does", "Reads any payslip", "Checks your tax", "Suggests one step", "Answers your questions", "How it works", "Approve one step", "Upload payslip", "Choose file", "PDF, Word, photo or scan", "Take a photo of your payslip", "Or try a sample:", "Riya", "Arjun", "Neha", "All 9", "Samples are made-up payslips"])
+    for (const s of ["Know your pay.", "Keep more of it.", "Your dashboard appears here", "Upload a payslip or pick a sample", "What AprilSe does", "Reads any payslip", "Checks your tax", "Suggests one step", "Answers your questions", "How it works", "Approve one step", "Upload payslip", "Choose file", "PDF, Word, photo or scan", "Take a photo of your payslip", "Or try a sample:", "Riya", "Arjun", "Neha", "All 10", "Samples are made-up payslips"])
       expect(t).toContain(s);
     expect(t.indexOf("Upload payslip")).toBeLessThan(t.indexOf("What AprilSe does"));
     expect(t).not.toContain("check your payslip");

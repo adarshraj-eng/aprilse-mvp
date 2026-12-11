@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { chipsFor } from "@/lib/answers";
 import type { BucketPlan, Spent } from "@/lib/buckets";
 import { rupees } from "@/lib/format";
@@ -35,7 +35,13 @@ export function Home({
   buckets,
   spent = {},
   soFar = null,
+  life,
+  banner,
 }: {
+  /** "Changing jobs?": job switch this year, or leaving this job. */
+  life?: ReactNode;
+  /** Shown first when the payslip says the person joined this tax year. */
+  banner?: ReactNode;
   persona: Persona;
   summary: PaydaySummary;
   lang: Lang;
@@ -69,6 +75,7 @@ export function Home({
   return (
     <div className="stack">
       <h1 className="visually-hidden">{t("Home", "होम")}</h1>
+      {banner}
       <div className="home-grid">
         <section className="hero" aria-labelledby="takehome-label">
           <p id="takehome-label" className="eyebrow">
@@ -200,6 +207,7 @@ export function Home({
           </div>
           {onAsk && firstChip && <AskAbout question={firstChip[lang]} chipId={firstChip.id} onAsk={onAsk} />}
         </section>
+        {life}
         <section className="card span-all desktop-only" aria-labelledby="lines-title">
           <div className="row-main">
             <h2 id="lines-title" className="section-title">

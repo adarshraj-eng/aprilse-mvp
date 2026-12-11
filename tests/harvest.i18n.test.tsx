@@ -1,6 +1,9 @@
 // Builds scripts/i18n-keys.json: every English text the screens show, as translation keys.
 // Runs only with HARVEST=1 (npx cross-env not needed: set HARVEST=1 in the shell).
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { Leaving, type LeavingStart } from "@/components/Leaving";
+import { LifeCard, Switch, SwitchBanner } from "@/components/Switch";
+import { KARAN_OLD, KARAN_OLD_MONTHS } from "@/lib/samples";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it } from "vitest";
 import { Buckets } from "@/components/Buckets";
@@ -73,6 +76,37 @@ describe.runIf(run)("harvest i18n keys", () => {
     harvest(
       <Library lang="en" entries={entries} selected={["p0"]} setSelected={noop} notes={["A note"]} onDismissNotes={noop} undoCount={1} onUndo={noop} onView={noop} onDelete={noop} onAdd={noop} onStartOver={noop} />,
     );
+    // Changed jobs this year, and leaving a job, in every state.
+    const karan = samplePersona("karan");
+    const oldMonth = (month: string, name = KARAN_OLD.name) => ({ ...sampleRead({ ...KARAN_OLD, month, name }), file: "old.pdf" });
+    const oldAll = KARAN_OLD_MONTHS.map((m) => oldMonth(m));
+    const odd = [oldMonth("March 2026"), oldMonth("May 2026", "Riya Sharma"), oldMonth("April 2026"), oldMonth("April 2026"), { ...oldMonth("June 2026"), month: null }];
+    harvest(<SwitchBanner persona={karan} lang="en" go={noop} />);
+    harvest(<LifeCard lang="en" go={noop} />);
+    for (const slips of [[karan.slip], [karan.slip, ...oldAll], [karan.slip, oldAll[0], oldAll[3]], [karan.slip, ...odd]])
+      for (const stage of ["check", "review", "sent"] as const) harvest(<Switch persona={karan} slips={slips} lang="en" onAsk={noop} initial={{ stage }} />);
+    for (const typed of [{ gross: 15_00_000, tds: 1_80_000 }, { gross: 2_00_000, tds: 40_000 }, { gross: 6_00_000, tds: 0 }, { gross: 8_00_000, tds: 60_000 }])
+      for (const stage of ["check", "review", "sent"] as const) {
+        harvest(<Switch persona={karan} slips={[karan.slip]} lang="en" onAsk={noop} initial={{ stage, mode: "typed", typed }} />);
+        harvest(<Switch persona={samplePersona("arjun")} slips={[]} lang="en" onAsk={noop} initial={{ stage, mode: "typed", typed }} />);
+      }
+    harvest(<Switch persona={karan} slips={[karan.slip, ...oldAll]} lang="en" initial={{ joined: (karan.slip.month && 2026 * 12 + 3) || 0 }} />);
+    harvest(<Switch persona={{ ...karan, slip: { ...karan.slip, month: "March 2027" } }} slips={[]} lang="en" initial={{ mode: "typed", typed: { gross: 15_00_000, tds: 50_000 } }} />);
+    harvest(<Switch persona={{ ...karan, slip: { ...karan.slip, month: null } }} slips={[]} lang="en" />);
+    const leaving: Partial<LeavingStart>[] = [
+      {},
+      { servedDays: 20, assetsReturned: false, assetRecovery: 45_000, loans: 20_000, bonus: 50_000, bills: 6_000 },
+      { servedDays: 30, recoveryOn: "basic" },
+      { fixedTerm: true, joined: "2025-06-01" },
+      { requested: true },
+      { servedDays: 0, noticeDays: 90, assetsReturned: false, assetRecovery: 2_00_000, leaveDays: 0 },
+      { joined: "" },
+      { lastDay: "2027-02-14", leaveDays: 400, bonus: 10_00_000 },
+    ];
+    for (const s of SAMPLE_SLIPS) for (const initial of leaving) harvest(<Leaving persona={samplePersona(s.id)} lang="en" onAsk={noop} initial={initial} />);
+
+    // Keys found by reading the source (strings the screens above can't reach) are kept.
+    for (const k of JSON.parse(readFileSync("scripts/i18n-keys.json", "utf8")) as string[]) keys.add(k);
     const sorted = [...keys].sort();
     writeFileSync("scripts/i18n-keys.json", JSON.stringify(sorted, null, 1));
     console.log(`harvested ${sorted.length} keys`);

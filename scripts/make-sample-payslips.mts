@@ -7,7 +7,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import JSZip from "jszip";
-import { MULTI_MONTHS, SAMPLE_SLIPS, type SampleSlip } from "../lib/samples.ts";
+import { KARAN_OLD, KARAN_OLD_MONTHS, MULTI_MONTHS, SAMPLE_SLIPS, type SampleSlip } from "../lib/samples.ts";
+
+/** ONLY=karan,karan-old-job makes just those files; without it, every sample is made. */
+const only = process.env.ONLY?.split(",").map((s) => s.trim());
+const wanted = (id: string) => !only || only.includes(id);
 
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -121,6 +125,7 @@ PAN and bank details are dummies.</footer>
 mkdirSync(outDir, { recursive: true });
 mkdirSync(copyDir, { recursive: true });
 for (const s of SAMPLE_SLIPS) {
+  if (!wanted(s.id)) continue;
   const htmlPath = path.join(work, `${s.id}.html`);
   writeFileSync(htmlPath, html(s), "utf8");
   const pdfPath = path.join(outDir, `${s.id}.pdf`);
@@ -143,8 +148,25 @@ const edge = (args: string[]) =>
   });
 const bySample = (id: string) => SAMPLE_SLIPS.find((s) => s.id === id)!;
 
+/** Several months of one payslip in one PDF, a page each. */
+function manyMonths(s: SampleSlip, months: string[], file: string, copyName: string) {
+  const pages = months.map((month) => html({ ...s, month }));
+  const head = pages[0].slice(0, pages[0].indexOf("<body>"));
+  const bodies = pages.map((p) => p.slice(p.indexOf("<body>") + 6, p.indexOf("</body>")));
+  const doc = `${head}<body>${bodies.map((b, i) => `<div style="${i < bodies.length - 1 ? "page-break-after: always;" : ""}">${b}</div>`).join("")}</body></html>`;
+  const htmlPath = path.join(work, `${file}.html`);
+  writeFileSync(htmlPath, doc, "utf8");
+  const pdfPath = path.join(outDir, `${file}.pdf`);
+  edge(["--no-pdf-header-footer", `--print-to-pdf=${pdfPath}`, pathToFileURL(htmlPath).href]);
+  copyFileSync(pdfPath, path.join(copyDir, copyName));
+  console.log(`${file}: ${path.relative(root, pdfPath)}`);
+}
+
+// 0. Karan's old job, April to September 2026, for "changed jobs this year".
+if (wanted("karan-old-job")) manyMonths(KARAN_OLD, KARAN_OLD_MONTHS, "karan-old-job", "Karan Bhatia - old job payslips April to September 2026.pdf");
+
 // 1. Six months in one PDF: Arjun, July to December 2026, one payslip per page.
-{
+if (wanted("arjun-6-months")) {
   const pages = MULTI_MONTHS.map((month) => html({ ...bySample("arjun"), month }));
   const head = pages[0].slice(0, pages[0].indexOf("<body>"));
   const bodies = pages.map((p) => p.slice(p.indexOf("<body>") + 6, p.indexOf("</body>")));
@@ -158,7 +180,7 @@ const bySample = (id: string) => SAMPLE_SLIPS.find((s) => s.id === id)!;
 }
 
 // 2. A photo of a payslip: a screenshot of Riya's, read by the AI like a phone photo.
-{
+if (wanted("riya-photo")) {
   const htmlPath = path.join(work, "riya.html");
   const pngPath = path.join(outDir, "riya-photo.png");
   edge(["--hide-scrollbars", "--window-size=860,1120", `--screenshot=${pngPath}`, pathToFileURL(htmlPath).href]);
@@ -167,7 +189,7 @@ const bySample = (id: string) => SAMPLE_SLIPS.find((s) => s.id === id)!;
 }
 
 // 3. A Word file: Sunita's payslip as .docx, with the pay lines in a table.
-{
+if (wanted("sunita-docx")) {
   const s = bySample("sunita");
   const x = (t: string) => esc(t).replace(/"/g, "&quot;");
   const p = (t: string, bold = false) => `<w:p><w:r>${bold ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t xml:space="preserve">${x(t)}</w:t></w:r></w:p>`;

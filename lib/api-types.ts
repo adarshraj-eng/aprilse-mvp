@@ -130,6 +130,7 @@ export function parseSlip(v: unknown): PayslipRead | null {
     raise,
     warnings: [],
     ...(o.regime === "old" || o.regime === "new" ? { regime: o.regime } : {}),
+    ...(typeof o.joined === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.joined) ? { joined: o.joined } : o.joined === null ? { joined: null } : {}),
   };
 }
 
