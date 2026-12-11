@@ -1,0 +1,162 @@
+{
+ "h01-tech-rsu-worksheet.pdf": [
+  {
+   "id": "h01-tech-rsu-worksheet",
+   "name": "Siddharth Rao Kulkarni",
+   "employer": "Nimbus Cloudworks Private Limited",
+   "month": "December 2026",
+   "employerNps": 15400,
+   "joined": "2022-03-14",
+   "regime": "new",
+   "via": "device",
+   "grossMonthly": 749164.52,
+   "deductions": 425678,
+   "tds": 148002,
+   "net": 175484.52,
+   "annualGross": 3537665,
+   "oneOff": 495664.52
+  }
+ ],
+ "h02-mill-two-months.pdf": [
+  {
+   "id": "h02-mill-two-months",
+   "name": "Venkata Subramanian R",
+   "employer": "Shree Ganesh Textiles Ltd.",
+   "month": "November 2026",
+   "employerNps": 0,
+   "joined": "2009-07-01",
+   "regime": "new",
+   "via": "device",
+   "grossMonthly": 56060,
+   "deductions": 8854,
+   "tds": 0,
+   "net": 47206,
+   "annualGross": 689220,
+   "oneOff": -1500
+  },
+  {
+   "id": "h02-mill-two-months",
+   "name": "Venkata Subramanian R",
+   "employer": "Shree Ganesh Textiles Ltd.",
+   "month": "December 2026",
+   "employerNps": 0,
+   "joined": "2009-07-01",
+   "regime": "new",
+   "via": "device",
+   "grossMonthly": 70450,
+   "deductions": 8946,
+   "tds": 0,
+   "net": 61504,
+   "annualGross": 690740,
+   "oneOff": 14060
+  }
+ ],
+ "h03-factory-hindi.pdf": [
+  {
+   "id": "h03-factory-hindi",
+   "name": "Ramesh Kumar Yadav",
+   "employer": "Sri Balaji Auto Components Pvt. Ltd.",
+   "month": "November 2026",
+   "employerNps": 0,
+   "joined": "2021-08-02",
+   "regime": null,
+   "via": "device",
+   "grossMonthly": 17148,
+   "deductions": 3265,
+   "tds": 0,
+   "net": 13883,
+   "annualGross": 236598,
+   "oneOff": -2802
+  }
+ ],
+ "h04-stacked-ai.pdf": [
+  {
+   "id": "h04-stacked-ai",
+   "name": "Pooja Verma",
+   "employer": "Verma & Sons Chartered Accountants",
+   "month": "October 2026",
+   "employerNps": 0,
+   "joined": null,
+   "regime": null,
+   "via": "ai",
+   "grossMonthly": 36000,
+   "deductions": 1800,
+   "tds": 0,
+   "net": 34200,
+   "annualGross": 432000,
+   "oneOff": 0
+  }
+ ],
+ "h05-cfo-crore.pdf": [
+  {
+   "id": "h05-cfo-crore",
+   "name": "Meenakshi Sundaram",
+   "employer": "Aurora Fintech Solutions LLP",
+   "month": "December 2026",
+   "employerNps": 63000,
+   "joined": "2019-04-01",
+   "regime": "new",
+   "via": "device",
+   "grossMonthly": 5191750,
+   "deductions": 4251050,
+   "tds": 1826185,
+   "net": -885485,
+   "annualGross": 16101000,
+   "oneOff": 4200000
+  }
+ ],
+ "h06-joiner-reimbursements.pdf": [
+  {
+   "id": "h06-joiner-reimbursements",
+   "name": "Ananya Chatterjee",
+   "employer": "Brightpath Analytics India Pvt Ltd",
+   "month": "November 2026",
+   "employerNps": 0,
+   "joined": "2026-11-18",
+   "regime": "new",
+   "via": "device",
+   "grossMonthly": 249033.33,
+   "deductions": 5520,
+   "tds": 31460,
+   "net": 212053.33,
+   "annualGross": 1509833,
+   "oneOff": 129833.33
+  }
+ ],
+ "h07-old-regime-worksheet.pdf": [
+  {
+   "id": "h07-old-regime-worksheet",
+   "name": "Harpreet Kaur Sandhu",
+   "employer": "Punjab Agro Exports Limited",
+   "month": "October 2026",
+   "employerNps": 0,
+   "joined": "2016-01-11",
+   "regime": "old",
+   "via": "device",
+   "grossMonthly": 110000,
+   "deductions": 6750,
+   "tds": 8950,
+   "net": 94300,
+   "annualGross": 1320000,
+   "oneOff": 0
+  }
+ ],
+ "h08-govt-two-pages.pdf": [
+  {
+   "id": "h08-govt-two-pages",
+   "name": "Suresh Chandra Mishra",
+   "employer": "Office of the Principal Accountant General (A&E)",
+   "month": "December 2026",
+   "employerNps": 17100,
+   "joined": "2011-09-05",
+   "regime": null,
+   "via": "device",
+   "grossMonthly": 151030,
+   "deductions": 26544,
+   "tds": 12002,
+   "net": 112484,
+   "annualGross": 1812360,
+   "oneOff": 0
+  }
+ ]
+}

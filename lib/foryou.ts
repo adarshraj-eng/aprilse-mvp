@@ -71,25 +71,29 @@ export function fdYearEnd(monthly: number, rate = FD_RATE): number {
 const sum = (ns: number[]) => ns.reduce((t, n) => t + n, 0);
 
 export function forYou(p: Persona): ForYou {
-  const earn = (key: string) => p.earnings.filter((e) => e.key === key).reduce((t, e) => t + Math.max(0, e.amount), 0);
+  // A normal month's taxed pay: one-off pay and tax-free reimbursements aside, at the full-month amount.
+  const regular = p.earnings.filter((e) => !e.oneOff && !e.taxFree && e.amount > 0);
+  const amt = (e: Persona["earnings"][number]) => Math.max(0, e.full ?? e.amount);
+  const earn = (key: string) => regular.filter((e) => e.key === key).reduce((t, e) => t + amt(e), 0);
   // Regular (not one-off) lines that can move to a SmartPerks category, grouped by category.
   const perkOf = (e: Persona["earnings"][number]): Perk | null => {
     const k = earningKind(e.label);
     if (k?.perk) return k.perk;
     return e.key === "fuel" ? "fuel" : e.key === "phone" ? "phone" : null;
   };
-  const isOneOff = (e: Persona["earnings"][number]) => Boolean((e as { oneOff?: boolean }).oneOff);
   const onSlipBy = new Map<Perk, { amount: number; labels: string[] }>();
-  for (const e of p.earnings) {
+  for (const e of regular) {
     const perk = perkOf(e);
-    if (!perk || isOneOff(e) || e.amount <= 0) continue;
+    if (!perk) continue;
     const had = onSlipBy.get(perk) ?? { amount: 0, labels: [] };
-    onSlipBy.set(perk, { amount: had.amount + e.amount, labels: [...had.labels, e.label] });
+    onSlipBy.set(perk, { amount: had.amount + amt(e), labels: [...had.labels, e.label] });
   }
+  // Paid as tax-free reimbursements already: nothing to move, and no need to suggest them again.
+  const reimbursed = new Set(p.earnings.filter((e) => e.taxFree).map((e) => perkOf(e)).filter(Boolean));
   const fuel = onSlipBy.get("fuel")?.amount ?? 0;
   const phone = onSlipBy.get("phone")?.amount ?? 0;
   // The flexible part of pay that could be restructured: the special allowance and "other" lines that aren't perks already.
-  const flexible = earn("special") + p.earnings.filter((e) => e.key === "other" && !perkOf(e) && !isOneOff(e)).reduce((t, e) => t + Math.max(0, e.amount), 0);
+  const flexible = earn("special") + regular.filter((e) => e.key === "other" && !perkOf(e)).reduce((t, e) => t + amt(e), 0);
   const basicMonthly = earn("basic") + earn("da");
   const save: SaveCard[] = [];
 
@@ -118,10 +122,10 @@ export function forYou(p: Persona): ForYou {
     });
   };
   if (flexible > 0) {
-    if (!onSlipBy.has("meals")) fromSpecial("meals", SUGGESTED.meals, PERK_TITLE.meals);
-    if (!phone) fromSpecial("phone", 1_000, PERK_TITLE.phone);
-    if (!onSlipBy.has("internet")) fromSpecial("internet", SUGGESTED.internet, PERK_TITLE.internet);
-    if (!fuel) fromSpecial("fuel", 2_000, { en: "Fuel and travel", hi: "ईंधन और सफ़र" });
+    if (!onSlipBy.has("meals") && !reimbursed.has("meals")) fromSpecial("meals", SUGGESTED.meals, PERK_TITLE.meals);
+    if (!phone && !reimbursed.has("phone")) fromSpecial("phone", 1_000, PERK_TITLE.phone);
+    if (!onSlipBy.has("internet") && !reimbursed.has("internet")) fromSpecial("internet", SUGGESTED.internet, PERK_TITLE.internet);
+    if (!fuel && !reimbursed.has("fuel")) fromSpecial("fuel", 2_000, { en: "Fuel and travel", hi: "ईंधन और सफ़र" });
   }
 
   // Employer NPS: room left up to 14% of basic, after any employer NPS already paid.

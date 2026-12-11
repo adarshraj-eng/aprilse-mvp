@@ -1,7 +1,7 @@
 // Reading payslips with AI: photos, scans, and text layouts the rules reader can't follow.
 // The AI only copies labels and amounts into a fixed JSON shape. Which line is basic pay, PF or tax
 // is decided by the same rules as everywhere else, and the lines must add up to the slip's own totals.
-import { ONE_OFF, classify, findMonth, findRegime, yearlyGross, type DedKey, type EarnKey, type PayslipRead, type SlipLine } from "./payslip";
+import { ONE_OFF, classify, findMonth, findRegime, isoDate, tidyName, yearlyGross, type DedKey, type EarnKey, type PayslipRead, type SlipLine } from "./payslip";
 import { cleanText } from "./personas";
 
 const line = {
@@ -20,6 +20,8 @@ export const READ_SCHEMA = {
         properties: {
           month: { type: "string", description: "Pay month and year, such as November 2025" },
           employeeName: { type: "string" },
+          employerName: { type: "string", description: "The company or employer that issued the payslip, as printed at the top" },
+          dateOfJoining: { type: "string", description: "Date of joining, as printed, if any" },
           designation: { type: "string" },
           location: { type: "string", description: "Work city or office" },
           annualGross: { type: "number", description: "Annual gross salary, only if printed. Not CTC or cost to company." },
@@ -42,7 +44,9 @@ export const READ_SCHEMA = {
 } as const;
 
 export const READ_PROMPT = `You read Indian salary payslips and copy them into JSON.
-- Copy every earning and deduction line: its label as printed and this month's amount. Do not calculate, round or guess. Leave out year-to-date and arrears-to-date columns.
+- Copy every earning and deduction line: its label as printed and this month's amount. Do not calculate, round or guess. Leave out year-to-date and arrears-to-date columns, and leave out tax worksheets, Form 12B or 16 summaries, projections and leave tables: they are not this month's pay.
+- If an earnings table has an arrears column next to this month's column, copy the arrears as its own earning line ("Basic arrears").
+- Income tax, surcharge and health and education cess together go in incomeTax.
 - Amounts are plain numbers in rupees, with no commas or symbols.
 - Income tax or TDS goes in incomeTax only, not in deductions. Employer contributions (employer PF, ER PF, ER ESI, gratuity) are not deductions: leave them out, except employer NPS, which goes in employerNps.
 - One entry per payslip. A file can hold several months: list each month once.
@@ -79,7 +83,7 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const lines = (v: unknown) =>
-    (Array.isArray(v) ? v.slice(0, 25) : [])
+    (Array.isArray(v) ? v.slice(0, 40) : [])
       .map((l) => ({ label: text((l as Record<string, unknown>)?.label), amount: num((l as Record<string, unknown>)?.amount) }))
       .filter((l): l is { label: string; amount: number } => Boolean(l.label) && l.amount !== null && l.amount > 0);
 
@@ -139,7 +143,9 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
 
   return {
     month: monthOf(o.month),
-    name: text(o.employeeName),
+    name: text(o.employeeName) ? tidyName(text(o.employeeName)!) : null,
+    employer: text(o.employerName, 80),
+    joined: text(o.dateOfJoining) ? isoDate(text(o.dateOfJoining)!) : null,
     designation: text(o.designation),
     location: text(o.location),
     annualGross,

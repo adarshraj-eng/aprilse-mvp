@@ -1,6 +1,7 @@
 // Builds the Home / Payday card from a persona's payslip and the tax engine.
 import { lakhs, rupees } from "./format";
-import type { Persona } from "./personas";
+import { regularEarnings, type Persona } from "./personas";
+import { printedSwitchTds } from "./switch";
 import { ZERO_TAX_GROSS, checkTds, npsCheck, perksOption, raiseImpact, salaryTax, type TdsCheck } from "./tax";
 
 /** The five places in the app: always visible in the menu. */
@@ -48,19 +49,21 @@ const ESIC_WAGE_LIMIT = 21_000;
  */
 export function monthlyPay(p: Persona, annualGross: number, employerNps = 0, smartPerks = 0): MonthlyPay {
   const monthlyGross = Math.round(annualGross / 12);
+  // A normal month's lines: no bonus, no reimbursements, full-month amounts.
+  const lines = regularEarnings(p);
   const share = (key: string) => {
-    const amount = p.earnings.filter((e) => e.key === key).reduce((t, e) => t + e.amount, 0);
+    const amount = lines.filter((e) => e.key === key).reduce((t, e) => t + e.amount, 0);
     return (amount * 12) / p.annualGross;
   };
   const fixedKeys = ["fuel", "phone"];
   // The flexible line absorbs raises and moves to NPS or SmartPerks.
-  const flexKey = ["special", "other", "hra", "basic"].find((k) => p.earnings.some((e) => e.key === k)) ?? "special";
+  const flexKey = ["special", "other", "hra", "basic"].find((k) => lines.some((e) => e.key === k)) ?? "special";
   const npsMonthly = Math.round(employerNps / 12);
   const perksMonthly = Math.round(smartPerks / 12);
   let perksLeft = perksMonthly;
 
   const amounts: Record<string, number> = {};
-  for (const e of p.earnings) {
+  for (const e of lines) {
     if (fixedKeys.includes(e.key)) {
       const moved = Math.min(e.amount, perksLeft);
       perksLeft -= moved;
@@ -71,7 +74,9 @@ export function monthlyPay(p: Persona, annualGross: number, employerNps = 0, sma
   const used = Object.values(amounts).reduce((t, a) => t + a, 0);
   amounts[flexKey] = Math.max(0, monthlyGross - used - npsMonthly - perksMonthly);
 
-  const earnings = p.earnings.map((e) => ({ key: e.key, label: e.label, labelHi: e.labelHi, amount: amounts[e.key] }));
+  const earnings = lines
+    .filter((e, i) => lines.findIndex((x) => x.key === e.key) === i)
+    .map((e) => ({ key: e.key, label: e.label, labelHi: e.labelHi, amount: amounts[e.key] }));
   const cashGross = sum(earnings);
   const basic = amounts.basic ?? 0;
 
@@ -80,6 +85,7 @@ export function monthlyPay(p: Persona, annualGross: number, employerNps = 0, sma
   if (pf) {
     // PF follows basic when the slip cuts 12% of it; a capped PF (such as ₹1,800) stays as it is.
     const slipBasic = p.earnings.find((e) => e.key === "basic")?.amount ?? 0;
+    // (PF on a short month follows that month's basic, so the 12% test uses the slip's own basic.)
     const at12 = slipBasic > 0 && Math.abs(pf.amount / slipBasic - 0.12) < 0.005;
     deductions.push({ key: "pf", label: pf.label, labelHi: pf.labelHi, amount: at12 ? Math.round(basic * 0.12) : pf.amount });
   }
@@ -130,7 +136,12 @@ export function paydaySummary(p: Persona): PaydaySummary {
   const tax = salaryTax({ grossSalary: p.annualGross });
   // A bonus this month: its extra tax is expected this month, the rest spread over the year.
   const regularTax = p.oneOff ? salaryTax({ grossSalary: p.annualGross - p.oneOff }).total : tax.total;
-  const checked = checkTds(tax.total, p.tdsThisMonth, Math.max(0, tax.total - regularTax), Math.min(regularTax, tax.total));
+  // A joiner whose payslip prints the old job's pay and tax: the right cut here is the year's tax on both
+  // jobs, less what the old job cut, spread over the months at this job.
+  const switched = printedSwitchTds(p.slip);
+  const checked = switched
+    ? checkTds(switched.yearTax, p.tdsThisMonth, 0, switched.expectedMonthly * 12)
+    : checkTds(tax.total, p.tdsThisMonth, Math.max(0, tax.total - regularTax), Math.min(regularTax, tax.total));
   // On the old regime, tax depends on rent, investments and deductions AprilSe can't see, so it never calls the cut wrong.
   const tds = p.regime === "old" ? { ...checked, status: "ok" as const } : checked;
   const cut = rupees(tds.actualMonthly);
@@ -145,10 +156,15 @@ export function paydaySummary(p: Persona): PaydaySummary {
       };
       break;
     case "too-high":
-      message = {
-        en: `${cut} tax cut this month; about ${expected} would be enough.`,
-        hi: `इस महीने ${cut} टैक्स कटा; लगभग ${expected} काफ़ी होता।`,
-      };
+      message = switched
+        ? {
+            en: `${cut} tax cut this month; about ${expected} would be enough, counting your old job's pay and tax.`,
+            hi: `इस महीने ${cut} टैक्स कटा; पिछली नौकरी की सैलरी और टैक्स जोड़कर लगभग ${expected} काफ़ी होता।`,
+          }
+        : {
+            en: `${cut} tax cut this month; about ${expected} would be enough.`,
+            hi: `इस महीने ${cut} टैक्स कटा; लगभग ${expected} काफ़ी होता।`,
+          };
       break;
     case "too-low":
       message = {

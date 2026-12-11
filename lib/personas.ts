@@ -12,6 +12,12 @@ export type PayLine = {
   amount: number; // per month
   explain: string;
   explainHi: string;
+  /** Paid this month only (a bonus, arrears; unpaid leave as a minus). */
+  oneOff?: boolean;
+  /** Paid back against bills, outside taxable salary. */
+  taxFree?: boolean;
+  /** The full-month amount when this month was short (days not paid). */
+  full?: number;
 };
 
 export type Persona = {
@@ -81,6 +87,12 @@ const EARNING_WORDS: Record<EarnKey, Words> = {
 };
 
 /** A line's Hindi name and explanation: from the allowance catalogue when it knows the line, else by its kind. */
+const TAX_FREE_WORDS = (label: string): Words => ({
+  labelHi: label,
+  explain: "Paid back against your bills, outside your salary. It isn't taxed.",
+  explainHi: "आपके बिलों के बदले लौटाया गया पैसा, सैलरी से अलग। इस पर टैक्स नहीं लगता।",
+});
+
 function earningWords(key: EarnKey, label: string): Words {
   const k = earningKind(label);
   if (k && (key === "other" || k.id === "internet" || k.id === "conveyance")) return { labelHi: k.hi, explain: k.explain, explainHi: k.explainHi };
@@ -125,19 +137,30 @@ export function cleanText(s: string, max = 60): string {
 }
 
 /** Lines with the same key are merged, so each key appears once. */
-/** Joins lines of the same kind (two "Basic" rows, say). Different allowances keep their own rows. */
-function merge<K extends string>(lines: { key: K; label: string; amount: number }[], kindOf: (label: string) => string) {
-  const out: { key: K; label: string; amount: number }[] = [];
+/**
+ * Joins lines of the same kind (two "Basic" rows, say). Different allowances keep their own rows, and so
+ * do one-off pay and tax-free reimbursements, which keep their flags.
+ */
+function merge<K extends string>(lines: { key: K; label: string; amount: number; oneOff?: boolean; taxFree?: boolean; full?: number }[], kindOf: (label: string) => string) {
+  const out: { key: K; label: string; amount: number; oneOff?: boolean; taxFree?: boolean; full?: number }[] = [];
   const kinds: string[] = [];
   for (const l of lines) {
-    const kind = `${l.key}|${kindOf(l.label)}`;
+    const kind = `${l.key}|${kindOf(l.label)}|${l.oneOff ? 1 : 0}|${l.taxFree ? 1 : 0}`;
     const i = kinds.indexOf(kind);
     const same = i >= 0 ? out[i] : undefined;
     if (same) {
       same.amount += l.amount;
+      if (same.full !== undefined || l.full !== undefined) same.full = (same.full ?? 0) + (l.full ?? l.amount);
       same.label = `${same.label} + ${cleanText(l.label, 30)}`;
     } else {
-      out.push({ key: l.key, label: cleanText(l.label), amount: l.amount });
+      out.push({
+        key: l.key,
+        label: cleanText(l.label),
+        amount: l.amount,
+        ...(l.oneOff ? { oneOff: true } : {}),
+        ...(l.taxFree ? { taxFree: true } : {}),
+        ...(l.full !== undefined ? { full: l.full } : {}),
+      });
       kinds.push(kind);
     }
   }
@@ -150,19 +173,30 @@ function hash(s: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
+/**
+ * A normal month's taxed pay lines: one-off pay (a bonus, arrears) and tax-free reimbursements aside,
+ * each at its full-month amount. For anything that projects a month or a year.
+ */
+export function regularEarnings(p: Pick<Persona, "earnings">): PayLine[] {
+  return p.earnings.filter((e) => !e.oneOff && !e.taxFree && e.amount > 0).map((e) => ({ ...e, amount: e.full ?? e.amount }));
+}
+
 export function personaFromSlip(slip: PayslipRead): Persona {
   const earnings = merge(slip.earnings, (label) => earningKind(label)?.id ?? "");
   const deductions = merge(slip.deductions, (label) => deductionKind(label)?.id ?? "");
-  const grossMonthly = earnings.reduce((t, e) => t + e.amount, 0);
-  const basicMonthly = earnings.filter((e) => e.key === "basic" || e.key === "da").reduce((t, e) => t + e.amount, 0);
-  // Basic's share of the year: one-off pay (a bonus) is left out of the ratio, as it comes once.
-  const oneOff = slip.earnings.filter((e) => e.oneOff).reduce((t, e) => t + e.amount, 0);
-  const regularMonthly = grossMonthly - oneOff;
+  // A normal month: regular pay at its full-month amount (days not paid, a bonus and reimbursements aside).
+  const regularLines = slip.earnings.filter((e) => !e.oneOff && !e.taxFree);
+  const regularMonthly = regularLines.reduce((t, e) => t + (e.full ?? e.amount), 0);
+  const basicMonthly = regularLines.filter((e) => e.key === "basic" || e.key === "da").reduce((t, e) => t + (e.full ?? e.amount), 0);
+  // This month's one-off pay, counted once in the year: a bonus, arrears, a perquisite, and days not paid (a minus).
+  const taxed = slip.earnings.filter((e) => !e.taxFree);
+  const oneOff = Math.round(taxed.reduce((t, e) => t + (e.oneOff ? e.amount : e.amount - (e.full ?? e.amount)), 0));
   const annualBasic = regularMonthly > 0 ? Math.round((basicMonthly * (slip.annualGross - oneOff)) / regularMonthly) : 0;
   const basicAt = (g: number) => (slip.annualGross ? Math.round((g * annualBasic) / slip.annualGross) : 0);
 
   const allowances = (["fuel", "phone"] as const)
-    .map((key) => ({ label: key === "fuel" ? ("Fuel" as const) : ("Phone" as const), monthly: earnings.filter((e) => e.key === key).reduce((t, e) => t + e.amount, 0) }))
+    // Reimbursements already paid against bills are tax-free; only taxed allowances could move to SmartPerks.
+    .map((key) => ({ label: key === "fuel" ? ("Fuel" as const) : ("Phone" as const), monthly: regularLines.filter((e) => e.key === key).reduce((t, e) => t + (e.full ?? e.amount), 0) }))
     .filter((a) => a.monthly > 0);
 
   const role = [slip.designation, slip.location].filter(Boolean).map((s) => cleanText(s!)).join(" · ");
@@ -173,7 +207,7 @@ export function personaFromSlip(slip: PayslipRead): Persona {
     month: slip.month ? cleanText(slip.month, 20) : "This month",
     annualGross: slip.annualGross,
     annualBasic,
-    earnings: earnings.map((e) => ({ ...e, ...earningWords(e.key, e.label) })),
+    earnings: earnings.map((e) => ({ ...e, ...(e.taxFree ? TAX_FREE_WORDS(e.label) : earningWords(e.key, e.label)) })),
     deductions: deductions.map((d) => ({ ...d, ...deductionWords(d.key, d.label) })),
     tdsThisMonth: slip.tds,
     raise: slip.raise

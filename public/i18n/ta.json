@@ -880,5 +880,9 @@
  "{0} days": "{0} நாட்கள்",
  "{0} of {1} months read from payslips; {2} filled in from them.": "{1} மாதங்களில் {0} payslip-களிலிருந்து படிக்கப்பட்டன; {2} அவற்றிலிருந்து நிரப்பப்பட்டன.",
  "Previous employer · {0} {1} to {2} {3}": "முந்தைய நிறுவனம் · {0} {1} முதல் {2} {3} வரை",
- "This employer · {0} {1} to {2} {3}": "இந்த நிறுவனம் · {0} {1} முதல் {2} {3} வரை"
+ "This employer · {0} {1} to {2} {3}": "இந்த நிறுவனம் · {0} {1} முதல் {2} {3} வரை",
+ "Filled in from the previous-employer figures printed on your new payslip. Change them if Form {0} says otherwise.": "உங்கள் புதிய சம்பளச் சீட்டில் அச்சிடப்பட்ட முந்தைய முதலாளியின் தொகைகளிலிருந்து நிரப்பப்பட்டது. Form {0} வேறாகச் சொன்னால் மாற்றுங்கள்.",
+ "As printed on your new payslip (the previous-employer figures it uses for your tax).": "உங்கள் புதிய சம்பளச் சீட்டில் அச்சிடப்பட்டபடி (உங்கள் வரிக்கு அது பயன்படுத்தும் முந்தைய முதலாளியின் தொகைகள்).",
+ "{0} tax cut this month; about {1} would be enough, counting your old job's pay and tax.": "இந்த மாதம் {0} வரி பிடிக்கப்பட்டது; பழைய வேலையின் சம்பளமும் வரியும் சேர்த்தால் சுமார் {1} போதுமானது.",
+ "Paid back against your bills, outside your salary. It isn't taxed.": "உங்கள் பில்களுக்குத் திருப்பித் தரப்படும் பணம், சம்பளத்துக்கு வெளியே. இதற்கு வரி இல்லை."
 }

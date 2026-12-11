@@ -21,6 +21,7 @@ export function sampleRead(s: SampleSlip): PayslipRead {
     name: s.name,
     designation: s.designation,
     location: s.location,
+    employer: s.employer,
     annualGross: s.annualGross,
     annualGrossPrinted: true,
     earnings,

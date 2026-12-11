@@ -176,9 +176,11 @@ export function Switch({
   const [ownUploaded, setOwnUploaded] = useState<PayslipRead[]>([]);
   const uploaded = shared?.[0] ?? ownUploaded;
   const setUploaded = shared?.[1] ?? setOwnUploaded;
-  const [mode, setMode] = useState<"slips" | "typed">(initial.mode ?? "slips");
-  const [typedGross, setTypedGross] = useState<number | null>(initial.typed?.gross ?? null);
-  const [typedTds, setTypedTds] = useState<number | null>(initial.typed?.tds ?? null);
+  // The new payslip may print the old job's pay and tax (Form 12B figures): start from those.
+  const printed = persona.slip.previous && persona.slip.previous.gross > 0 ? persona.slip.previous : null;
+  const [mode, setMode] = useState<"slips" | "typed">(initial.mode ?? (printed && !(shared?.[0].length ?? 0) ? "typed" : "slips"));
+  const [typedGross, setTypedGross] = useState<number | null>(initial.typed?.gross ?? printed?.gross ?? null);
+  const [typedTds, setTypedTds] = useState<number | null>(initial.typed?.tds ?? printed?.tds ?? null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [stage, setStage] = useState<"check" | "review" | "sent">(initial.stage ?? "check");
@@ -472,10 +474,20 @@ ${name}`.replace(/\n{3,}/g, "\n\n");
             )}
           </>
         ) : (
-          <div className="field-row">
-            <MoneyField label={t("Salary earned there this year", "वहाँ इस साल की कुल सैलरी")} value={typedGross} onChange={setTypedGross} hint={t("Gross, from Form 16 or its last payslip", "ग्रॉस, फ़ॉर्म 16 या आखिरी स्लिप से")} />
-            <MoneyField label={t("Tax (TDS) it cut this year", "उसने इस साल कितना टैक्स काटा")} value={typedTds} onChange={setTypedTds} />
-          </div>
+          <>
+            {printed && typedGross === printed.gross && (
+              <p className="muted small">
+                {t(
+                  "Filled in from the previous-employer figures printed on your new payslip. Change them if Form 16 says otherwise.",
+                  "आपकी नई स्लिप पर छपे पिछले नियोक्ता के आँकड़ों से भरा गया। फ़ॉर्म 16 में अलग हों तो बदल दें।",
+                )}
+              </p>
+            )}
+            <div className="field-row">
+              <MoneyField label={t("Salary earned there this year", "वहाँ इस साल की कुल सैलरी")} value={typedGross} onChange={setTypedGross} hint={t("Gross, from Form 16 or its last payslip", "ग्रॉस, फ़ॉर्म 16 या आखिरी स्लिप से")} />
+              <MoneyField label={t("Tax (TDS) it cut this year", "उसने इस साल कितना टैक्स काटा")} value={typedTds} onChange={setTypedTds} />
+            </div>
+          </>
         )}
       </section>
 

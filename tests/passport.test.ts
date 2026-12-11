@@ -111,9 +111,23 @@ describe("someone who didn't change jobs", () => {
     expect(p.stints[0].months).toBe(12);
     expect(p.taxYear).toBe("2026-27");
   });
-  it("employer NPS is taken off taxable pay", () => {
+  it("employer NPS paid outside salary is shown, but never taken off pay it was never part of", () => {
     const p = passportFor([], slip("April 2026", 1_00_000, 0, { employerNps: 10_000 }))!;
-    expect(p.taxableSoFar).toBe(1_00_000 - 75_000 - 10_000 < 0 ? 0 : 15_000);
+    expect(p.total.employerNps).toBe(10_000);
+    expect(p.taxableSoFar).toBe(25_000);
+  });
+  it("leaves tax-free reimbursements out of salary, and estimates missing months at full pay", () => {
+    const joined = slip("November 2026", 49_833, 0, { joined: "2026-11-18" });
+    joined.earnings = [
+      { key: "basic", label: "Basic", amount: 26_000, full: 60_000 },
+      { key: "other", label: "Flexi", amount: 23_833, full: 55_000 },
+      { key: "fuel", label: "Fuel Reimbursement", amount: 3_000, taxFree: true },
+    ];
+    const dec = slip("December 2026", 1_15_000, 9_000, { joined: "2026-11-18" });
+    dec.earnings = [{ key: "basic", label: "Basic", amount: 1_15_000 }];
+    const p = passportFor([joined], dec)!;
+    // November as paid (no reimbursement), December as paid.
+    expect(p.stints[0].gross).toBe(49_833 + 1_15_000);
   });
   it("a payslip with no month gives no passport", () => {
     expect(passportFor([], slip("", 50_000, 0, { month: null }))).toBeNull();

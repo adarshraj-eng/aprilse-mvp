@@ -880,5 +880,9 @@
  "{0} days": "{0} ਦਿਨ",
  "{0} of {1} months read from payslips; {2} filled in from them.": "{1} ਵਿੱਚੋਂ {0} ਮਹੀਨੇ ਪੇਸਲਿੱਪਾਂ ਤੋਂ ਪੜ੍ਹੇ ਗਏ; {2} ਉਨ੍ਹਾਂ ਤੋਂ ਭਰੇ ਗਏ।",
  "Previous employer · {0} {1} to {2} {3}": "ਪਿਛਲਾ ਮਾਲਕ · {0} {1} ਤੋਂ {2} {3} ਤੱਕ",
- "This employer · {0} {1} to {2} {3}": "ਇਹ ਮਾਲਕ · {0} {1} ਤੋਂ {2} {3} ਤੱਕ"
+ "This employer · {0} {1} to {2} {3}": "ਇਹ ਮਾਲਕ · {0} {1} ਤੋਂ {2} {3} ਤੱਕ",
+ "Filled in from the previous-employer figures printed on your new payslip. Change them if Form {0} says otherwise.": "ਤੁਹਾਡੀ ਨਵੀਂ ਤਨਖਾਹ ਸਲਿੱਪ 'ਤੇ ਛਪੇ ਪਿਛਲੇ ਮਾਲਕ ਦੇ ਅੰਕੜਿਆਂ ਤੋਂ ਭਰਿਆ ਗਿਆ। Form {0} ਵਿੱਚ ਵੱਖਰਾ ਹੋਵੇ ਤਾਂ ਬਦਲੋ।",
+ "As printed on your new payslip (the previous-employer figures it uses for your tax).": "ਜਿਵੇਂ ਤੁਹਾਡੀ ਨਵੀਂ ਤਨਖਾਹ ਸਲਿੱਪ 'ਤੇ ਛਪਿਆ ਹੈ (ਪਿਛਲੇ ਮਾਲਕ ਦੇ ਅੰਕੜੇ, ਜਿਨ੍ਹਾਂ ਨਾਲ ਤੁਹਾਡਾ ਟੈਕਸ ਤੈਅ ਹੁੰਦਾ ਹੈ)।",
+ "{0} tax cut this month; about {1} would be enough, counting your old job's pay and tax.": "ਇਸ ਮਹੀਨੇ {0} ਟੈਕਸ ਕੱਟਿਆ; ਪਿਛਲੀ ਨੌਕਰੀ ਦੀ ਤਨਖਾਹ ਅਤੇ ਟੈਕਸ ਜੋੜ ਕੇ ਲਗਭਗ {1} ਕਾਫ਼ੀ ਸੀ।",
+ "Paid back against your bills, outside your salary. It isn't taxed.": "ਤੁਹਾਡੇ ਬਿੱਲਾਂ ਬਦਲੇ ਵਾਪਸ ਦਿੱਤਾ ਪੈਸਾ, ਤਨਖਾਹ ਤੋਂ ਬਾਹਰ। ਇਸ 'ਤੇ ਟੈਕਸ ਨਹੀਂ ਲੱਗਦਾ।"
 }

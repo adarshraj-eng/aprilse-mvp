@@ -880,5 +880,9 @@
  "{0} days": "{0} రోజులు",
  "{0} of {1} months read from payslips; {2} filled in from them.": "{1} నెలల్లో {0} payslipల నుంచి చదివాం; {2} వాటి నుంచి నింపాం.",
  "Previous employer · {0} {1} to {2} {3}": "గత యజమాని · {0} {1} నుండి {2} {3} వరకు",
- "This employer · {0} {1} to {2} {3}": "ఈ యజమాని · {0} {1} నుండి {2} {3} వరకు"
+ "This employer · {0} {1} to {2} {3}": "ఈ యజమాని · {0} {1} నుండి {2} {3} వరకు",
+ "Filled in from the previous-employer figures printed on your new payslip. Change them if Form {0} says otherwise.": "మీ కొత్త జీతం స్లిప్‌పై ముద్రించిన మునుపటి యజమాని అంకెల నుంచి నింపాం. Form {0} వేరుగా చెబితే మార్చండి.",
+ "As printed on your new payslip (the previous-employer figures it uses for your tax).": "మీ కొత్త జీతం స్లిప్‌పై ముద్రించినట్లు (మీ పన్నుకు అది వాడే మునుపటి యజమాని అంకెలు).",
+ "{0} tax cut this month; about {1} would be enough, counting your old job's pay and tax.": "ఈ నెల {0} పన్ను కోశారు; పాత ఉద్యోగం జీతం, పన్ను కలిపితే సుమారు {1} సరిపోయేది.",
+ "Paid back against your bills, outside your salary. It isn't taxed.": "మీ బిల్లులకు బదులుగా తిరిగి ఇచ్చిన డబ్బు, జీతానికి బయట. దీనిపై పన్ను లేదు."
 }

@@ -1,4 +1,4 @@
-import type { DedKey, EarnKey, PayslipRead, SlipLine } from "./payslip";
+import { regularMonthly, type DedKey, type EarnKey, type PayslipRead, type SlipLine } from "./payslip";
 import { isUiLang, type UiLang } from "./langs";
 import { cleanText, personaFromSlip, type Lang, type Persona } from "./personas";
 
@@ -65,24 +65,34 @@ export function parseReplyLang(v: unknown): UiLang | undefined | null {
 
 const EARN_KEYS: readonly EarnKey[] = ["basic", "da", "hra", "special", "fuel", "phone", "other"];
 const DED_KEYS: readonly DedKey[] = ["pf", "esic", "pt", "other"];
-const MAX_MONTHLY = 1_00_00_000;
-const MAX_ANNUAL = 5_00_00_000;
+// Room for a crore-sized ESOP or RSU perquisite in one month.
+const MAX_MONTHLY = 10_00_00_000;
+const MAX_ANNUAL = 50_00_00_000;
 
 const amount = (v: unknown, max: number) =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? Math.round(v) : null;
 const text = (v: unknown, max = 60) => (typeof v === "string" && v.trim() ? cleanText(v, max) : null);
 
 function lines<K extends string>(v: unknown, keys: readonly K[]): SlipLine<K>[] | null {
-  if (!Array.isArray(v) || v.length > 20) return null;
+  if (!Array.isArray(v) || v.length > 40) return null;
   const out: SlipLine<K>[] = [];
   for (const l of v) {
     if (!l || typeof l !== "object") return null;
-    const { key, label, amount: a, oneOff } = l as Record<string, unknown>;
+    const { key, label, amount: a, oneOff, full, taxFree } = l as Record<string, unknown>;
     // Only one-off lines may be negative: unpaid leave taken off this month's pay.
     const n = oneOff === true && typeof a === "number" && a < 0 ? -(amount(-a, MAX_MONTHLY) ?? NaN) : amount(a, MAX_MONTHLY);
     const lab = text(label);
     if (!keys.includes(key as K) || n === null || Number.isNaN(n) || !lab) return null;
-    out.push({ key: key as K, label: lab, amount: n, ...(oneOff === true ? { oneOff: true } : {}) });
+    const f = full === undefined ? undefined : amount(full, MAX_MONTHLY);
+    if (f === null) return null;
+    out.push({
+      key: key as K,
+      label: lab,
+      amount: n,
+      ...(oneOff === true ? { oneOff: true } : {}),
+      ...(f !== undefined ? { full: f } : {}),
+      ...(taxFree === true ? { taxFree: true } : {}),
+    });
   }
   return out;
 }
@@ -103,7 +113,7 @@ export function parseSlip(v: unknown): PayslipRead | null {
   if (!earnings.some((e) => e.key === "basic")) return null;
   const grossMonthly = earnings.reduce((t, e) => t + e.amount, 0);
   // A bonus month is checked against regular pay, since the bonus counts once in the year.
-  const regular = grossMonthly - earnings.filter((e) => e.oneOff).reduce((t, e) => t + e.amount, 0);
+  const regular = regularMonthly({ earnings });
   if (regular <= 0 || annualGross < regular * 6 || annualGross > regular * 24) return null;
 
   let raise: PayslipRead["raise"] = null;
@@ -114,11 +124,13 @@ export function parseSlip(v: unknown): PayslipRead | null {
     raise = { newAnnualGross: g, from: text(r.from, 30) ?? "your next appraisal" };
   }
 
+  const previous = previousOf(o.previous);
   return {
     month: text(o.month, 20),
     name: text(o.name),
     designation: text(o.designation),
     location: text(o.location),
+    employer: text(o.employer, 80),
     annualGross,
     annualGrossPrinted: o.annualGrossPrinted === true,
     earnings,
@@ -131,7 +143,17 @@ export function parseSlip(v: unknown): PayslipRead | null {
     warnings: [],
     ...(o.regime === "old" || o.regime === "new" ? { regime: o.regime } : {}),
     ...(typeof o.joined === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.joined) ? { joined: o.joined } : o.joined === null ? { joined: null } : {}),
+    ...(previous ? { previous } : {}),
   };
+}
+
+/** The old job's pay and tax this year, as printed on a joiner's payslip (Form 12B figures). */
+function previousOf(v: unknown): PayslipRead["previous"] {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const ok = (n: unknown, max: number) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= max;
+  if (!ok(o.gross, MAX_ANNUAL) || !ok(o.tds, MAX_ANNUAL) || !ok(o.pt, 1_00_000) || (o.gross as number) <= 0) return null;
+  return { employer: text(o.employer, 80), gross: Math.round(o.gross as number), tds: Math.round(o.tds as number), pt: Math.round(o.pt as number) };
 }
 
 /** The person behind a payslip sent with an API request, or null if the payslip doesn't check out. */

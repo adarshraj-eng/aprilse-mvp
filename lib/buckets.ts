@@ -2,7 +2,7 @@
 // made from the uploaded payslip. Spends are made up in this demo (Phase 2 needs SalarySe's payment data).
 import { rupees } from "./format";
 import type { PayslipRead } from "./payslip";
-import type { Persona } from "./personas";
+import { regularEarnings, type Persona } from "./personas";
 import { perksOption, salaryTax } from "./tax";
 import { monthsSoFar } from "./year";
 
@@ -46,8 +46,20 @@ const sum = (bs: Bucket[]) => bs.reduce((t, b) => t + b.monthly, 0);
 
 /** Monthly pay in the special or other allowance at salary g: the part an employer can restructure into SmartPerks. */
 function flexibleAt(p: Persona, g: number): number {
-  const now = p.earnings.filter((e) => e.key === "special" || e.key === "other").reduce((t, e) => t + Math.max(0, e.amount), 0);
+  const now = regularEarnings(p).filter((e) => e.key === "special" || e.key === "other").reduce((t, e) => t + e.amount, 0);
   return p.annualGross ? Math.floor((now * g) / p.annualGross) : 0;
+}
+
+/** Categories already paid back tax-free on the payslip (a fuel or phone reimbursement): nothing to add there. */
+function reimbursed(p: Persona): Set<BucketKey> {
+  const out = new Set<BucketKey>();
+  for (const e of p.earnings.filter((x) => x.taxFree)) {
+    const l = e.label.toLowerCase();
+    if (e.key === "fuel" || /fuel|petrol|conveyance|travel|car/.test(l)) out.add("fuel");
+    else if (e.key === "phone" || /phone|mobile|internet|broadband/.test(l)) out.add("phone");
+    else if (/meal|food|canteen/.test(l)) out.add("meals");
+  }
+  return out;
 }
 
 function plan(p: Persona, g: number, have: Bucket[]) {
@@ -56,7 +68,7 @@ function plan(p: Persona, g: number, have: Bucket[]) {
   const added: Bucket[] = [];
   for (const [key, cap] of SUGGESTED_SPLIT) {
     if (room <= 0) break;
-    if (have.some((b) => b.key === key)) continue;
+    if (have.some((b) => b.key === key) || reimbursed(p).has(key)) continue;
     const monthly = Math.min(cap, room);
     added.push({ key, label: SUGGESTED_LABEL[key], monthly, fromSlip: false });
     room -= monthly;

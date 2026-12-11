@@ -880,5 +880,9 @@
  "{0} days": "{0} ദിവസം",
  "{0} of {1} months read from payslips; {2} filled in from them.": "{1} മാസത്തിൽ {0} മാസം പേസ്ലിപ്പുകളിൽ നിന്ന് വായിച്ചു; {2} അവയിൽ നിന്ന് പൂരിപ്പിച്ചു.",
  "Previous employer · {0} {1} to {2} {3}": "മുൻ തൊഴിലുടമ · {0} {1} മുതൽ {2} {3} വരെ",
- "This employer · {0} {1} to {2} {3}": "ഈ തൊഴിലുടമ · {0} {1} മുതൽ {2} {3} വരെ"
+ "This employer · {0} {1} to {2} {3}": "ഈ തൊഴിലുടമ · {0} {1} മുതൽ {2} {3} വരെ",
+ "Filled in from the previous-employer figures printed on your new payslip. Change them if Form {0} says otherwise.": "നിങ്ങളുടെ പുതിയ ശമ്പള സ്ലിപ്പിൽ അച്ചടിച്ച മുൻ തൊഴിലുടമയുടെ കണക്കുകളിൽ നിന്ന് പൂരിപ്പിച്ചു. Form {0}-ൽ വേറെയാണെങ്കിൽ മാറ്റുക.",
+ "As printed on your new payslip (the previous-employer figures it uses for your tax).": "നിങ്ങളുടെ പുതിയ ശമ്പള സ്ലിപ്പിൽ അച്ചടിച്ചതുപോലെ (നിങ്ങളുടെ നികുതിക്ക് അത് ഉപയോഗിക്കുന്ന മുൻ തൊഴിലുടമയുടെ കണക്കുകൾ).",
+ "{0} tax cut this month; about {1} would be enough, counting your old job's pay and tax.": "ഈ മാസം {0} നികുതി പിടിച്ചു; പഴയ ജോലിയുടെ ശമ്പളവും നികുതിയും കൂട്ടിയാൽ ഏകദേശം {1} മതിയായിരുന്നു.",
+ "Paid back against your bills, outside your salary. It isn't taxed.": "നിങ്ങളുടെ ബില്ലുകൾക്ക് പകരം തിരികെ നൽകുന്ന പണം, ശമ്പളത്തിന് പുറത്ത്. ഇതിന് നികുതിയില്ല."
 }

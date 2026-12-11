@@ -81,7 +81,12 @@ function StintBlock({ s, lang, employer }: { s: Stint; lang: Lang; employer?: st
         </div>
       </dl>
       <p className="muted small">
-        {s.estimated > 0
+        {s.fromNewSlip
+          ? t(
+              "As printed on your new payslip (the previous-employer figures it uses for your tax).",
+              "जैसा आपकी नई स्लिप पर छपा है (पिछले नियोक्ता के आँकड़े, जिनसे आपका टैक्स तय होता है)।",
+            )
+          : s.estimated > 0
           ? t(
               `${s.slips} of ${s.months} months read from payslips; ${s.estimated} filled in from them.`,
               `${s.months} में से ${s.slips} महीने स्लिप से पढ़े; ${s.estimated} उन्हीं से अनुमानित।`,
@@ -119,7 +124,8 @@ export function Passport({
   const [stage, setStage] = useState(initial.stage ?? "passport");
   const [detail, setDetail] = useState(initial.detail ?? false);
   const [withEmployer, setWithEmployer] = useState(initial.withEmployer ?? false);
-  const [employer, setEmployer] = useState(initial.employer ?? "");
+  // The old employer's name: read from its payslips when they print it; the employee can change it.
+  const [employerEdit, setEmployer] = useState<string | null>(initial.employer ?? null);
   const [email, setEmail] = useState(initial.email ?? "");
   const [emailError, setEmailError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -148,6 +154,7 @@ export function Passport({
     );
 
   const prev = p.stints.find((s) => s.kind === "previous");
+  const employer = employerEdit ?? prev?.employer ?? "";
   const name = persona.slip.name ?? "";
   const s = p.slab;
   const left = p.taxIfNoMore - p.total.tds;
@@ -207,7 +214,12 @@ export function Passport({
         {t(`Up to ${monthLabel(p.asOf)} · worked out from your payslips`, `${hiMonth(p.asOf)} तक · आपकी स्लिप से निकाला गया`)}
       </p>
       {p.stints.map((st) => (
-        <StintBlock key={st.kind} s={st} lang={lang} employer={st.kind === "previous" && withEmployer && employer.trim() ? employer.trim() : undefined} />
+        <StintBlock
+          key={st.kind}
+          s={st}
+          lang={lang}
+          employer={st.kind === "current" ? (st.employer ?? undefined) : withEmployer && employer.trim() ? employer.trim() : undefined}
+        />
       ))}
       {p.stints.length > 1 && (
         <dl className="tp-rows tp-total">

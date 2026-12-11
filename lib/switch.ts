@@ -3,7 +3,7 @@
 // standard deduction is given twice, and the lower slabs and the ₹12 lakh rebate are used twice.
 // The gap shows up at filing time as tax to pay, with interest. This works out the gap from the
 // payslips of both jobs and how to close it before March.
-import { monthOrder, type PayslipRead } from "./payslip";
+import { monthOrder, type PayslipRead, regularMonthly, taxableMonthly } from "./payslip";
 import { RULES, salaryTax, taxOnIncome, type SalaryTaxResult } from "./tax";
 
 export const MONTH_NAMES = [
@@ -32,8 +32,7 @@ export type MonthPay = { order: number; gross: number; regular: number; tds: num
 export function monthPayOf(slip: PayslipRead): MonthPay | null {
   const order = monthOrder(slip.month);
   if (order === null) return null;
-  const oneOff = slip.earnings.filter((e) => e.oneOff).reduce((t, e) => t + e.amount, 0);
-  return { order, gross: slip.grossMonthly, regular: slip.grossMonthly - oneOff, tds: slip.tds, employerNps: slip.employerNps, estimated: false };
+  return { order, gross: taxableMonthly(slip), regular: regularMonthly(slip), tds: slip.tds, employerNps: slip.employerNps, estimated: false };
 }
 
 export type Skipped = { file: string; month: string | null; why: "no-month" | "other-year" | "outside" | "repeat" | "other-person" };
@@ -186,8 +185,10 @@ export function switchCheck(input: SwitchInput): SwitchResult {
     fromSlips: slipFor.size,
   };
 
-  const correct = salaryTax({ grossSalary: old.gross + next.gross, employerNps: old.employerNps + next.employerNps });
-  const newAlone = salaryTax({ grossSalary: next.gross, employerNps: next.employerNps });
+  // Employer NPS paid outside salary is salary and a deduction at once, so it adds nothing to taxable pay
+  // (up to its 14% limit): it is added to the year's salary and taken off again.
+  const correct = salaryTax({ grossSalary: old.gross + next.gross + old.employerNps + next.employerNps, employerNps: old.employerNps + next.employerNps });
+  const newAlone = salaryTax({ grossSalary: next.gross + next.employerNps, employerNps: next.employerNps });
   const projectedCut = old.tds + next.tdsProjected;
   const gap = correct.total - projectedCut;
 
@@ -245,4 +246,17 @@ export function isoToOrder(iso: string): number | null {
   if (!m) return null;
   const month = Number(m[2]);
   return month >= 1 && month <= 12 ? Number(m[1]) * 12 + month - 1 : null;
+}
+
+/**
+ * When the new job's payslip prints the old job's pay and tax (its Form 12B figures), the tax this job
+ * should cut each month: the year's tax on both jobs, less what the old job cut, spread over the months here.
+ */
+export function printedSwitchTds(slip: PayslipRead): { yearTax: number; expectedMonthly: number; employer: string | null } | null {
+  const prev = slip.previous;
+  const current = monthPayOf(slip);
+  const joined = joinedThisYear(slip);
+  if (!prev || prev.gross <= 0 || !current || joined === null) return null;
+  const r = switchCheck({ current, joined, old: { gross: prev.gross, tds: prev.tds } });
+  return { yearTax: r.correct.total, expectedMonthly: Math.max(0, r.correct.total - prev.tds) / r.next.months, employer: prev.employer };
 }

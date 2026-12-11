@@ -3,7 +3,7 @@ import { useId, useMemo, useState } from "react";
 import { ADVANCE_MAX, fnfEstimate, type FnfLine } from "@/lib/fnf";
 import { rupees } from "@/lib/format";
 import { monthOrder } from "@/lib/payslip";
-import type { Lang, Persona } from "@/lib/personas";
+import { regularEarnings, type Lang, type Persona } from "@/lib/personas";
 import { Icon } from "./Icon";
 import { useCountUp } from "./motion";
 import { AskAbout, Notice, pick } from "./ui";
@@ -92,8 +92,9 @@ export type LeavingStart = {
 export function Leaving({ persona, lang, onAsk, initial = {} }: { persona: Persona; lang: Lang; onAsk?: (q: string, chipId?: string) => void; initial?: Partial<LeavingStart> }) {
   const t = pick(lang);
   // Pay from the payslip: regular monthly pay (no one-off bonus) and basic + DA.
-  const monthlyGross = persona.earnings.reduce((s, e) => s + e.amount, 0) - (persona.oneOff ?? 0);
-  const monthlyBasicDa = persona.earnings.filter((e) => e.key === "basic" || e.key === "da").reduce((s, e) => s + e.amount, 0);
+  const regular = regularEarnings(persona);
+  const monthlyGross = regular.reduce((s, e) => s + e.amount, 0);
+  const monthlyBasicDa = regular.filter((e) => e.key === "basic" || e.key === "da").reduce((s, e) => s + e.amount, 0);
 
   const [joined, setJoined] = useState(initial.joined ?? persona.slip.joined ?? "");
   const [lastDay, setLastDay] = useState(initial.lastDay ?? defaultLastDay(persona.month));

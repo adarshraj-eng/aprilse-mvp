@@ -1,12 +1,16 @@
 // Tax Passport: a record of this tax year's pay and tax, job by job, that a person can hand to a new
 // employer's HR. It covers what Form 12B asks for (salary, professional tax, PF, tax cut) and adds
 // where the person stands on the slabs, so the new employer can cut the right tax from the first month.
-import { monthOrder, type PayslipRead } from "./payslip";
+import { monthOrder, type PayslipRead, regularMonthly, taxableMonthly } from "./payslip";
 import { RULES, taxOnIncome } from "./tax";
 import { aprilOf, joinedThisYear, monthPayOf, monthsBetween, switchCheck, taxYearLabel, taxYearOf, type SwitchResult } from "./switch";
 
 export type Stint = {
   kind: "previous" | "current";
+  /** The employer's name, as read from this job's payslips, when they print it. */
+  employer: string | null;
+  /** Taken from the previous-employer figures printed on the new job's payslip, not from old payslips. */
+  fromNewSlip?: boolean;
   /** First and last month, as month numbers (year × 12 + month index). */
   from: number;
   to: number;
@@ -72,14 +76,14 @@ function stintOf(kind: Stint["kind"], slips: PayslipRead[], from: number, to: nu
   const plain = known.filter((s) => !s.earnings.some((e) => e.oneOff));
   const basis = plain.length ? plain : known;
   const avg = (f: (s: PayslipRead) => number) => (basis.length ? basis.reduce((t, s) => t + f(s), 0) / basis.length : 0);
-  const regular = (s: PayslipRead) => s.grossMonthly - s.earnings.filter((e) => e.oneOff).reduce((t, e) => t + e.amount, 0);
+  const regular = (s: PayslipRead) => regularMonthly(s);
   const est = { gross: avg(regular), pf: avg((s) => lineSum(s, "pf")), pt: avg((s) => lineSum(s, "pt")), nps: avg((s) => s.employerNps), tds: avg((s) => s.tds) };
 
   let gross = 0, pf = 0, pt = 0, nps = 0, tds = 0, estimated = 0;
   for (const o of monthsBetween(from, to)) {
     const s = byMonth.get(o);
     if (s) {
-      gross += s.grossMonthly;
+      gross += taxableMonthly(s);
       pf += lineSum(s, "pf");
       pt += lineSum(s, "pt");
       nps += s.employerNps;
@@ -94,8 +98,12 @@ function stintOf(kind: Stint["kind"], slips: PayslipRead[], from: number, to: nu
     }
   }
   gross = round(gross);
+  // The name most of this job's payslips print.
+  const names = known.map((s) => s.employer?.trim()).filter((n): n is string => Boolean(n));
+  const employer = names.sort((a, b) => names.filter((n) => n === b).length - names.filter((n) => n === a).length)[0] ?? null;
   return {
     kind,
+    employer,
     from,
     to,
     months: to - from + 1,
@@ -177,6 +185,25 @@ export function passportFor(library: PayslipRead[], active: PayslipRead, oldSlip
     const orders = before.map((s) => monthOrder(s.month)!);
     // Only the months between the first and last payslip of the old job: a gap before the new job isn't pay.
     stints.push(stintOf("previous", before, Math.min(...orders), Math.max(...orders)));
+  } else if (currentFrom > april && active.previous && active.previous.gross > 0) {
+    // No old payslips, but the new payslip prints the old job's pay and tax (its Form 12B figures).
+    const pv = active.previous;
+    stints.push({
+      kind: "previous",
+      employer: pv.employer,
+      from: april,
+      to: currentFrom - 1,
+      months: currentFrom - april,
+      estimated: 0,
+      slips: 0,
+      fromNewSlip: true,
+      gross: round(pv.gross),
+      stdDeduction: Math.min(RULES.standardDeduction, pv.gross),
+      pf: 0,
+      pt: round(pv.pt),
+      employerNps: 0,
+      tds: round(pv.tds),
+    });
   }
   stints.push(stintOf("current", mine.filter((s) => monthOrder(s.month)! >= currentFrom), currentFrom, at));
 
@@ -187,7 +214,8 @@ export function passportFor(library: PayslipRead[], active: PayslipRead, oldSlip
     employerNps: stints.reduce((t, s) => t + s.employerNps, 0),
     tds: stints.reduce((t, s) => t + s.tds, 0),
   };
-  const taxableSoFar = Math.max(0, total.gross - Math.min(RULES.standardDeduction, total.gross) - total.employerNps);
+  // Employer NPS paid outside salary is never in "salary paid", so it isn't taken off again.
+  const taxableSoFar = Math.max(0, total.gross - Math.min(RULES.standardDeduction, total.gross));
   const switched = currentFrom > april;
   const prev = stints.find((s) => s.kind === "previous");
 

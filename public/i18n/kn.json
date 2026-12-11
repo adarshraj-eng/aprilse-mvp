@@ -880,5 +880,9 @@
  "{0} days": "{0} ದಿನ",
  "{0} of {1} months read from payslips; {2} filled in from them.": "{1} ತಿಂಗಳಲ್ಲಿ {0} ಪೇಸ್ಲಿಪ್‌ಗಳಿಂದ ಓದಲಾಗಿದೆ; {2} ಅವುಗಳಿಂದ ತುಂಬಿಸಲಾಗಿದೆ.",
  "Previous employer · {0} {1} to {2} {3}": "ಹಿಂದಿನ ಉದ್ಯೋಗದಾತ · {0} {1} ರಿಂದ {2} {3} ರವರೆಗೆ",
- "This employer · {0} {1} to {2} {3}": "ಈ ಉದ್ಯೋಗದಾತ · {0} {1} ರಿಂದ {2} {3} ರವರೆಗೆ"
+ "This employer · {0} {1} to {2} {3}": "ಈ ಉದ್ಯೋಗದಾತ · {0} {1} ರಿಂದ {2} {3} ರವರೆಗೆ",
+ "Filled in from the previous-employer figures printed on your new payslip. Change them if Form {0} says otherwise.": "ನಿಮ್ಮ ಹೊಸ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಮುದ್ರಿತವಾದ ಹಿಂದಿನ ಉದ್ಯೋಗದಾತರ ಅಂಕಿಗಳಿಂದ ತುಂಬಲಾಗಿದೆ. Form {0} ಬೇರೆ ಹೇಳಿದರೆ ಬದಲಾಯಿಸಿ.",
+ "As printed on your new payslip (the previous-employer figures it uses for your tax).": "ನಿಮ್ಮ ಹೊಸ ಸಂಬಳ ಚೀಟಿಯಲ್ಲಿ ಮುದ್ರಿತವಾದಂತೆ (ನಿಮ್ಮ ತೆರಿಗೆಗೆ ಅದು ಬಳಸುವ ಹಿಂದಿನ ಉದ್ಯೋಗದಾತರ ಅಂಕಿಗಳು).",
+ "{0} tax cut this month; about {1} would be enough, counting your old job's pay and tax.": "ಈ ತಿಂಗಳು {0} ತೆರಿಗೆ ಕಡಿತವಾಗಿದೆ; ಹಿಂದಿನ ಕೆಲಸದ ಸಂಬಳ ಮತ್ತು ತೆರಿಗೆ ಸೇರಿಸಿದರೆ ಸುಮಾರು {1} ಸಾಕಾಗುತ್ತಿತ್ತು.",
+ "Paid back against your bills, outside your salary. It isn't taxed.": "ನಿಮ್ಮ ಬಿಲ್‌ಗಳಿಗೆ ಮರುಪಾವತಿಸಿದ ಹಣ, ಸಂಬಳದ ಹೊರಗೆ. ಇದಕ್ಕೆ ತೆರಿಗೆ ಇಲ್ಲ."
 }
