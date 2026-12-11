@@ -134,10 +134,10 @@ describe("what the screens say about them", () => {
       const p = personaFromSlip(await slipOf(f));
       return statusLabel(p, paydaySummary(p)).en;
     };
-    expect(await label("u10-old-regime.pdf")).toBe("old regime");
-    expect(await label("u11-relief-zone.pdf")).toBe("tax due later");
-    expect(await label("u03-label-value-text.pdf")).toBe("extra tax cut");
-    expect(await label("u06-bonus-and-arrears.pdf")).toBe("check tax cut");
+    expect(await label("u10-old-regime.pdf")).toBe("Old regime");
+    expect(await label("u11-relief-zone.pdf")).toBe("Tax due later");
+    expect(await label("u03-label-value-text.pdf")).toBe("Extra tax cut");
+    expect(await label("u06-bonus-and-arrears.pdf")).toBe("Check tax cut");
   });
 
   it("the confirm screen explains a bonus month and an old-regime slip", async () => {

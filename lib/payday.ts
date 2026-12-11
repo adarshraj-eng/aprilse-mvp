@@ -116,11 +116,11 @@ export function annualBills(p: Persona): number {
 
 /** The short label on the status chip: what is actually going on, not just the colour. */
 export function statusLabel(p: Persona, s: PaydaySummary): Bilingual {
-  if (p.regime === "old") return { en: "old regime", hi: "पुरानी व्यवस्था" };
-  if (s.tds.status === "wrongly-cut") return { en: "check tax cut", hi: "टैक्स जाँचें" };
-  if (s.tds.status === "too-low") return { en: "tax due later", hi: "टैक्स बाद में कटेगा" };
-  if (s.tds.status === "too-high") return { en: "extra tax cut", hi: "ज़्यादा टैक्स कटा" };
-  return s.colour === "amber" ? { en: "money to save", hi: "पैसा बचेगा" } : { en: "tax ok", hi: "टैक्स ठीक" };
+  if (p.regime === "old") return { en: "Old regime", hi: "पुरानी व्यवस्था" };
+  if (s.tds.status === "wrongly-cut") return { en: "Check tax cut", hi: "टैक्स जाँचें" };
+  if (s.tds.status === "too-low") return { en: "Tax due later", hi: "टैक्स बाद में कटेगा" };
+  if (s.tds.status === "too-high") return { en: "Extra tax cut", hi: "ज़्यादा टैक्स कटा" };
+  return s.colour === "amber" ? { en: "Money to save", hi: "पैसा बचेगा" } : { en: "Tax OK", hi: "टैक्स ठीक" };
 }
 
 export function paydaySummary(p: Persona): PaydaySummary {
@@ -248,8 +248,8 @@ export function paydaySummary(p: Persona): PaydaySummary {
     step = {
       title: { en: "Questions about your payslip?", hi: "सैलरी स्लिप पर कोई सवाल?" },
       body: {
-        en: "Ask AprilSe in English or Hindi. It answers from your own payslip.",
-        hi: "AprilSe से अंग्रेज़ी या हिंदी में पूछें। जवाब आपकी अपनी सैलरी स्लिप से मिलेगा।",
+        en: "Ask AprilSe in your language. It answers from your own payslip.",
+        hi: "AprilSe से अपनी भाषा में पूछें। जवाब आपकी अपनी सैलरी स्लिप से मिलेगा।",
       },
       screen: "ask",
     };
@@ -270,7 +270,7 @@ export function paydaySummary(p: Persona): PaydaySummary {
       )} होगा; पुरानी व्यवस्था में यह आपके किराए, निवेश और छूट पर निर्भर करता है।`,
     };
     step = {
-      title: { en: "Old or new regime: which is better for you?", hi: "पुरानी या नई व्यवस्था: आपके लिए कौन बेहतर?" },
+      title: { en: "Old or new regime: Which is better for you?", hi: "पुरानी या नई व्यवस्था: आपके लिए कौन बेहतर?" },
       body:
         tax.total === 0
           ? {

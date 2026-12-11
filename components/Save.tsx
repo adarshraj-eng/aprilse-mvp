@@ -57,50 +57,84 @@ export function Save({
   const cut = summary.tds.actualMonthly;
 
   const choices = [
-    { value: today, en: `today · ${lakhs(today)}`, hi: `अभी · ${lakhs(today)}` },
+    { value: today, en: `Today`, hi: `अभी` },
     ...(raise
       ? [
           {
             value: raise.newAnnualGross,
-            en: `after raise · ${lakhs(raise.newAnnualGross)}`,
-            hi: `बढ़ोतरी के बाद · ${lakhs(raise.newAnnualGross)}`,
+            en: `After raise`,
+            hi: `बढ़ोतरी के बाद`,
           },
         ]
       : []),
     ...(salary !== today && salary !== raise?.newAnnualGross
-      ? [{ value: salary, en: `your plan · ${lakhs(salary)}`, hi: `आपका प्लान · ${lakhs(salary)}` }]
+      ? [{ value: salary, en: `Your plan`, hi: `आपका प्लान` }]
       : []),
   ];
 
   return (
     <div className="stack">
       <div>
-        <h1 className="greeting">{t("save tax", "टैक्स बचाएँ")}</h1>
+        <h1 className="greeting">{t("Save tax", "टैक्स बचाएँ")}</h1>
         <p className="muted small">
           {t(`Ways to save on ${lakhs(salary)} a year, best first.`, `${lakhs(salary)} सालाना पर बचत के तरीके, सबसे अच्छा पहले।`)}
         </p>
       </div>
 
       {choices.length > 1 && (
-        <div className="segmented" role="group" aria-label={t("Which salary", "कौन सी सैलरी")}>
-          {choices.map((c) => (
-            <button key={c.value} type="button" aria-pressed={salary === c.value} onClick={() => setSalary(c.value)}>
-              {c[lang]}
-            </button>
-          ))}
+        <div className="salary-tiles" role="group" aria-label={t("Which salary", "कौन सी सैलरी")}>
+          {choices.map((c) => {
+            const tx = salaryTax({ grossSalary: c.value }).total;
+            return (
+              <button key={c.value} type="button" className="salary-tile" aria-pressed={salary === c.value} onClick={() => setSalary(c.value)}>
+                <span className="salary-tile-name">{c[lang]}</span>
+                <span className="salary-tile-amount">{lakhs(c.value)}</span>
+                <span className={`salary-tile-tax${tx ? "" : " zero"}`}>
+                  {t(`Tax ${rupees(tx)}/yr`, `टैक्स ${rupees(tx)}/साल`)}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
+
+      <nav className="jump-chips" aria-label={t("On this page", "इस पेज पर")}>
+        {[
+          wrongTds && { id: "fix-title", en: "Fix tax cut", hi: "ग़लत कटौती", icon: "shield" as const },
+          { id: "structure", en: "SmartPerks or NPS", hi: "SmartPerks या NPS", icon: "spark" as const },
+          { id: "regime", en: "Old vs new regime", hi: "पुरानी बनाम नई", icon: "swap" as const },
+          buckets && buckets.kind !== "none" && { id: "buckets", en: "Allowance buckets", hi: "भत्ता बकेट", icon: "bank" as const },
+        ]
+          .filter((x): x is { id: string; en: string; hi: string; icon: "shield" | "spark" | "swap" | "bank" } => Boolean(x))
+          .map((j) => (
+            <a
+              key={j.id}
+              href={`#${j.id}`}
+              className="jump-chip"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById(j.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+            >
+              <Icon name={j.icon} size={16} />
+              {j[lang]}
+            </a>
+          ))}
+      </nav>
 
       {wrongTds && (
         <section className="card" aria-labelledby="fix-title">
           <h2 id="fix-title" className="section-title">
-            {t("1 · fix this first", "1 · पहले यह ठीक करें")}
+            {t("Fix this first", "पहले यह ठीक करें")}
           </h2>
           <Notice colour="red" title={t(`${rupees(cut)} cut that you don't owe`, `${rupees(cut)} कटे, जो बनते ही नहीं`)}>
             {summary.message[lang]}
           </Notice>
           <p className="eyebrow spaced">{t("Your note to HR", "HR को आपका नोट")}</p>
-          <blockquote className="quote">{hrTdsText(persona, cut)}</blockquote>
+          {/* The note goes to HR, so it stays in English in every language. */}
+          <blockquote className="quote" translate="no" lang="en">
+            {hrTdsText(persona, cut)}
+          </blockquote>
           <p className="muted small">
             {t(
               "What's already cut comes back when you file your return after the year ends (usually by 31 July).",
@@ -131,7 +165,7 @@ export function Save({
 
       {allowances > 0 && isToday && tax > 0 ? (
         <>
-          <section className="card">
+          <section className="card" id="structure">
             <Perks persona={persona} lang={lang} onSent={onSent} />
           </section>
           <details className="more">
@@ -142,13 +176,16 @@ export function Save({
           </details>
         </>
       ) : (
-        <section className="card">
+        <section className="card" id="structure">
           <Nps key={salary} persona={persona} lang={lang} salary={salary} onSent={onSent} />
         </section>
       )}
 
       {persona.regime !== "old" && <Regime persona={persona} lang={lang} />}
 
+      {buckets && (
+        <div id="buckets" className="anchor-target" />
+      )}
       {buckets && (
         <Buckets plan={buckets} spent={spent} month={persona.month} soFar={soFar} oldRegime={persona.regime === "old"} lang={lang} onSpent={onSpent} />
       )}
@@ -161,7 +198,7 @@ export function Save({
         />
       ) : (
         <AskAbout
-          question={t("SmartPerks or NPS: which suits me?", "SmartPerks या NPS: मेरे लिए क्या ठीक है?")}
+          question={t("SmartPerks or NPS: Which suits me?", "SmartPerks या NPS: मेरे लिए क्या ठीक है?")}
           chipId="perks-or-nps"
           onAsk={onAsk}
         />
@@ -169,7 +206,7 @@ export function Save({
 
       {sent && (
         <button type="button" className="primary wide" onClick={() => go("home")}>
-          {t("done: back to home", "पूरा: होम पर जाएँ")}
+          {t("Done: Back to home", "पूरा: होम पर जाएँ")}
           <Icon name="next" />
         </button>
       )}

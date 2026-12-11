@@ -1,0 +1,133 @@
+// The hook: the one number shown full screen right after the person confirms their payslip,
+// which then shrinks into the header pill and stays there. Every number comes from the tax engine.
+import { rupees } from "./format";
+import { forYou } from "./foryou";
+import { paydaySummary, statusLabel, type CheckColour, type PaydaySummary, type Screen } from "./payday";
+import type { Persona } from "./personas";
+
+type W = { en: string; hi: string };
+
+export type Hook = {
+  colour: CheckColour;
+  /** The big number, and what it is per. */
+  amount: number;
+  per: "year" | "month" | null;
+  eyebrow: W;
+  title: W;
+  body: W;
+  /** Tax for the year now and after the suggested change, when there is one. */
+  bars: { now: number; after: number } | null;
+  cta: W;
+  screen: Screen;
+  /** Header pill: the status, and the saving when there is one. */
+  status: W;
+  saving: W | null;
+};
+
+export function hookFor(p: Persona, s: PaydaySummary = paydaySummary(p)): Hook {
+  const f = forYou(p);
+  const saveYear = f.hasTax ? Math.max(0, f.taxNow - f.taxAfter) : 0;
+  const status = statusLabel(p, s);
+  const saving: W | null = saveYear > 0 ? { en: `Save ${rupees(saveYear)}/yr`, hi: `${rupees(saveYear)}/साल बचाएँ` } : null;
+  const cut = s.tds.actualMonthly;
+  const expected = s.tds.expectedMonthly;
+  const base = { status, saving };
+
+  if (s.tds.status === "wrongly-cut" && p.regime !== "old") {
+    return {
+      ...base,
+      colour: "red",
+      amount: cut,
+      per: "month",
+      eyebrow: { en: `Tax check · ${p.month}`, hi: `टैक्स जाँच · ${p.month}` },
+      title: { en: `${rupees(cut)} of tax was cut this month that you don't owe`, hi: `इस महीने ${rupees(cut)} टैक्स कटा, जो बनता ही नहीं` },
+      body: {
+        en: "On this salary your tax for the year is ₹0. Ask HR to stop the cut; what's already gone comes back when you file your return.",
+        hi: "इस सैलरी पर साल का टैक्स ₹0 है। HR से कटौती रुकवाएँ; जो कट चुका है वह रिटर्न भरने पर वापस मिलेगा।",
+      },
+      bars: null,
+      cta: { en: "Fix it", hi: "ठीक करें" },
+      screen: "save",
+    };
+  }
+  if (s.tds.status === "too-high") {
+    const extra = Math.max(0, cut - expected);
+    return {
+      ...base,
+      colour: "amber",
+      amount: extra,
+      per: "month",
+      eyebrow: { en: `Tax check · ${p.month}`, hi: `टैक्स जाँच · ${p.month}` },
+      title: {
+        en: `You paid ${rupees(cut)} in tax this month, ${rupees(extra)} more than needed`,
+        hi: `इस महीने आपने ${rupees(cut)} टैक्स दिया, ज़रूरत से ${rupees(extra)} ज़्यादा`,
+      },
+      body:
+        saveYear > 0
+          ? { en: `And you can save ${rupees(saveYear)} a year more with SalarySe benefits.`, hi: `और SalarySe बेनिफ़िट से साल के ${rupees(saveYear)} और बचा सकते हैं।` }
+          : { en: "Ask HR to correct the cut, or claim it back when you file.", hi: "HR से कटौती ठीक करवाएँ, या रिटर्न भरते समय वापस लें।" },
+      bars: saveYear > 0 ? { now: f.taxNow, after: f.taxAfter } : null,
+      cta: { en: "See how to save", hi: "देखें कैसे बचाएँ" },
+      screen: saveYear > 0 ? "foryou" : "save",
+    };
+  }
+  if (saveYear > 0) {
+    const raise = f.at.from;
+    return {
+      ...base,
+      colour: "amber",
+      amount: saveYear,
+      per: "year",
+      eyebrow: raise ? { en: `From ${raise}, after your raise`, hi: `${raise} से, बढ़ोतरी के बाद` } : { en: "Found on your payslip", hi: "आपकी स्लिप में मिला" },
+      title: { en: `You can save ${rupees(saveYear)} a year in tax`, hi: `आप साल में ${rupees(saveYear)} टैक्स बचा सकते हैं` },
+      body: {
+        en: `That's ${rupees(Math.round(saveYear / 12))} a month back in your pocket, without changing your total pay.`,
+        hi: `यानी हर महीने ${rupees(Math.round(saveYear / 12))} आपकी जेब में, कुल सैलरी बदले बिना।`,
+      },
+      bars: { now: f.taxNow, after: f.taxAfter },
+      cta: { en: "Show me how", hi: "दिखाइए कैसे" },
+      screen: "foryou",
+    };
+  }
+  if (p.regime === "old") {
+    return {
+      ...base,
+      colour: "amber",
+      amount: s.annualTax,
+      per: "year",
+      eyebrow: { en: "Old or new regime", hi: "पुरानी या नई व्यवस्था" },
+      title: { en: `On the new regime your tax would be ${rupees(s.annualTax)} a year`, hi: `नई व्यवस्था में आपका टैक्स साल का ${rupees(s.annualTax)} होगा` },
+      body: { en: "Your slip says old regime. Compare both side by side.", hi: "आपकी स्लिप पुरानी व्यवस्था बताती है। दोनों की तुलना करें।" },
+      bars: null,
+      cta: { en: "Compare", hi: "तुलना करें" },
+      screen: "save",
+    };
+  }
+  if (s.tds.status === "too-low") {
+    const short = Math.max(0, expected - cut);
+    return {
+      ...base,
+      colour: "amber",
+      amount: short,
+      per: "month",
+      eyebrow: { en: `Tax check · ${p.month}`, hi: `टैक्स जाँच · ${p.month}` },
+      title: { en: `${rupees(short)} a month less tax was cut than needed`, hi: `ज़रूरत से हर महीने ${rupees(short)} कम टैक्स कटा` },
+      body: { en: "A bigger cut may come in February or March. Plan for it now.", hi: "फ़रवरी या मार्च में बड़ी कटौती हो सकती है। अभी से तैयारी करें।" },
+      bars: null,
+      cta: { en: "See the check", hi: "जाँच देखें" },
+      screen: "payslip",
+    };
+  }
+  return {
+    ...base,
+    colour: "green",
+    amount: 0,
+    per: null,
+    eyebrow: { en: `Tax check · ${p.month}`, hi: `टैक्स जाँच · ${p.month}` },
+    title: s.annualTax === 0 ? { en: "Your tax is ₹0, and nothing was cut wrongly", hi: "आपका टैक्स ₹0 है, और कुछ ग़लत नहीं कटा" } : { en: "Your tax looks right", hi: "आपका टैक्स सही है" },
+    body: s.message,
+    bars: null,
+    cta: { en: "See what SalarySe can do for you", hi: "देखें SalarySe आपके लिए क्या कर सकता है" },
+    screen: "foryou",
+  };
+}

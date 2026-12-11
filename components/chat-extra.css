@@ -1,0 +1,502 @@
+/* Ask AprilSe extras: attachments, web sources, and the Talk to a CA flow with its printable case brief.
+   Colours come only from the variables in app/globals.css (and system colours for print). */
+
+/* ---------- Attachments ---------- */
+.attach-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 100px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.attach-button:hover:not(:disabled),
+.attach-button-text:hover:not(:disabled) {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.attach-button-text {
+  border: 1px solid var(--line);
+}
+.attach-tray {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.attach-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.attach-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 4px 4px 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  background: var(--surface);
+  font-size: 13px;
+}
+.attach-thumb,
+.attach-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 100px;
+  background-color: var(--surface-2);
+  background-size: cover;
+  background-position: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.attach-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+.attach-remove {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 100px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.attach-remove:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.attach-note {
+  font-size: 12px;
+  color: var(--faint);
+}
+.attach-error {
+  font-size: 13px;
+  color: var(--red);
+}
+.bubble-files {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.bubble-files li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 100px;
+}
+.bubble-files span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Web sources under a live AI answer ---------- */
+.sources {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.sources-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.sources ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.sources a {
+  display: inline-block;
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--lime);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Talk to a CA ---------- */
+.ca-flow {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 8px;
+}
+.ca-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ca-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.ca-bars li {
+  height: 4px;
+  border-radius: 100px;
+  background: var(--surface-2);
+}
+.ca-bars li[data-done="true"] {
+  background: var(--lime);
+}
+.demo-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 100px;
+  background: var(--amber-bg);
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.ca-title:focus {
+  outline: none;
+}
+.ca-title:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+.ca-field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ca-label {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ca-topics .chip[aria-pressed="true"] {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--on-lime);
+  font-weight: 700;
+}
+.ca-textarea {
+  width: 100%;
+  min-height: 104px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 12px 14px;
+  font: inherit;
+  line-height: 1.45;
+}
+.ca-textarea::placeholder {
+  color: var(--faint);
+}
+.ca-textarea[aria-invalid="true"] {
+  border-color: var(--amber);
+}
+.ca-hint {
+  font-size: 13px;
+  color: var(--amber);
+}
+.ca-hint-warn {
+  color: var(--red);
+}
+.ca-attach-row {
+  display: flex;
+}
+.ca-actions {
+  margin-top: 4px;
+}
+.ca-actions .primary {
+  align-self: auto;
+}
+.ca-days {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ca-day {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  margin: 0;
+  padding: 10px 12px 12px;
+  min-width: 0;
+}
+.ca-day legend {
+  padding: 0 4px;
+}
+.ca-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.ca-slot {
+  position: relative;
+  display: inline-flex;
+}
+.ca-slot input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.ca-slot span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  background: var(--surface-2);
+  font-size: 14px;
+}
+.ca-slot input:checked + span {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--on-lime);
+  font-weight: 700;
+}
+.ca-slot input:focus-visible + span {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+.ca-slot:hover span {
+  border-color: var(--lime);
+}
+.ca-share-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ca-when {
+  padding: 10px 14px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+}
+.ca-done {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  background: var(--green-bg);
+}
+.ca-done-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 100px;
+  background: var(--green);
+  color: var(--on-lime);
+}
+
+/* The case brief: a one-page document */
+.ca-brief {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg-raised);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 14px;
+}
+.ca-brief h4,
+.ca-brief h5 {
+  margin: 0;
+}
+.ca-brief-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ca-brief-brand {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lime);
+}
+.ca-brief-title {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--text);
+}
+.ca-brief-meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ca-brief-demo {
+  font-size: 12px;
+  color: var(--amber);
+}
+.ca-brief section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ca-brief h5 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.ca-brief ul,
+.ca-brief ol {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ca-brief-first {
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--lime);
+}
+.ca-brief-first h5 {
+  color: var(--lime);
+}
+.ca-brief-rows {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.ca-brief-rows div {
+  display: grid;
+  grid-template-columns: minmax(110px, 38%) minmax(0, 1fr);
+  gap: 10px;
+}
+.ca-brief-rows dt {
+  color: var(--muted);
+}
+.ca-brief-rows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ca-brief-foot {
+  font-size: 12px;
+  color: var(--faint);
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* The print copy of the brief is hidden on screen; it only shows when printing. */
+.ca-print {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ca-flow {
+    animation: ca-in 0.22s ease-out;
+  }
+  @keyframes ca-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Download brief (PDF): print only the brief, black on white. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html:has(body > .ca-print),
+  body:has(> .ca-print) {
+    background: Canvas !important;
+    color: CanvasText !important;
+    color-scheme: light;
+  }
+  body:has(> .ca-print) > :not(.ca-print) {
+    display: none !important;
+  }
+  .ca-print {
+    display: block !important;
+    color: CanvasText;
+    background: Canvas;
+  }
+  .ca-print .ca-brief {
+    border: 0;
+    padding: 0;
+    background: Canvas;
+    color: CanvasText;
+    font-size: 11pt;
+    gap: 10pt;
+  }
+  .ca-print .ca-brief-brand,
+  .ca-print .ca-brief-title,
+  .ca-print .ca-brief-first h5,
+  .ca-print .ca-brief-demo {
+    color: CanvasText;
+  }
+  .ca-print .ca-brief-meta,
+  .ca-print .ca-brief h5,
+  .ca-print .ca-brief-rows dt,
+  .ca-print .ca-brief-foot {
+    color: GrayText;
+  }
+  .ca-print .ca-brief-head,
+  .ca-print .ca-brief-foot {
+    border-color: GrayText;
+  }
+  .ca-print .ca-brief-first {
+    border: 1.5pt solid CanvasText;
+  }
+  .ca-print section {
+    break-inside: avoid;
+  }
+}

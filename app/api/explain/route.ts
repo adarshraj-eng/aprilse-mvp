@@ -1,7 +1,7 @@
 import { ThinkingLevel } from "@google/genai";
 import { NextResponse } from "next/server";
 import { askGemini, cacheGet, cacheSet, clientIp, rateLimited, systemPrompt } from "@/lib/ai";
-import { parseLang, parsePersona, type AiReply, type FallbackReason } from "@/lib/api-types";
+import { parseLang, parsePersona, parseReplyLang, type AiReply, type FallbackReason } from "@/lib/api-types";
 import { payslipExplanation } from "@/lib/explain";
 import { buildFacts, unknownAmounts } from "@/lib/facts";
 import { paydaySummary } from "@/lib/payday";
@@ -22,8 +22,9 @@ export async function POST(req: Request) {
   }
   const persona = parsePersona(body.payslip);
   const lang = parseLang(body.lang);
-  if (!persona || !lang) {
-    return NextResponse.json({ error: "Need a payslip and lang (en or hi)." }, { status: 400 });
+  const replyLang = parseReplyLang(body.replyLang);
+  if (!persona || !lang || replyLang === null) {
+    return NextResponse.json({ error: "Need a payslip, lang (en or hi) and replyLang (optional) as one of the app's languages." }, { status: 400 });
   }
 
   const fallback = (reason: FallbackReason) =>
@@ -33,14 +34,14 @@ export async function POST(req: Request) {
       reason,
     });
   // The explanation depends only on the person and language, so it is asked for once.
-  const cacheKey = `explain:${persona.id}:${lang}`;
+  const cacheKey = `explain:${persona.id}:${lang}:${replyLang ?? lang}`;
   const cached = cacheGet(cacheKey);
   if (cached) return NextResponse.json<AiReply>({ reply: cached, source: "ai" });
   if (rateLimited(clientIp(req))) return fallback("rate-limit");
 
   const facts = buildFacts(persona);
   // A plain explanation needs little reasoning, so minimal thinking keeps it fast.
-  const result = await askGemini(systemPrompt(facts, lang), [{ role: "user", parts: [{ text: ASK[lang] }] }], {
+  const result = await askGemini(systemPrompt(facts, lang, { replyLang }), [{ role: "user", parts: [{ text: ASK[lang] }] }], {
     thinking: ThinkingLevel.MINIMAL,
   });
   if ("error" in result) return fallback(result.error);

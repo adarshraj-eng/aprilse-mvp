@@ -97,7 +97,7 @@ export function forYou(p: Persona): ForYou {
     const line = onSlipBy.get(perk);
     if (!line) continue;
     const name = line.labels.length === 1 ? line.labels[0] : line.labels.join(" + ");
-    save.push({ key: perk, title: PERK_TITLE[perk], monthly: line.amount, onSlip: true, share: 1, from: { en: `all of ${name}`, hi: `पूरा ${name}` } });
+    save.push({ key: perk, title: PERK_TITLE[perk], monthly: line.amount, onSlip: true, share: 1, from: { en: `All of ${name}`, hi: `पूरा ${name}` } });
   }
 
   // Categories the employer can add, carved out of the special allowance while it lasts.
@@ -114,7 +114,7 @@ export function forYou(p: Persona): ForYou {
       onSlip: false,
       share: amount / flexible,
       from: { en: `${pct}% of Special Allowance`, hi: `विशेष भत्ते का ${pct}%` },
-      note: { en: "suggested amount", hi: "सुझाई गई रकम" },
+      note: { en: "Suggested amount", hi: "सुझाई गई रकम" },
     });
   };
   if (flexible > 0) {
@@ -134,8 +134,8 @@ export function forYou(p: Persona): ForYou {
       monthly: npsRoom,
       onSlip: false,
       share: basicMonthly ? npsRoom / basicMonthly : 0,
-      from: already ? { en: "room left up to 14% of Basic", hi: "मूल वेतन के 14% तक बची जगह" } : { en: "14% of Basic", hi: "मूल वेतन का 14%" },
-      note: { en: "locked till 60", hi: "60 साल तक लॉक" },
+      from: already ? { en: "Room left up to 14% of Basic", hi: "मूल वेतन के 14% तक बची जगह" } : { en: "14% of Basic", hi: "मूल वेतन का 14%" },
+      note: { en: "Locked till 60", hi: "60 साल तक लॉक" },
     });
 
   save.push({
@@ -144,7 +144,7 @@ export function forYou(p: Persona): ForYou {
     monthly: null,
     onSlip: false,
     share: 0.4,
-    from: { en: "up to 40% more value, via payroll", hi: "पेरोल से, 40% तक ज़्यादा फ़ायदा" },
+    from: { en: "Up to 40% more value, via payroll", hi: "पेरोल से, 40% तक ज़्यादा फ़ायदा" },
   });
 
   const perks = sum(save.filter((c) => c.key !== "nps" && c.monthly).map((c) => c.monthly!));
@@ -169,4 +169,27 @@ export function forYou(p: Persona): ForYou {
     fd: { monthly: saved, yearEnd: saved ? fdYearEnd(saved) : 0 },
     card: { waiverMonthly: Math.round(waiver), shareOfTakeHome: takeHome ? waiver / takeHome : 1, fits: takeHome > 0 && waiver / takeHome <= CARD_MAX_SHARE },
   };
+}
+
+/** Tax and savings when only the picked cards are used: drives the For you ring, bars and FD line as the person picks. */
+export function taxWith(p: Persona, f: ForYou, keys: Iterable<SaveKey>) {
+  const picked = new Set(keys);
+  const chosen = f.save.filter((c) => picked.has(c.key) && c.monthly);
+  const perks = sum(chosen.filter((c) => c.key !== "nps").map((c) => c.monthly!));
+  const nps = chosen.find((c) => c.key === "nps")?.monthly ?? 0;
+  const taxAfter = salaryTax({ grossSalary: f.at.salary, exemptReimbursements: perks * 12, employerNps: nps * 12 }).total;
+  const savedYear = Math.max(0, f.taxNow - taxAfter);
+  const savedMonth = Math.round(savedYear / 12);
+  return { monthly: perks + nps, taxAfter, savedYear, savedMonth, fdYearEnd: savedMonth ? fdYearEnd(savedMonth) : 0 };
+}
+
+/** Month-by-month FD balance for a monthly deposit, for the growth line (12 points). */
+export function fdPath(monthly: number, rate = FD_RATE): number[] {
+  const out: number[] = [];
+  for (let m = 1; m <= 12; m++) {
+    let total = 0;
+    for (let k = 0; k < m; k++) total += monthly * (1 + (rate * (m - k)) / 12);
+    out.push(Math.round(total));
+  }
+  return out;
 }

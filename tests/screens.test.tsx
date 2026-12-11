@@ -19,7 +19,7 @@ describe("Payday Check", () => {
   it("Riya: every line, the explanation and a green check", () => {
     const riya = getPersona("riya");
     const t = text(renderToStaticMarkup(<Payday persona={riya} summary={paydaySummary(riya)} lang="en" />));
-    for (const s of ["AprilSe explains", "Reading your payslip", "Basic Pay", "₹47,500", "Special Allowance", "Provident Fund (PF)", "Income tax (TDS)", "₹89,100", "Tax check: all good", "Show the working"])
+    for (const s of ["AprilSe explains", "Reading your payslip", "Basic Pay", "₹47,500", "Special Allowance", "Provident Fund (PF)", "Income tax (TDS)", "₹89,100", "Tax check: All good", "Show the working"])
       expect(t).toContain(s);
   });
 
@@ -35,7 +35,7 @@ describe("Payday Check", () => {
   it("Arjun: amber check about money to save", () => {
     const arjun = getPersona("arjun");
     const t = text(renderToStaticMarkup(<Payday persona={arjun} summary={paydaySummary(arjun)} lang="en" />));
-    expect(t).toContain("Tax check: money to save");
+    expect(t).toContain("Tax check: Money to save");
     expect(t).toContain("Fuel Allowance");
   });
 });
@@ -83,13 +83,13 @@ describe("Structure check: SmartPerks or NPS", () => {
     expect(t.indexOf("SmartPerks: meals, fuel, phone")).toBeLessThan(t.indexOf("Employer NPS, smallest for ₹0 tax"));
     expect(t).toContain("₹75,000 a year · no lock-in");
     expect(t).toContain("₹94,500 a year");
-    for (const s of ["With SmartPerks", "₹99,375", "₹99,300", "₹6,250", "Cash in hand falls by ₹75 a month.", "Approve and send to HR"]) expect(t).toContain(s);
+    for (const s of ["Into SmartPerks each month", "₹99,375", "₹99,300", "₹6,250", "Cash in hand falls by ₹75 a month.", "Approve and send to HR"]) expect(t).toContain(s);
     expect(t).toContain("Worked out on 2026-27 rules; Budget 2027 could change them.");
   });
 
   it("NPS choice explains the lock-in", () => {
     const t = render({ initialChoice: "npsMin" });
-    expect(t).toContain("With NPS");
+    expect(t).toContain("Into NPS each month");
     expect(t).toContain("until you are 60");
   });
 
@@ -180,13 +180,13 @@ describe("Home: one journey, one next step", () => {
 
   it("Arjun: take-home, progress, and the SmartPerks step", () => {
     const t = home("arjun");
-    for (const s of ["take-home, December 2026", "₹1,00,966", "read", "understand", "save", "done", "your next step", "₹3,500 a month of allowance taxed as salary", "show me", "quick checks"])
+    for (const s of ["Take-home, December 2026", "₹1,00,966", "Read", "Understand", "Save", "Done", "Your next step", "₹3,500 a month of allowance taxed as salary", "Show me", "Quick checks"])
       expect(t).toContain(s);
   });
 
   it("after an approval, Home shows it as done", () => {
     const t = home("riya", { seenPayslip: true, sent: { text: { en: "SmartPerks ₹6,250 a month from April 2027", hi: "" }, ref: "APR-1042" } });
-    expect(t).toContain("done for this month");
+    expect(t).toContain("Done for this month");
     expect(t).toContain("SmartPerks ₹6,250 a month from April 2027");
     expect(t).toContain("Request APR-1042");
   });
@@ -204,7 +204,7 @@ describe("Save tax: every way to save on one screen", () => {
 
   it("Neha: fixing the wrong tax cut comes first, with the note to HR", () => {
     const t = save("neha");
-    expect(t).toContain("1 · fix this first");
+    expect(t).toContain("Fix this first");
     expect(t).toContain("₹1,500 cut that you don't owe");
     expect(t).toContain("Please stop the monthly TDS");
     expect(t.indexOf("fix this first")).toBeLessThan(t.indexOf("No change needed"));
@@ -219,8 +219,8 @@ describe("Save tax: every way to save on one screen", () => {
 
   it("Riya: switch between today and after the raise", () => {
     const t = save("riya", 13_50_000);
-    expect(t).toContain("today · ₹11.4L");
-    expect(t).toContain("after raise · ₹13.5L");
+    expect(t).toContain("Today");
+    expect(t).toContain("After raise");
     expect(t).toContain("Ways to save on ₹13.5L a year");
     expect(t).toContain("₹75,000 a year · no lock-in");
   });
@@ -229,19 +229,19 @@ describe("Save tax: every way to save on one screen", () => {
 describe("First page: what AprilSe is, with a compact upload up top", () => {
   it("explains AprilSe, shows a sample dashboard from Riya's payslip, and puts a compact upload in the opening section", () => {
     const t = text(renderToStaticMarkup(<Start lang="en" onRead={noop} />));
-    for (const s of ["know your pay.", "keep more of it.", "your dashboard appears here", "Upload a payslip or pick a sample", "what AprilSe does", "reads any payslip", "checks your tax", "suggests one step", "answers your questions", "how it works", "Approve one step", "upload payslip", "choose file", "PDF, Word, photo or scan", "Take a photo of your payslip", "or try a sample:", "Riya", "Arjun", "Neha", "all 9", "Samples are made-up payslips"])
+    for (const s of ["Know your pay.", "Keep more of it.", "Your dashboard appears here", "Upload a payslip or pick a sample", "What AprilSe does", "Reads any payslip", "Checks your tax", "Suggests one step", "Answers your questions", "How it works", "Approve one step", "Upload payslip", "Choose file", "PDF, Word, photo or scan", "Take a photo of your payslip", "Or try a sample:", "Riya", "Arjun", "Neha", "All 9", "Samples are made-up payslips"])
       expect(t).toContain(s);
-    expect(t.indexOf("upload payslip")).toBeLessThan(t.indexOf("what AprilSe does"));
+    expect(t.indexOf("Upload payslip")).toBeLessThan(t.indexOf("What AprilSe does"));
     expect(t).not.toContain("check your payslip");
     // Nothing is preloaded: no sample's numbers until the person picks one.
     expect(t).not.toContain("₹89,100");
-    expect(t).not.toContain("open my dashboard");
+    expect(t).not.toContain("Open my dashboard");
   });
 
   it("after a payslip is read, the card shows its own numbers and opens only on request", () => {
     const arjunSlip = getPersona("arjun").slip;
     const t = text(renderToStaticMarkup(<DashboardCard slips={[arjunSlip]} lang="en" onOpen={noop} />));
-    for (const s of ["your dashboard · Arjun, December 2026", "₹1,00,966", "pay ₹1,08,333", "your next step", "₹3,500 a month of allowance taxed as salary", "Tax check: money to save", "open my dashboard"])
+    for (const s of ["Your dashboard · Arjun, December 2026", "₹1,00,966", "Pay ₹1,08,333", "Your next step", "₹3,500 a month of allowance taxed as salary", "Tax check: Money to save", "Open my dashboard"])
       expect(t).toContain(s);
     const nov = { ...arjunSlip, month: "November 2026" };
     const many = text(renderToStaticMarkup(<DashboardCard slips={[nov, arjunSlip]} lang="en" onOpen={noop} />));
@@ -278,24 +278,24 @@ describe("Allowance buckets on Home and in Save tax", () => {
 
   it("Home shows what's left to spend tax-free, from the payslip, and the months uploaded", () => {
     const t = home("arjun");
-    for (const s of ["allowance buckets", "from your December 2026 payslip", "₹1,201", "left to spend tax-free this month", "Fuel", "₹500 of ₹2,000 left", "Phone", "₹701 of ₹1,500 left", "6 payslips uploaded: ₹21,000 of fuel and phone allowance was taxed as salary.", "Used fully, tax goes from ₹26,000 to ₹0 a year.", "see buckets"])
+    for (const s of ["Allowance buckets", "From your December 2026 payslip", "₹1,201", "left to spend tax-free this month", "Fuel", "₹500 of ₹2,000 left", "Phone", "₹701 of ₹1,500 left", "6 payslips uploaded: ₹21,000 of fuel and phone allowance was taxed as salary.", "Used fully, tax goes from ₹26,000 to ₹0 a year.", "See buckets"])
       expect(t).toContain(s);
   });
 
   it("Home shows buckets planned for a raise, and none when tax is already ₹0", () => {
-    expect(home("riya")).toContain("planned for your raise, from April 2027");
-    expect(home("sunita")).not.toContain("allowance buckets");
+    expect(home("riya")).toContain("Planned for your raise, from April 2027");
+    expect(home("sunita")).not.toContain("Allowance buckets");
   });
 
   it("Save tax shows the buckets with the payments to try, labelled as a demo", () => {
     const t = save("arjun");
-    for (const s of ["allowance buckets", "Phase 2 · demo: spends are made up", "₹1,500 spent · ₹500 left of ₹2,000", "try a payment", "pay ₹800 · IndianOil", "pay ₹299 · Airtel", "pay ₹340 · Swiggy", "of tax-free allowance is left"])
+    for (const s of ["Allowance buckets", "Phase 2 · demo: spends are made up", "₹1,500 spent · ₹500 left of ₹2,000", "Try a payment", "Pay ₹800 · IndianOil", "Pay ₹299 · Airtel", "Pay ₹340 · Swiggy", "of tax-free allowance is left"])
       expect(t).toContain(s);
   });
 
   it("Save tax explains suggested buckets and when none are needed, in English and Hindi", () => {
     const meera = save("meera");
-    expect(meera).toContain("suggested from your special allowance");
+    expect(meera).toContain("Suggested from your special allowance");
     expect(meera).toContain("Meals");
     expect(meera).toContain("This split is AprilSe's suggestion");
     expect(save("sunita")).toContain("None needed: your tax is already ₹0");

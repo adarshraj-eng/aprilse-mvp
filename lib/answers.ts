@@ -460,7 +460,7 @@ function answerFor(p: Persona, id: string): Answer | null {
                 c.breakEven,
               )} (rent, 80C savings, health insurance, home-loan interest and the ₹50,000 standard deduction). Your payslip shows ${rupees(
                 c.fromPayslip,
-              )}, so you'd need ${rupees(c.shortBy)} more. Add your rent and savings under 'old or new regime' in Save tax to see both side by side; a CA can confirm.`,
+              )}, so you'd need ${rupees(c.shortBy)} more. Add your rent and savings under 'Old or new regime' in Save tax to see both side by side; a CA can confirm.`,
               hi: `${lakhs(p.annualGross)} पर नई व्यवस्था में साल का टैक्स ${rupees(c.newTax)} है। पुरानी व्यवस्था तभी बेहतर है जब आपकी छूट ${rupees(
                 c.breakEven,
               )} से ज़्यादा हो (किराया, 80C बचत, स्वास्थ्य बीमा, होम लोन ब्याज और ₹50,000 स्टैंडर्ड डिडक्शन)। आपकी स्लिप में ${rupees(
@@ -643,6 +643,38 @@ export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?
     if (a) return a[lang];
   }
   return payslipAnswer(p, question)?.[lang] ?? GENERIC[lang];
+}
+
+/** The question sent when someone attaches a file without typing anything. */
+export const ATTACHMENT_ONLY: Answer = {
+  en: "Please look at the file I attached.",
+  hi: "कृपया मेरी जोड़ी गई फ़ाइल देखें।",
+};
+
+const ATTACHMENT_NOTE: Record<"unavailable" | "unchecked", Answer> = {
+  unavailable: {
+    en: "Reading attachments needs live AI, which isn't available right now, so I couldn't open your file.",
+    hi: "अटैचमेंट पढ़ने के लिए लाइव AI चाहिए, जो अभी उपलब्ध नहीं है, इसलिए मैं आपकी फ़ाइल नहीं खोल पाया।",
+  },
+  unchecked: {
+    en: "I read your file, but my answer had numbers AprilSe couldn't check, so here is AprilSe's own answer.",
+    hi: "मैंने आपकी फ़ाइल पढ़ी, पर मेरे जवाब में ऐसे आँकड़े थे जिन्हें AprilSe जाँच नहीं सका, इसलिए यह AprilSe का अपना जवाब है।",
+  },
+};
+
+const ATTACHMENT_HINT: Answer = {
+  en: "Type your question in words and I'll answer from your payslip, or tap Talk to a CA.",
+  hi: "अपना सवाल लिखकर पूछें, मैं आपकी सैलरी स्लिप से जवाब दूँगा, या 'CA से बात करें' दबाएँ।",
+};
+
+/**
+ * The pre-written answer for a question that came with a screenshot, photo or PDF: it says plainly
+ * that the file wasn't read (or its answer couldn't be checked), then answers the typed words as usual.
+ */
+export function attachmentFallback(p: Persona, question: string, lang: Lang, why: "unavailable" | "unchecked", chipId?: string): string {
+  const note = ATTACHMENT_NOTE[why][lang];
+  const typed = question.trim() !== ATTACHMENT_ONLY.en && question.trim() !== ATTACHMENT_ONLY.hi;
+  return `${note} ${typed ? fallbackAnswer(p, question, lang, chipId) : ATTACHMENT_HINT[lang]}`;
 }
 
 /** Catches PAN, Aadhaar and OTP-like numbers so they are never sent anywhere. */

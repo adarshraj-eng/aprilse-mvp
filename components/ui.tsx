@@ -11,9 +11,9 @@ import { Icon } from "./Icon";
 export const pick = (lang: Lang) => (en: string, hi: string) => (lang === "hi" ? hi : en);
 
 export const COLOUR_LABEL: Record<CheckColour, { en: string; hi: string }> = {
-  green: { en: "Tax check: all good", hi: "टैक्स जाँच: सब ठीक" },
-  amber: { en: "Tax check: money to save", hi: "टैक्स जाँच: पैसा बच सकता है" },
-  red: { en: "Tax check: looks wrongly cut", hi: "टैक्स जाँच: ग़लत कटा लगता है" },
+  green: { en: "Tax check: All good", hi: "टैक्स जाँच: सब ठीक" },
+  amber: { en: "Tax check: Money to save", hi: "टैक्स जाँच: पैसा बच सकता है" },
+  red: { en: "Tax check: Looks wrongly cut", hi: "टैक्स जाँच: ग़लत कटा लगता है" },
 };
 
 export function Notice({ colour, title, children }: { colour: CheckColour; title: string; children: ReactNode }) {

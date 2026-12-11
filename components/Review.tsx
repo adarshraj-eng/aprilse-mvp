@@ -6,10 +6,10 @@ import type { YearSoFar } from "@/lib/year";
 import { Notice, Row, pick } from "./ui";
 
 const YEAR_STATUS: Record<YearSoFar["status"], { colour: "green" | "amber" | "red"; en: string; hi: string }> = {
-  ok: { colour: "green", en: "on track", hi: "सही चल रहा है" },
-  "too-low": { colour: "amber", en: "too little tax cut", hi: "कम टैक्स कटा" },
-  "too-high": { colour: "amber", en: "more tax cut than needed", hi: "ज़रूरत से ज़्यादा टैक्स कटा" },
-  "wrongly-cut": { colour: "red", en: "tax cut that isn't owed", hi: "टैक्स कटा जो बनता नहीं" },
+  ok: { colour: "green", en: "On track", hi: "सही चल रहा है" },
+  "too-low": { colour: "amber", en: "Too little tax cut", hi: "कम टैक्स कटा" },
+  "too-high": { colour: "amber", en: "More tax cut than needed", hi: "ज़रूरत से ज़्यादा टैक्स कटा" },
+  "wrongly-cut": { colour: "red", en: "Tax cut that isn't owed", hi: "टैक्स कटा जो बनता नहीं" },
 };
 
 /** Year so far, shared by the check screen and Home. */
@@ -58,7 +58,7 @@ export function Review({
     <div className="stack">
       <div>
         <h1 className="greeting">
-          {many ? t(`we found ${slips.length} payslips`, `${slips.length} सैलरी स्लिप मिलीं`) : t("here's what we read", "हमने यह पढ़ा")}
+          {many ? t(`We found ${slips.length} payslips`, `${slips.length} सैलरी स्लिप मिलीं`) : t("Here's what we read", "हमने यह पढ़ा")}
         </h1>
         {who && <p className="muted small">{who}</p>}
       </div>
@@ -74,7 +74,7 @@ export function Review({
             <div className="compare-row" key={`${s.month}-${i}`}>
               <span>
                 {s.month ?? t("Month not shown", "महीना नहीं लिखा")}
-                {i === 0 && <span className="tag">{t("latest", "नया")}</span>}
+                {i === 0 && <span className="tag">{t("Latest", "नया")}</span>}
                 {s.source === "ai" && <span className="tag tag-ai">AI</span>}
               </span>
               <span className="amount">{rupees(s.net)}</span>

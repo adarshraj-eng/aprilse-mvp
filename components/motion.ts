@@ -6,9 +6,9 @@ export const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Counts a number up or down when it changes. Shows the final value at once under reduced motion. */
-export function useCountUp(value: number, format: (n: number) => string) {
+export function useCountUp(value: number, format: (n: number) => string, from?: number) {
   const ref = useRef<HTMLSpanElement>(null);
-  const shown = useRef(value);
+  const shown = useRef(from ?? value);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

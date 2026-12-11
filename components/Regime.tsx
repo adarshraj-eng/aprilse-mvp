@@ -2,8 +2,9 @@
 import { useId, useMemo, useState } from "react";
 import { lakhs, rupees } from "@/lib/format";
 import type { Lang, Persona } from "@/lib/personas";
-import { NO_ANSWERS, OLD_RULES, compareRegimes, regimeInputs, type RegimeAnswers } from "@/lib/regime";
+import { NO_ANSWERS, OLD_RULES, compareRegimes, regimeInputs, type RegimeAnswers, type RegimeComparison } from "@/lib/regime";
 import { ZERO_TAX_GROSS } from "@/lib/tax";
+import { Icon } from "./Icon";
 import { Notice, Row, pick } from "./ui";
 
 /** A rupee amount typed by the person; anything that isn't a digit is ignored. */
@@ -43,6 +44,74 @@ function MoneyField({
   );
 }
 
+/** The two regimes side by side: tax a year, money in hand a month, and what the person has to do. */
+function Duel({ c, persona, lang }: { c: RegimeComparison; persona: Persona; lang: Lang }) {
+  const t = pick(lang);
+  const dedMonthly = persona.deductions.reduce((s, d) => s + Math.max(0, d.amount), 0);
+  const inHand = (tax: number) => Math.round(c.salary / 12 - dedMonthly - tax / 12);
+  const max = Math.max(1, c.newTax, c.old.total);
+  const winner = c.better === "old" ? "old" : c.better === "new" || c.newTax === 0 ? "new" : null;
+  const sides = [
+    {
+      key: "new" as const,
+      name: t("New regime", "नई व्यवस्था"),
+      tax: c.newTax,
+      deductions: Math.min(75_000, c.salary),
+      todo: [
+        t("Nothing to submit: No proofs needed", "कुछ जमा नहीं करना: कोई सबूत नहीं"),
+        t("₹75,000 standard deduction, counted for you", "₹75,000 स्टैंडर्ड डिडक्शन, अपने आप"),
+        t("Tax-free up to ₹12.75L salary", "₹12.75L सैलरी तक टैक्स नहीं"),
+      ],
+    },
+    {
+      key: "old" as const,
+      name: t("Old regime", "पुरानी व्यवस्था"),
+      tax: c.old.total,
+      deductions: c.old.deductions,
+      todo: [
+        t("Tell your employer at the start of the year", "साल की शुरुआत में कंपनी को बताएँ"),
+        t("Submit rent receipts and investment proofs", "किराए की रसीदें और निवेश के सबूत दें"),
+        t("Counts HRA, 80C, health cover, home loan, NPS", "HRA, 80C, स्वास्थ्य बीमा, होम लोन, NPS गिने जाते हैं"),
+      ],
+    },
+  ];
+  return (
+    <div className="duel" role="group" aria-label={t("New regime compared with old regime", "नई और पुरानी व्यवस्था की तुलना")}>
+      {sides.map((x) => (
+        <div key={x.key} className={`duel-side${winner === x.key ? " win" : ""}`}>
+          <div className="duel-top">
+            <p className="duel-name">{x.name}</p>
+            {winner === x.key && <span className="duel-badge">{c.better === "same" ? t("Same", "बराबर") : t("Costs less", "कम टैक्स")}</span>}
+          </div>
+          <p className="duel-label">{t("Tax a year", "साल का टैक्स")}</p>
+          <p className="duel-tax">{rupees(x.tax)}</p>
+          <span className="duel-track" aria-hidden="true">
+            <i style={{ width: `${Math.max(2, (x.tax / max) * 100)}%` }} />
+          </span>
+          <div className="duel-facts">
+            <span>
+              {t("In hand a month", "हर महीने हाथ में")}
+              <b>{rupees(inHand(x.tax))}</b>
+            </span>
+            <span>
+              {t("Deductions counted", "गिनी गई छूट")}
+              <b>{rupees(x.deductions)}</b>
+            </span>
+          </div>
+          <ul className="duel-todo">
+            {x.todo.map((d) => (
+              <li key={d}>
+                <Icon name="check" size={14} />
+                {d}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Old or new regime: which costs less tax on this salary. From the payslip alone it gives the
  * break-even (the deductions the old regime needs to win); with rent and savings added it gives both
@@ -62,7 +131,7 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
   const head = (
     <div>
       <h2 id="regime-title" className="section-title">
-        {t("old or new regime", "पुरानी या नई व्यवस्था")}
+        {t("Old or new regime", "पुरानी या नई व्यवस्था")}
       </h2>
       <p className="muted small">
         {t(
@@ -85,6 +154,7 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
             `${lakhs(c.salary)} पर नई व्यवस्था में टैक्स ₹0 है, और पुरानी व्यवस्था इससे कम नहीं हो सकती। ${lakhs(ZERO_TAX_GROSS)} तक नई व्यवस्था हमेशा बेहतर है।`,
           )}
         </Notice>
+        <Duel c={c} persona={persona} lang={lang} />
       </section>
     );
 
@@ -129,31 +199,7 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
         {verdict.body}
       </Notice>
 
-      <div className="compare" role="table" aria-label={t("New regime compared with old regime", "नई और पुरानी व्यवस्था की तुलना")}>
-        <div className="compare-row compare-head" role="row">
-          <span role="columnheader" />
-          <span role="columnheader">{t("New", "नई")}</span>
-          <span role="columnheader">{t("Old", "पुरानी")}</span>
-        </div>
-        <div className="compare-row" role="row">
-          <span role="rowheader">{t("Deductions counted", "गिनी गई छूट")}</span>
-          <span role="cell" className="amount">
-            {rupees(Math.min(75_000, c.salary))}
-          </span>
-          <span role="cell" className="amount">
-            {rupees(c.old.deductions)}
-          </span>
-        </div>
-        <div className="compare-row" role="row">
-          <span role="rowheader">{t("Tax for the year", "साल का टैक्स")}</span>
-          <span role="cell" className={`amount${c.better !== "old" ? " strong" : ""}`}>
-            {rupees(c.newTax)}
-          </span>
-          <span role="cell" className={`amount${c.better === "old" ? " strong" : ""}`}>
-            {rupees(c.old.total)}
-          </span>
-        </div>
-      </div>
+      <Duel c={c} persona={persona} lang={lang} />
 
       <div className="regime-meter">
         <div className="regime-meter-head small">
@@ -180,6 +226,8 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
         </p>
       </div>
 
+      <details className="regime-more" open>
+        <summary>{t("Add your rent and savings to compare properly", "ठीक से तुलना के लिए किराया और बचत जोड़ें")}</summary>
       <div className="regime-form">
         <MoneyField label={t("Rent you pay a month", "हर महीने का किराया")} value={a.rentMonthly} onChange={set("rentMonthly")} />
         <div className="money-field">
@@ -221,6 +269,8 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
           onChange={set("ownNps")}
         />
       </div>
+
+      </details>
 
       <div className="working">
         <button type="button" className="link-button" aria-expanded={working} aria-controls={workingId} onClick={() => setWorking(!working)}>

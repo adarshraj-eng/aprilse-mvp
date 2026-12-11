@@ -16,10 +16,10 @@ import { AskAbout, COLOUR_LABEL, Notice, Row, pick } from "./ui";
 export type SentRequest = { text: { en: string; hi: string }; ref: string };
 
 const QUICK: { id: Screen; icon: IconName; en: string; hi: string }[] = [
-  { id: "payslip", icon: "payslip", en: "payslip", hi: "स्लिप" },
-  { id: "save", icon: "save", en: "save tax", hi: "टैक्स बचाएँ" },
-  { id: "plan", icon: "plan", en: "plan a raise", hi: "बढ़ोतरी" },
-  { id: "ask", icon: "ask", en: "ask", hi: "पूछें" },
+  { id: "payslip", icon: "payslip", en: "Payslip", hi: "स्लिप" },
+  { id: "save", icon: "save", en: "Save tax", hi: "टैक्स बचाएँ" },
+  { id: "plan", icon: "plan", en: "Plan a raise", hi: "बढ़ोतरी" },
+  { id: "ask", icon: "ask", en: "Ask", hi: "पूछें" },
 ];
 
 export function Home({
@@ -59,10 +59,10 @@ export function Home({
 
   // The journey: read (done once the payslip is confirmed) → understand → save → done.
   const stages = [
-    { en: "read", hi: "पढ़ा", done: true },
-    { en: "understand", hi: "समझा", done: seenPayslip },
-    { en: "save", hi: "बचत", done: saveDone },
-    { en: "done", hi: "पूरा", done: seenPayslip && saveDone },
+    { en: "Read", hi: "पढ़ा", done: true },
+    { en: "Understand", hi: "समझा", done: seenPayslip },
+    { en: "Save", hi: "बचत", done: saveDone },
+    { en: "Done", hi: "पूरा", done: seenPayslip && saveDone },
   ];
   const nowIndex = stages.findIndex((s) => !s.done);
 
@@ -72,7 +72,7 @@ export function Home({
       <div className="home-grid">
         <section className="hero" aria-labelledby="takehome-label">
           <p id="takehome-label" className="eyebrow">
-            {t(`take-home, ${persona.month}`, `${persona.month} में हाथ में आए`)}
+            {t(`Take-home, ${persona.month}`, `${persona.month} में हाथ में आए`)}
           </p>
           <p className="big-number">
             <span ref={takeHomeRef}>{rupees(summary.takeHome)}</span>
@@ -85,12 +85,12 @@ export function Home({
           </p>
           <div className="button-row" style={{ marginTop: 10 }}>
             <button type="button" className="secondary" onClick={() => go("payslip")}>
-              {t("payslip explained", "स्लिप समझें")}
+              {t("Payslip explained", "स्लिप समझें")}
             </button>
             {onChangeSlip && (
               <button type="button" className="ghost" onClick={onChangeSlip}>
                 <Icon name="files" size={18} />
-                {t("payslips", "सभी स्लिप")}
+                {t("Payslips", "सभी स्लिप")}
               </button>
             )}
           </div>
@@ -111,7 +111,7 @@ export function Home({
             </ol>
             {sent ? (
               <>
-                <p className="eyebrow">{t("done for this month", "इस महीने का काम पूरा")}</p>
+                <p className="eyebrow">{t("Done for this month", "इस महीने का काम पूरा")}</p>
                 <h2 id="next-step-title" className="step-title">
                   {sent.text[lang]}
                 </h2>
@@ -121,7 +121,7 @@ export function Home({
               </>
             ) : step ? (
               <>
-                <p className="eyebrow">{t("your next step", "आपका अगला कदम")}</p>
+                <p className="eyebrow">{t("Your next step", "आपका अगला कदम")}</p>
                 <h2 id="next-step-title" className="step-title">
                   {step.title[lang]}
                 </h2>
@@ -131,11 +131,11 @@ export function Home({
           </div>
           {sent ? (
             <button type="button" className="lime-strip" onClick={() => go("save")}>
-              {t("see what changes", "देखें क्या बदलेगा")} <Icon name="next" />
+              {t("See what changes", "देखें क्या बदलेगा")} <Icon name="next" />
             </button>
           ) : step ? (
             <button type="button" className="lime-strip" onClick={() => go(step.screen)}>
-              {t("show me", "दिखाएँ")} <Icon name="next" />
+              {t("Show me", "दिखाएँ")} <Icon name="next" />
             </button>
           ) : null}
         </section>
@@ -146,7 +146,7 @@ export function Home({
           </Notice>
           {year && <YearCard year={year} lang={lang} />}
           <button type="button" className="link-button" onClick={() => go("payslip")}>
-            {t("see the working", "पूरा हिसाब देखें")}
+            {t("See the working", "पूरा हिसाब देखें")}
           </button>
         </section>
 
@@ -168,7 +168,7 @@ export function Home({
         {year && year.trend.length > 1 && (
           <section className="card span-all" aria-labelledby="trend-title">
             <h2 id="trend-title" className="section-title">
-              {t("take-home, month by month", "हर महीने हाथ में")}
+              {t("Take-home, month by month", "हर महीने हाथ में")}
             </h2>
             <div className="trend" role="list">
               {year.trend.map((m) => {
@@ -186,7 +186,7 @@ export function Home({
 
         <section className="card" aria-labelledby="quick-title">
           <h2 id="quick-title" className="section-title">
-            {t("quick checks", "जल्दी जाँचें")}
+            {t("Quick checks", "जल्दी जाँचें")}
           </h2>
           <div className="quick">
             {QUICK.map((q) => (
@@ -203,10 +203,10 @@ export function Home({
         <section className="card span-all desktop-only" aria-labelledby="lines-title">
           <div className="row-main">
             <h2 id="lines-title" className="section-title">
-              {t("your payslip", "आपकी सैलरी स्लिप")}
+              {t("Your payslip", "आपकी सैलरी स्लिप")}
             </h2>
             <button type="button" className="link-button" onClick={() => go("payslip")}>
-              {t("each line explained", "हर लाइन समझें")}
+              {t("Each line explained", "हर लाइन समझें")}
             </button>
           </div>
           <div className="lines">

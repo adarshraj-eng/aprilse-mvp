@@ -6,6 +6,7 @@ import { annualBasicAt, monthlyPay } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
 import { npsCheck, perksOption, salaryTax } from "@/lib/tax";
 import type { SentRequest } from "./Home";
+import { Icon } from "./Icon";
 import { Notice, Row, Working, pick } from "./ui";
 
 export type NpsStage = "compare" | "review" | "sent" | "payslip";
@@ -93,7 +94,7 @@ export function Nps({
       <div className="stack">
         <div>
           <h2 className="section-title">{t(`Payslip, ${from}`, `सैलरी स्लिप, ${from}`)}</h2>
-          <p className="muted small">{t("Mock: after HR makes the change", "नमूना: HR के बदलाव के बाद")}</p>
+          <p className="muted small">{t("Mock: After HR makes the change", "नमूना: HR के बदलाव के बाद")}</p>
         </div>
         <section className="card">
           <p className="eyebrow">{t("Earnings", "कमाई")}</p>
@@ -125,7 +126,7 @@ export function Nps({
             />
           )}
         </section>
-        <Notice colour="green" title={t("Tax check: all good", "टैक्स जाँच: सब ठीक")}>
+        <Notice colour="green" title={t("Tax check: All good", "टैक्स जाँच: सब ठीक")}>
           {isPerks
             ? t(
                 `Tax for the year is now ${rupees(tax.total)}, and ${rupees(amount)} a year comes to you as SmartPerks.`,
@@ -143,19 +144,42 @@ export function Nps({
   }
 
   if (stage === "sent") {
+    const steps = [
+      { done: true, icon: "check" as const, title: t("You approved", "आपने मंज़ूर किया"), body: t(`${where} ${rupees(monthly)} a month`, `${where} हर महीने ${rupees(monthly)}`) },
+      { done: true, icon: "send" as const, title: t("Sent to HR", "HR को भेजा"), body: t("Request APR-1042", "अनुरोध APR-1042") },
+      { done: false, icon: "files" as const, title: t("HR updates payroll", "HR पेरोल बदलता है"), body: t("Usually 2–3 working days (mock)", "आम तौर पर 2–3 दिन (नमूना)") },
+      { done: false, icon: "payslip" as const, title: t(`Payslip from ${from}`, `${from} की स्लिप`), body: t(`Tax ${rupees(nps.withoutNps.total)} → ${rupees(nps.withoutNps.total - taxSaved)} a year`, `टैक्स ${rupees(nps.withoutNps.total)} → ${rupees(nps.withoutNps.total - taxSaved)} सालाना`) },
+    ];
     return (
       <div className="stack">
         {header}
-        <Notice colour="green" title={t("Sent to HR", "HR को भेजा गया")}>
-          {t("Request APR-1042. HR usually replies in 2–3 working days.", "अनुरोध APR-1042। HR आम तौर पर 2–3 कामकाजी दिनों में जवाब देता है।")}
-        </Notice>
-        <ol className="timeline">
-          <li className="done">{t("You approved the change", "आपने बदलाव मंज़ूर किया")}</li>
-          <li className="done">{t("HR updates payroll (mock)", "HR पेरोल अपडेट करता है (नमूना)")}</li>
-          <li>{t(`Your payslip from ${from} shows it`, `${from} की सैलरी स्लिप में दिखेगा`)}</li>
+        <div className="ticket">
+          <div>
+            <p className="eyebrow">{t("Request to HR · mock", "HR को अनुरोध · नमूना")}</p>
+            <p className="ticket-ref">APR-1042</p>
+          </div>
+          <div className="ticket-save">
+            <span className="muted small">{t("Tax saved a year", "साल में टैक्स बचत")}</span>
+            <b className="lime">{rupees(taxSaved)}</b>
+          </div>
+        </div>
+        <ol className="stepper">
+          {steps.map((st, i) => (
+            <li key={i} className={st.done ? "done" : i === 2 ? "current" : undefined}>
+              <span className="stepper-dot" aria-hidden="true">
+                <Icon name={st.icon} size={16} />
+              </span>
+              <div>
+                <p className="stepper-title">{st.title}</p>
+                <p className="muted small">{st.body}</p>
+              </div>
+            </li>
+          ))}
         </ol>
-        <button type="button" className="primary" onClick={() => setStage("payslip")}>
-          {t("See the next payslip →", "अगली सैलरी स्लिप देखें →")}
+        <button type="button" className="primary wide" onClick={() => setStage("payslip")}>
+          <Icon name="payslip" size={18} />
+          {t(`See your ${from} payslip`, `${from} की सैलरी स्लिप देखें`)}
+          <Icon name="next" />
         </button>
       </div>
     );
@@ -167,7 +191,9 @@ export function Nps({
         {header}
         <section className="card">
           <p className="eyebrow">{t("Your request to HR", "HR को आपका अनुरोध")}</p>
-          <blockquote className="quote">{hrRequestText(persona, monthly, salary, fromEn, isPerks ? "perks" : "nps")}</blockquote>
+          <blockquote className="quote" translate="no" lang="en">
+            {hrRequestText(persona, monthly, salary, fromEn, isPerks ? "perks" : "nps")}
+          </blockquote>
           <p className="muted small">
             {t("Mock: nothing is sent to a real HR team in this demo.", "नमूना: इस डेमो में किसी असली HR टीम को कुछ नहीं भेजा जाता।")}
           </p>
@@ -221,10 +247,11 @@ export function Nps({
           <label className={`option${choice === "perks" ? " option-on" : ""}`}>
             <input type="radio" name="structure" checked={choice === "perks"} onChange={() => setChoice("perks")} />
             <span>
-              <b>{t("SmartPerks: meals, fuel, phone", "SmartPerks: खाना, ईंधन, फ़ोन")}</b>
+              <b>{t("SmartPerks: Meals, fuel, phone", "SmartPerks: खाना, ईंधन, फ़ोन")}</b>
               <br />
               {t(`${rupees(perks.amount)} a year · no lock-in`, `साल का ${rupees(perks.amount)} · कोई लॉक-इन नहीं`)}
             </span>
+            <span className="option-save">{t(`Saves ${rupees(perks.taxSaved)}/yr`, `${rupees(perks.taxSaved)}/साल बचत`)}</span>
           </label>
         )}
         {nps.zeroTax && (
@@ -235,6 +262,7 @@ export function Nps({
               <br />
               {t(`${rupees(nps.zeroTax.employerNps)} a year · retirement, till 60`, `साल का ${rupees(nps.zeroTax.employerNps)} · रिटायरमेंट, 60 तक`)}
             </span>
+            <span className="option-save">{t(`Saves ${rupees(nps.zeroTax.taxSaved)}/yr`, `${rupees(nps.zeroTax.taxSaved)}/साल बचत`)}</span>
           </label>
         )}
         {nps.max.employerNps > 0 || !employerNpsNow ? (
@@ -245,6 +273,7 @@ export function Nps({
               <br />
               {t(`${rupees(nps.max.employerNps)} a year · retirement, till 60`, `साल का ${rupees(nps.max.employerNps)} · रिटायरमेंट, 60 तक`)}
             </span>
+            <span className="option-save">{t(`Saves ${rupees(nps.max.taxSaved)}/yr`, `${rupees(nps.max.taxSaved)}/साल बचत`)}</span>
           </label>
         ) : (
           <p className="muted small">
@@ -257,28 +286,38 @@ export function Nps({
       </fieldset>
 
       <section className="card">
-        <div className="compare" role="table" aria-label={t(`Now compared with ${where}`, `अभी और ${where} के साथ`)}>
-          <div className="compare-row compare-head" role="row">
-            <span role="columnheader" />
-            <span role="columnheader">{t("Now", "अभी")}</span>
-            <span role="columnheader">{t(`With ${where}`, `${where} के साथ`)}</span>
-          </div>
-          {[
-            [t("Cash in hand each month", "हर महीने नकद हाथ में"), now.takeHome, next.takeHome],
-            [t(`Into ${where} each month`, `हर महीने ${where} में`), 0, monthly],
-            [t("Tax for the year", "साल का टैक्स"), now.annualTax, next.annualTax],
-            [t(`Yours for the year (cash + ${where})`, `साल में आपका (नकद + ${where})`), now.takeHome * 12, next.takeHome * 12 + amount],
-          ].map(([label, a, b]) => (
-            <div className="compare-row" role="row" key={label as string}>
-              <span role="rowheader">{label}</span>
-              <span role="cell" className="amount">
-                {rupees(a as number)}
-              </span>
-              <span role="cell" className="amount strong">
-                {rupees(b as number)}
-              </span>
-            </div>
-          ))}
+        <div className="duo-bars" role="table" aria-label={t(`Now compared with ${where}`, `अभी और ${where} के साथ`)}>
+          {(
+            [
+              [t("Cash in hand each month", "हर महीने नकद हाथ में"), now.takeHome, next.takeHome, "cash"],
+              [t(`Into ${where} each month`, `हर महीने ${where} में`), 0, monthly, "perk"],
+              [t("Tax for the year", "साल का टैक्स"), now.annualTax, next.annualTax, "tax"],
+              [t(`Yours for the year (cash + ${where})`, `साल में आपका (नकद + ${where})`), now.takeHome * 12, next.takeHome * 12 + amount, "yours"],
+            ] as [string, number, number, string][]
+          ).map(([label, a, b, kind]) => {
+            const top = Math.max(1, a, b);
+            return (
+              <div className="duo" role="row" key={kind}>
+                <p className="duo-label" role="rowheader">
+                  {label}
+                </p>
+                <div className="duo-line" role="cell">
+                  <span className="duo-tag">{t("Now", "अभी")}</span>
+                  <span className="duo-track">
+                    <i className="was" style={{ width: `${(a / top) * 100}%` }} />
+                  </span>
+                  <b>{rupees(a)}</b>
+                </div>
+                <div className="duo-line" role="cell">
+                  <span className="duo-tag">{t("With", "साथ")}</span>
+                  <span className="duo-track">
+                    <i className={kind === "tax" ? "less" : "more"} style={{ width: `${(b / top) * 100}%` }} />
+                  </span>
+                  <b className="lime">{rupees(b)}</b>
+                </div>
+              </div>
+            );
+          })}
         </div>
         <p className="small">
           {isPerks
@@ -306,7 +345,8 @@ export function Nps({
         {rulesNote}
       </section>
 
-      <button type="button" className="primary" onClick={() => setStage("review")}>
+      <button type="button" className="primary wide" onClick={() => setStage("review")}>
+        <Icon name="send" size={18} />
         {t("Approve and send to HR", "मंज़ूर करें और HR को भेजें")}
       </button>
     </div>

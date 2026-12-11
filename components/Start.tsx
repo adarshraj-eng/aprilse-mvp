@@ -22,23 +22,23 @@ const QUICK_SAMPLES = [
 const FEATURES: { icon: IconName; title: Words; body: Words }[] = [
   {
     icon: "files",
-    title: { en: "reads any payslip", hi: "कोई भी सैलरी स्लिप पढ़ता है" },
+    title: { en: "Reads any payslip", hi: "कोई भी सैलरी स्लिप पढ़ता है" },
     body: { en: "PDF, Word, a photo or a scan; one month or a whole year.", hi: "PDF, Word, फ़ोटो या स्कैन; एक महीना या पूरा साल।" },
   },
   {
     icon: "check",
-    title: { en: "checks your tax", hi: "आपका टैक्स जाँचता है" },
+    title: { en: "Checks your tax", hi: "आपका टैक्स जाँचता है" },
     body: { en: "Is the right tax being cut? See the year so far.", hi: "क्या सही टैक्स कट रहा है? साल भर का हिसाब देखें।" },
   },
   {
     icon: "save",
-    title: { en: "suggests one step", hi: "एक कदम सुझाता है" },
+    title: { en: "Suggests one step", hi: "एक कदम सुझाता है" },
     body: { en: "SmartPerks or NPS, a fix for wrong tax, or a raise plan.", hi: "SmartPerks या NPS, गलत कटे टैक्स का हल, या बढ़ोतरी की योजना।" },
   },
   {
     icon: "ask",
-    title: { en: "answers your questions", hi: "आपके सवालों के जवाब देता है" },
-    body: { en: "In English or Hindi. A CA steps in only with your yes.", hi: "अंग्रेज़ी या हिंदी में। आपकी हाँ पर ही CA जुड़ता है।" },
+    title: { en: "Answers your questions", hi: "आपके सवालों के जवाब देता है" },
+    body: { en: "In English, Hindi and 8 more Indian languages. A CA steps in only with your yes.", hi: "अंग्रेज़ी, हिंदी और 8 और भारतीय भाषाओं में। आपकी हाँ पर ही CA जुड़ता है।" },
   },
 ];
 
@@ -63,7 +63,7 @@ function DashboardPlaceholder({ lang, reading }: { lang: Lang; reading: { en: st
   return (
     <div className="preview preview-empty" aria-live="polite">
       <Icon name="home" size={24} />
-      <p className="feature-title">{reading ? reading[lang] : t("your dashboard appears here", "आपका डैशबोर्ड यहाँ दिखेगा")}</p>
+      <p className="feature-title">{reading ? reading[lang] : t("Your dashboard appears here", "आपका डैशबोर्ड यहाँ दिखेगा")}</p>
       <p className="muted small">
         {reading
           ? t("This takes a few seconds.", "इसमें कुछ सेकंड लगते हैं।")
@@ -80,25 +80,25 @@ export function DashboardCard({ slips, lang, onOpen }: { slips: PayslipRead[]; l
     const p = personaFromSlip(sortSlips(slips)[0] ?? slips[0]);
     return { persona: p, summary: paydaySummary(p) };
   }, [slips]);
-  const who = persona.name || t("your payslip", "आपकी स्लिप");
+  const who = persona.name || t("Your payslip", "आपकी स्लिप");
   return (
     <figure className="preview preview-loaded" aria-labelledby="preview-cap" aria-live="polite">
       <figcaption id="preview-cap" className="preview-cap">
         <span>
-          {t("your dashboard", "आपका डैशबोर्ड")} · {who}, {persona.month}
+          {t("Your dashboard", "आपका डैशबोर्ड")} · {who}, {persona.month}
           {slips.length > 1 && t(` · ${slips.length} payslips read, showing the latest`, ` · ${slips.length} स्लिप पढ़ी गईं, सबसे नई दिख रही है`)}
         </span>
       </figcaption>
       <div className="preview-grid">
         <div className="hero preview-tile">
-          <p className="eyebrow">{t("take-home", "हाथ में आए")}</p>
+          <p className="eyebrow">{t("Take-home", "हाथ में आए")}</p>
           <p className="preview-number">{rupees(summary.takeHome)}</p>
-          <p className="muted small">{t(`pay ${rupees(summary.gross)}`, `सैलरी ${rupees(summary.gross)}`)}</p>
+          <p className="muted small">{t(`Pay ${rupees(summary.gross)}`, `सैलरी ${rupees(summary.gross)}`)}</p>
         </div>
         {summary.step && (
           <div className="lime-card preview-tile">
             <div className="lime-card-body">
-              <p className="eyebrow">{t("your next step", "आपका अगला कदम")}</p>
+              <p className="eyebrow">{t("Your next step", "आपका अगला कदम")}</p>
               <p className="preview-step">{summary.step.title[lang]}</p>
             </div>
           </div>
@@ -109,7 +109,7 @@ export function DashboardCard({ slips, lang, onOpen }: { slips: PayslipRead[]; l
             {COLOUR_LABEL[summary.colour][lang]}
           </span>
           <button type="button" className="primary preview-open" onClick={onOpen}>
-            {t("open my dashboard", "मेरा डैशबोर्ड खोलें")}
+            {t("Open my dashboard", "मेरा डैशबोर्ड खोलें")}
             <Icon name="next" size={18} />
           </button>
         </div>
@@ -122,7 +122,7 @@ const ACCEPT = ".pdf,.docx,.doc,image/*,.heic,.heif,application/pdf,application/
 const KIND: Record<string, { en: string; hi: string }> = {
   pdf: { en: "PDF", hi: "PDF" },
   docx: { en: "Word", hi: "Word" },
-  png: { en: "photo", hi: "फ़ोटो" },
+  png: { en: "Photo", hi: "फ़ोटो" },
 };
 
 /** Start screen: upload any payslip file (PDF, Word, photo; one month or many), or try a sample. */
@@ -175,11 +175,11 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
       {/* What AprilSe is and does, before anyone is asked for a file */}
       <section className="intro" aria-labelledby="intro-title">
         <div className="stack">
-          <p className="eyebrow lime">{t("pay and tax coach inside SalarySe", "SalarySe के अंदर सैलरी और टैक्स कोच")}</p>
+          <p className="eyebrow lime">{t("Pay and tax coach inside SalarySe", "SalarySe के अंदर सैलरी और टैक्स कोच")}</p>
           <h1 id="intro-title" className="intro-title">
-            {t("know your pay.", "अपनी सैलरी समझें।")}
+            {t("Know your pay.", "अपनी सैलरी समझें।")}
             <br />
-            {t("keep more of it.", "ज़्यादा बचाएँ।")}
+            {t("Keep more of it.", "ज़्यादा बचाएँ।")}
           </h1>
           <p className="muted">
             {t(
@@ -218,7 +218,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
                 />
                 <Icon name="upload" size={22} />
                 <span className="upload-text">
-                  <b>{busy === "upload" ? t("Reading your payslip…", "सैलरी स्लिप पढ़ी जा रही है…") : t("upload payslip", "सैलरी स्लिप अपलोड करें")}</b>
+                  <b>{busy === "upload" ? t("Reading your payslip…", "सैलरी स्लिप पढ़ी जा रही है…") : t("Upload payslip", "सैलरी स्लिप अपलोड करें")}</b>
                   <span className="muted small">
                     {busy === "upload" && status
                       ? status[lang]
@@ -226,7 +226,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
                   </span>
                 </span>
                 <span className="upload-pill" aria-hidden="true">
-                  {t("choose file", "फ़ाइल चुनें")}
+                  {t("Choose file", "फ़ाइल चुनें")}
                 </span>
               </label>
               <label className="camera-button" title={t("Take a photo of your payslip", "सैलरी स्लिप की फ़ोटो लें")}>
@@ -247,7 +247,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
             </div>
 
             <div id="samples" className="sample-row">
-              <span className="muted small">{t("or try a sample:", "या नमूना आज़माएँ:")}</span>
+              <span className="muted small">{t("Or try a sample:", "या नमूना आज़माएँ:")}</span>
               {QUICK_SAMPLES.map((q) => {
                 const s = SAMPLE_FILES.find((f) => f.file === q.file)!;
                 return (
@@ -266,7 +266,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
               })}
               <details className="all-samples">
                 <summary className="chip sample-chip">
-                  {t(`all ${SAMPLE_FILES.length}`, `सभी ${SAMPLE_FILES.length}`)} <Icon name="down" size={16} />
+                  {t(`All ${SAMPLE_FILES.length}`, `सभी ${SAMPLE_FILES.length}`)} <Icon name="down" size={16} />
                 </summary>
                 <ul className="sample-list">
                   {SAMPLE_FILES.map((s) => {
@@ -319,7 +319,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
 
       <section aria-labelledby="does-title" className="stack">
         <h2 id="does-title" className="section-title">
-          {t("what AprilSe does", "AprilSe क्या करता है")}
+          {t("What AprilSe does", "AprilSe क्या करता है")}
         </h2>
         <ul className="features">
           {FEATURES.map((f) => (
@@ -334,7 +334,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
 
       <section aria-labelledby="how-title" className="stack">
         <h2 id="how-title" className="section-title">
-          {t("how it works", "यह कैसे काम करता है")}
+          {t("How it works", "यह कैसे काम करता है")}
         </h2>
         <ol className="steps">
           {STEPS.map((s) => (

@@ -16,9 +16,9 @@ const daysLeft = () => {
 
 function whereFrom(plan: HasBuckets, month: string, lang: Lang): string {
   const t = pick(lang);
-  if (plan.kind === "slip") return t(`from your ${month} payslip`, `आपकी ${month} की स्लिप से`);
-  if (plan.kind === "raise") return t(`planned for your raise, from ${plan.from}`, `आपकी बढ़ोतरी के लिए, ${plan.from} से`);
-  return t("suggested from your special allowance", "आपके विशेष भत्ते से सुझाई गई");
+  if (plan.kind === "slip") return t(`From your ${month} payslip`, `आपकी ${month} की स्लिप से`);
+  if (plan.kind === "raise") return t(`Planned for your raise, from ${plan.from}`, `आपकी बढ़ोतरी के लिए, ${plan.from} से`);
+  return t("Suggested from your special allowance", "आपके विशेष भत्ते से सुझाई गई");
 }
 
 function taxLine(plan: HasBuckets, lang: Lang): string {
@@ -101,7 +101,7 @@ export function BucketsCard({
     <section className="card buckets-card" aria-labelledby="buckets-card-title">
       <div>
         <h2 id="buckets-card-title" className="section-title">
-          {t("allowance buckets", "भत्ता बकेट")}
+          {t("Allowance buckets", "भत्ता बकेट")}
         </h2>
         <p className="muted small">{whereFrom(plan, month, lang)}</p>
       </div>
@@ -123,7 +123,7 @@ export function BucketsCard({
         {[soFarLine(soFar, lang), taxLine(plan, lang)].filter(Boolean).join(" ")}
       </p>
       <button type="button" className="link-button" onClick={onOpen}>
-        {t("see buckets", "बकेट देखें")}
+        {t("See buckets", "बकेट देखें")}
       </button>
     </section>
   );
@@ -154,7 +154,7 @@ export function Buckets({
     return (
       <section id="buckets" className="card" aria-labelledby="buckets-title">
         <h2 id="buckets-title" className="section-title">
-          {t("allowance buckets", "भत्ता बकेट")}
+          {t("Allowance buckets", "भत्ता बकेट")}
         </h2>
         <p className="muted small">
           {plan.why === "zero-tax"
@@ -171,7 +171,7 @@ export function Buckets({
     <section id="buckets" className="card stack" aria-labelledby="buckets-title">
       <div>
         <h2 id="buckets-title" className="section-title">
-          {t("allowance buckets", "भत्ता बकेट")}
+          {t("Allowance buckets", "भत्ता बकेट")}
         </h2>
         <p className="muted small">
           {whereFrom(plan, month, lang)} · {t("Phase 2 · demo: spends are made up until SalarySe's payment data is connected", "Phase 2 · नमूना: SalarySe का भुगतान डेटा जुड़ने तक खर्च बनावटी हैं")}
@@ -199,7 +199,7 @@ export function Buckets({
 
       {live ? (
         <>
-          <p className="eyebrow spaced">{t("try a payment: see the nudge you'd get", "भुगतान आज़माएँ: देखें आपको क्या सूचना मिलेगी")}</p>
+          <p className="eyebrow spaced">{t("Try a payment: See the nudge you'd get", "भुगतान आज़माएँ: देखें आपको क्या सूचना मिलेगी")}</p>
           <div className="chips">
             {DEMO_PAYMENTS.map((p) => (
               <button
@@ -212,7 +212,7 @@ export function Buckets({
                   onSpent(r.spent);
                 }}
               >
-                {t(`pay ${rupees(p.amount)} · ${p.shop}`, `${rupees(p.amount)} दें · ${p.shop}`)}
+                {t(`Pay ${rupees(p.amount)} · ${p.shop}`, `${rupees(p.amount)} दें · ${p.shop}`)}
               </button>
             ))}
           </div>

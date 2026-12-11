@@ -138,12 +138,12 @@ describe("Home / Payday card", () => {
     expect(r.step?.body.en).toContain("₹74,100");
   });
 
-  it("Sunita: take-home ₹18,410, green, step invites a question in English or Hindi", () => {
+  it("Sunita: take-home ₹18,410, green, step invites a question in their language", () => {
     const s = paydaySummary(getPersona("sunita"));
     expect(s.takeHome).toBe(18_410);
     expect(s.colour).toBe("green");
     expect(s.step?.screen).toBe("ask");
-    expect(s.step?.body.en).toContain("English or Hindi");
+    expect(s.step?.body.en).toContain("in your language");
   });
 
   it("Neha: ₹1,500 cut although she owes none, red, step to ask what to tell HR", () => {

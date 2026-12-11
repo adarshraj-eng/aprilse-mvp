@@ -122,7 +122,7 @@ export function oldRegimeTax(i: OldRegimeInput): OldRegimeResult {
     { label: { en: "Taxable income", hi: "टैक्स योग्य आय" }, amount: b.taxableIncome },
     { label: { en: "Tax by slab", hi: "स्लैब से टैक्स" }, amount: b.slabTax },
     ...less("Less: rebate", "घटाएँ: छूट", b.rebate),
-    ...(b.surcharge ? [{ label: { en: "Add: surcharge", hi: "जोड़ें: सरचार्ज" }, amount: b.surcharge }] : []),
+    ...(b.surcharge ? [{ label: { en: "Add: Surcharge", hi: "जोड़ें: सरचार्ज" }, amount: b.surcharge }] : []),
     ...(b.cess ? [{ label: { en: "Add: 4% cess", hi: "जोड़ें: 4% सेस" }, amount: b.cess }] : []),
     { label: { en: "Tax for the year", hi: "साल का टैक्स" }, amount: b.total },
   ];

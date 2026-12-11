@@ -1,4 +1,5 @@
 import type { DedKey, EarnKey, PayslipRead, SlipLine } from "./payslip";
+import { isUiLang, type UiLang } from "./langs";
 import { cleanText, personaFromSlip, type Lang, type Persona } from "./personas";
 
 export type FallbackReason =
@@ -10,12 +11,57 @@ export type FallbackReason =
   | "sensitive"
   | "rate-limit";
 
-export type AiReply = { reply: string; source: "ai" | "fallback"; reason?: FallbackReason };
+/** A web page Google Search found for a live AI answer, shown under it as a small link. */
+export type Source = { title: string; url: string };
+
+export type AiReply = { reply: string; source: "ai" | "fallback"; reason?: FallbackReason; sources?: Source[] };
 
 export type ChatMessage = { role: "user" | "assistant"; text: string };
 
 export const MAX_MESSAGES = 12;
 export const MAX_TEXT = 600;
+
+/** A screenshot, photo or PDF sent with a chat question, as base64, for Gemini to read. */
+export type ChatAttachment = { name: string; mimeType: string; data: string };
+
+export const MAX_ATTACHMENTS = 2;
+/** Each file, once decoded. */
+export const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024;
+/** Both files together, so one request stays under the hosting limit (about 4.5 MB of JSON). */
+export const MAX_ATTACHMENTS_TOTAL_BYTES = 3_250_000;
+/** What Gemini reads inline. Photos are turned into JPG in the browser first, so most arrive as image/jpeg. */
+export const ATTACHMENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"] as const;
+
+/** Bytes in a base64 string once decoded. */
+export const base64Bytes = (b64: string) => Math.max(0, Math.floor((b64.length * 3) / 4) - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0));
+
+/**
+ * Checks attachments sent with a chat question: at most two, known types, real base64, under the size limits.
+ * No attachments gives []; anything off gives null.
+ */
+export function parseAttachments(v: unknown): ChatAttachment[] | null {
+  if (v == null) return [];
+  if (!Array.isArray(v) || v.length > MAX_ATTACHMENTS) return null;
+  const out: ChatAttachment[] = [];
+  let total = 0;
+  for (const a of v) {
+    if (!a || typeof a !== "object") return null;
+    const { name, mimeType, data } = a as Record<string, unknown>;
+    if (typeof mimeType !== "string" || !(ATTACHMENT_TYPES as readonly string[]).includes(mimeType)) return null;
+    if (typeof data !== "string" || !data || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
+    const bytes = base64Bytes(data);
+    total += bytes;
+    if (bytes > MAX_ATTACHMENT_BYTES || total > MAX_ATTACHMENTS_TOTAL_BYTES) return null;
+    out.push({ name: (typeof name === "string" && cleanText(name, 80)) || "file", mimeType, data });
+  }
+  return out;
+}
+
+/** The language the chat should answer in (any of the app's languages), or undefined when not given. Null when it isn't one. */
+export function parseReplyLang(v: unknown): UiLang | undefined | null {
+  if (v == null) return undefined;
+  return isUiLang(v) ? v : null;
+}
 
 const EARN_KEYS: readonly EarnKey[] = ["basic", "da", "hra", "special", "fuel", "phone", "other"];
 const DED_KEYS: readonly DedKey[] = ["pf", "esic", "pt", "other"];

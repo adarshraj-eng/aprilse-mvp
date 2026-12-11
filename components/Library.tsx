@@ -20,9 +20,9 @@ import { Notice, pick } from "./ui";
 
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TAX = {
-  green: { en: "all good", hi: "सब ठीक" },
-  amber: { en: "money to save", hi: "पैसा बचेगा" },
-  red: { en: "check tax cut", hi: "टैक्स जाँचें" },
+  green: { en: "All good", hi: "सब ठीक" },
+  amber: { en: "Money to save", hi: "पैसा बचेगा" },
+  red: { en: "Check tax cut", hi: "टैक्स जाँचें" },
 } as const;
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -111,7 +111,7 @@ export function Library({
     <div className="stack library">
       <div className="row-main" style={{ alignItems: "flex-start" }}>
         <div>
-          <h1 className="greeting">{t("your payslips", "आपकी सैलरी स्लिप")}</h1>
+          <h1 className="greeting">{t("Your payslips", "आपकी सैलरी स्लिप")}</h1>
           <p className="muted small">
             {t(
               `${entries.length} payslip${entries.length === 1 ? "" : "s"} · ${people.length} ${people.length === 1 ? "person" : "people"}`,
@@ -122,7 +122,7 @@ export function Library({
         <label className="ghost small-button add-files">
           <input type="file" multiple className="visually-hidden" disabled={adding !== null} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           <Icon name="upload" size={18} />
-          {adding ? adding[lang] : t("add files", "फ़ाइलें जोड़ें")}
+          {adding ? adding[lang] : t("Add files", "फ़ाइलें जोड़ें")}
         </label>
       </div>
 
@@ -209,7 +209,7 @@ export function Library({
           <div className="chip-row">
             {(["all", "device", "ai"] as const).map((s) => (
               <button key={s} type="button" className="fchip" aria-pressed={filters.source === s} onClick={() => setFilters((f) => ({ ...f, source: s }))}>
-                {s === "all" ? t("all", "सभी") : s === "device" ? t("phone", "फ़ोन") : "AI"}
+                {s === "all" ? t("All", "सभी") : s === "device" ? t("Phone", "फ़ोन") : "AI"}
               </button>
             ))}
           </div>
@@ -217,7 +217,7 @@ export function Library({
           <div className="chip-row">
             {(["all", "green", "amber", "red"] as const).map((c) => (
               <button key={c} type="button" className="fchip" aria-pressed={filters.tax === c} onClick={() => setFilters((f) => ({ ...f, tax: c }))}>
-                {c === "all" ? t("all", "सभी") : TAX[c][lang]}
+                {c === "all" ? t("All", "सभी") : TAX[c][lang]}
               </button>
             ))}
           </div>
@@ -234,7 +234,7 @@ export function Library({
           <span>
             <b>{t(`${selected.length} selected`, `${selected.length} चुनी गईं`)}</b>{" "}
             <button type="button" className="link-button" onClick={() => setSelected([])}>
-              {t("clear", "हटाएँ")}
+              {t("Clear", "हटाएँ")}
             </button>
           </span>
           <button type="button" className="danger small-button" onClick={() => onDelete(selected)}>
@@ -319,7 +319,7 @@ export function Library({
                           {e.slip.source === "ai" && <span className="tag tag-ai">AI</span>}
                         </span>
                         <span className="muted small">
-                          {[e.slip.file, t(`take-home ${rupees(e.slip.net)}`, `हाथ में ${rupees(e.slip.net)}`), t(`tax ${rupees(e.slip.tds)}`, `टैक्स ${rupees(e.slip.tds)}`)]
+                          {[e.slip.file, t(`Take-home ${rupees(e.slip.net)}`, `हाथ में ${rupees(e.slip.net)}`), t(`Tax ${rupees(e.slip.tds)}`, `टैक्स ${rupees(e.slip.tds)}`)]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>

@@ -106,7 +106,7 @@ describe("the old-or-new card and the chat", () => {
 
   it("gives a verdict from the payslip alone, with both taxes and the break-even", () => {
     const t = card("farhan");
-    for (const s of ["old or new regime", "New regime wins, unless your deductions pass ₹6,92,000", "Add your rent and savings below to compare properly", "₹1,50,800", "Deductions counted", "Rent you pay a month", "Delhi, Mumbai, Kolkata or Chennai", "Other 80C savings a year", "Health insurance premium a year", "Home-loan interest a year", "Your own NPS a year", "Show the old-regime working", "Nothing you type here leaves your phone"])
+    for (const s of ["Old or new regime", "New regime wins, unless your deductions pass ₹6,92,000", "Add your rent and savings below to compare properly", "₹1,50,800", "Deductions counted", "Rent you pay a month", "Delhi, Mumbai, Kolkata or Chennai", "Other 80C savings a year", "Health insurance premium a year", "Home-loan interest a year", "Your own NPS a year", "Show the old-regime working", "Nothing you type here leaves your phone"])
       expect(t).toContain(s);
   });
 

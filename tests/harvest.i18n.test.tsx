@@ -1,0 +1,80 @@
+// Builds scripts/i18n-keys.json: every English text the screens show, as translation keys.
+// Runs only with HARVEST=1 (npx cross-env not needed: set HARVEST=1 in the shell).
+import { writeFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, it } from "vitest";
+import { Buckets } from "@/components/Buckets";
+import { ForYou } from "@/components/ForYou";
+import { Home } from "@/components/Home";
+import { Hook } from "@/components/Hook";
+import { Library } from "@/components/Library";
+import { Nps } from "@/components/Nps";
+import { Payday } from "@/components/Payday";
+import { Perks } from "@/components/Perks";
+import { Raise } from "@/components/Raise";
+import { Regime } from "@/components/Regime";
+import { Review, YearCard } from "@/components/Review";
+import { Save } from "@/components/Save";
+import { DashboardCard, Start } from "@/components/Start";
+import { bucketsFor, demoSpent } from "@/lib/buckets";
+import { hookFor } from "@/lib/hook";
+import { hasWords, keyOf, MONTHS } from "@/lib/i18n";
+import { paydaySummary } from "@/lib/payday";
+import { sampleRead, samplePersona } from "@/lib/sample-persona";
+import { SAMPLE_SLIPS } from "@/lib/samples";
+import { yearSoFar } from "@/lib/year";
+
+const run = process.env.HARVEST === "1";
+const noop = () => {};
+const decode = (s: string) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x2F;/g, "/");
+
+describe.runIf(run)("harvest i18n keys", () => {
+  it("collects every English text", () => {
+    const keys = new Set<string>(MONTHS);
+    const names = SAMPLE_SLIPS.flatMap((s) => [s.name ?? "", ...(s.name ?? "").split(" ")]).filter(Boolean);
+    const add = (raw: string) => {
+      const s = decode(raw).trim();
+      if (s && hasWords(s)) keys.add(keyOf(s, names).key);
+    };
+    const harvest = (el: React.ReactElement) => {
+      const html = renderToStaticMarkup(el);
+      for (const m of html.matchAll(/(?:aria-label|placeholder|title|alt)="([^"]*)"/g)) add(m[1]);
+      for (const part of html.replace(/<!-- -->/g, "\u0000").split(/<[^>]+>|\u0000/)) add(part);
+    };
+    for (const s of SAMPLE_SLIPS) {
+      const p = samplePersona(s.id);
+      const summary = paydaySummary(p);
+      const plan = bucketsFor(p);
+      const spent = plan.kind === "slip" || plan.kind === "suggested" ? demoSpent(plan.buckets) : {};
+      const year = yearSoFar([p.slip], p.slip);
+      harvest(<ForYou persona={p} lang="en" go={noop} />);
+      harvest(<Home persona={p} summary={summary} lang="en" go={noop} buckets={plan} spent={spent} soFar={{ months: 6, amount: 21000 }} year={year} />);
+      harvest(<Home persona={p} summary={summary} lang="en" go={noop} seenPayslip sent={{ text: { en: "Asked HR", hi: "" }, ref: "APR-1042" }} />);
+      harvest(<Payday persona={p} summary={summary} lang="en" go={noop} />);
+      for (const salary of [p.annualGross, p.raise?.newAnnualGross ?? p.annualGross * 1.2])
+        harvest(<Save persona={p} summary={summary} lang="en" salary={salary} setSalary={noop} sent={null} onSent={noop} go={noop} onAsk={noop} buckets={plan} spent={spent} soFar={{ months: 6, amount: 21000 }} />);
+      for (const salary of [p.annualGross, Math.round(p.annualGross * 1.1), 1_300_000, p.annualGross * 1.6])
+        harvest(<Raise persona={p} lang="en" salary={salary} setSalary={noop} onCut={noop} onAsk={noop} />);
+      harvest(<Regime persona={p} lang="en" />);
+      for (const stage of ["compare", "review", "sent", "payslip"] as const)
+        for (const choice of ["perks", "npsMin", "npsMax"] as const)
+          for (const salary of [p.annualGross, p.raise?.newAnnualGross ?? 1_500_000])
+            harvest(<Nps persona={p} lang="en" salary={salary} initialStage={stage} initialChoice={choice} />);
+      harvest(<Perks persona={p} lang="en" />);
+      harvest(<Perks persona={p} lang="en" initialDone />);
+      harvest(<Buckets plan={plan} spent={spent} month={p.month} soFar={{ months: 6, amount: 21000 }} oldRegime={p.regime === "old"} lang="en" onSpent={noop} />);
+      harvest(<Review persona={p} lang="en" onConfirm={noop} onRetry={noop} year={year} />);
+      if (year) harvest(<YearCard year={year} lang="en" />);
+      harvest(<Hook hook={hookFor(p, summary)} lang="en" onDone={noop} />);
+      harvest(<DashboardCard slips={[sampleRead(s)]} lang="en" onOpen={noop} />);
+    }
+    harvest(<Start lang="en" onRead={noop} />);
+    const entries = SAMPLE_SLIPS.map((s, i) => ({ id: `p${i}`, slip: sampleRead(s), colour: "green" as const }));
+    harvest(
+      <Library lang="en" entries={entries} selected={["p0"]} setSelected={noop} notes={["A note"]} onDismissNotes={noop} undoCount={1} onUndo={noop} onView={noop} onDelete={noop} onAdd={noop} onStartOver={noop} />,
+    );
+    const sorted = [...keys].sort();
+    writeFileSync("scripts/i18n-keys.json", JSON.stringify(sorted, null, 1));
+    console.log(`harvested ${sorted.length} keys`);
+  });
+});

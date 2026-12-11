@@ -2,7 +2,7 @@
 // The AI explains these numbers; it never works out tax itself. A reply that quotes a
 // rupee amount not found here (or in the user's question) is rejected.
 import { bucketsFor } from "./buckets";
-import { compareRegimes } from "./regime";
+import { OLD_RULES, compareRegimes } from "./regime";
 import { lakhs, rupees } from "./format";
 import { annualBills, monthlyPay, paydaySummary, annualBasicAt } from "./payday";
 import type { Persona } from "./personas";
@@ -189,7 +189,7 @@ export function buildFacts(p: Persona): string {
     "NOT COVERED BY THE MVP: capital gains, filing the return, tax notices, loans, and old-regime cases beyond salary (let-out property, senior citizens, deductions other than rent, 80C, own NPS, health insurance and home-loan interest). For these, suggest talking to a CA.",
   );
   f.push(
-    "ABOUT APRILSE (for questions about the app itself): AprilSe is a pay and tax coach inside the SalarySe app. It reads the employee's payslip (PDF, Word or photo), explains each line in simple words, checks whether the right income tax (TDS) is being cut, shows one step that could cut tax (SmartPerks first, then employer NPS), shows what a raise or bonus would do to tax and take-home, answers questions in English or Hindi, and books a call with a CA only if the employee says yes. It suggests; the employee or employer decides. It never moves money, changes payroll or files returns.",
+    "ABOUT APRILSE (for questions about the app itself): AprilSe is a pay and tax coach inside the SalarySe app. It reads the employee's payslip (PDF, Word or photo), explains each line in simple words, checks whether the right income tax (TDS) is being cut, shows one step that could cut tax (SmartPerks first, then employer NPS), shows what a raise or bonus would do to tax and take-home, answers questions in English, Hindi and eight more Indian languages (checking general tax rules with Google Search and showing the sources), can read a screenshot, photo or PDF the employee attaches to a question, and books a call with a CA (a demo for now) only if the employee says yes, with a one-page case brief for the CA. It suggests; the employee or employer decides. It never moves money, changes payroll or files returns.",
     "HOW SMARTPERKS WORKS (from SalarySe's own pages): there is no wallet, prepaid card or claim form, and no bills to upload. The employee pays as usual by UPI in the SalarySe app, with their own money. SmartPerks spots eligible spends (such as food, fuel and phone), and that month's payroll pays the same amount of the employee's salary as a tax-free allowance instead of taxed salary. So pay does not go up; less of it goes in tax. The employer's plan sets a limit for each kind of spend; spends above it stay taxed. The employer must offer SmartPerks. It works in both tax regimes.",
     "NOT IN THIS DEMO YET: AprilSe does not see the employee's real spends. Save tax and Home show allowance buckets made from the payslip, with made-up spends and a demo of the nudge at payment and the over-limit warning. Real balances, a reminder when the employee pays by UPI in the SalarySe app, a reminder of unused allowance before the month ends, and a warning before a limit is crossed are planned for Phase 2, with SalarySe's payment data. They would only see payments made in the SalarySe app, not other UPI apps, cards or cash.",
   );
@@ -198,12 +198,12 @@ export function buildFacts(p: Persona): string {
   return f.join("\n");
 }
 
-/** Old versus new from the payslip alone, the same numbers the "old or new regime" card in Save tax shows. */
+/** Old versus new from the payslip alone, the same numbers the "Old or new regime" card in Save tax shows. */
 function regimeFacts(p: Persona): string {
   const c = compareRegimes(p);
   if (c.newTax === 0)
     return `REGIME COMPARISON: on ${lakhs(c.salary)} the new regime's tax is ₹0, so the old regime can't do better; stay on the new regime.`;
-  return `REGIME COMPARISON (AprilSe rules engine, old and new regimes 2026-27, from the payslip alone; the "old or new regime" card in Save tax lets the employee add rent, 80C savings, health insurance, home-loan interest and own NPS): new regime tax ${rupees(
+  return `REGIME COMPARISON (AprilSe rules engine, old and new regimes 2026-27, from the payslip alone; the "Old or new regime" card in Save tax lets the employee add rent, 80C savings, health insurance, home-loan interest and own NPS): new regime tax ${rupees(
     c.newTax,
   )} a year. The old regime only wins if total old-regime deductions (with the ₹50,000 standard deduction) pass ${rupees(c.breakEven)}. The payslip shows ${rupees(
     c.fromPayslip,
@@ -377,5 +377,45 @@ export function amountsIn(text: string): number[] {
 export function unknownAmounts(reply: string, ...sources: string[]): number[] {
   const allowed = new Set<number>([0]);
   for (const s of sources) for (const n of amountsIn(s)) allowed.add(n);
+  return [...new Set(amountsIn(reply))].filter((n) => !allowed.has(n));
+}
+
+/**
+ * Amounts fixed by the tax rules themselves (slabs, limits, deductions, rebates) for the new and old
+ * regimes, straight from the rules engine. The same for everyone, so the chat may quote them when it
+ * explains a general rule (such as "80C goes up to ₹1,50,000").
+ */
+export const STATUTORY_AMOUNTS: readonly number[] = [
+  ...new Set(
+    [
+      RULES.standardDeduction,
+      ...RULES.slabs.map(([upper]) => upper),
+      RULES.rebateIncomeLimit,
+      RULES.rebateMax,
+      ...RULES.surcharge.map(([above]) => above),
+      RULES.retirementCap,
+      ZERO_TAX_GROSS,
+      OLD_RULES.standardDeduction,
+      ...OLD_RULES.slabs.map(([upper]) => upper),
+      OLD_RULES.rebateIncomeLimit,
+      OLD_RULES.rebateMax,
+      ...OLD_RULES.surcharge.map(([above]) => above),
+      OLD_RULES.cap80C,
+      OLD_RULES.capOwnNps,
+      OLD_RULES.capHealth,
+      OLD_RULES.capHomeLoan,
+      OLD_RULES.capProfessionalTax,
+    ].filter((n) => Number.isFinite(n)),
+  ),
+];
+
+/**
+ * The chat's number check. A rupee amount in a live AI reply must be one of: the engine's facts for
+ * this person, something the employee typed, a fixed amount from the tax rules, or an amount inside a
+ * part of the reply that Google Search grounding says a web page supports. Returns the ones that are none of these.
+ */
+export function replyUnknownAmounts(reply: string, o: { facts: string; userWords: string; grounded?: string[] }): number[] {
+  const allowed = new Set<number>([0, ...STATUTORY_AMOUNTS]);
+  for (const s of [o.facts, o.userWords, ...(o.grounded ?? [])]) for (const n of amountsIn(s)) allowed.add(n);
   return [...new Set(amountsIn(reply))].filter((n) => !allowed.has(n));
 }

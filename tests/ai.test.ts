@@ -155,7 +155,7 @@ describe("SmartPerks and old-regime answers", () => {
     const arjunRegime = fallbackAnswer(getPersona("arjun"), "should I move to the old regime?", "en");
     expect(arjunRegime).toContain("the new regime's tax is ₹26,000 a year");
     expect(arjunRegime).toContain("The old regime only wins if your deductions pass ₹7,38,000");
-    expect(arjunRegime).toContain("'old or new regime' in Save tax");
+    expect(arjunRegime).toContain("'Old or new regime' in Save tax");
   });
 });
 

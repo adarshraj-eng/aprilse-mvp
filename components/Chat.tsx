@@ -1,10 +1,23 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { SENSITIVE_REPLY, looksSensitive, suggestionsFor, topicOf } from "@/lib/answers";
-import { MAX_TEXT, type AiReply, type ChatMessage, type FallbackReason } from "@/lib/api-types";
+import { ATTACHMENT_ONLY, SENSITIVE_REPLY, looksSensitive, suggestionsFor, topicOf } from "@/lib/answers";
+import {
+  MAX_ATTACHMENTS,
+  MAX_TEXT,
+  type AiReply,
+  type ChatAttachment,
+  type ChatMessage,
+  type FallbackReason,
+  type Source,
+} from "@/lib/api-types";
+import { demoSlots, prefillDescription, slotLabel, suggestTopic, type CaDraft } from "@/lib/ca-brief";
+import type { UiLang } from "@/lib/langs";
+import { paydaySummary } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
+import { AttachButton, AttachmentPills, CaFlow, addAttachments } from "./CaFlow";
 import { Icon } from "./Icon";
 import { pick } from "./ui";
+import "./chat-extra.css";
 
 export type ChatEntry = ChatMessage & {
   source?: AiReply["source"];
@@ -14,14 +27,20 @@ export type ChatEntry = ChatMessage & {
   topic?: string;
   /** The suggestions on screen when it was sent, so ones passed over make way for others. */
   shown?: string[];
-  /** A "Book a call with a CA?" card, and whether it has been answered. */
-  caAsk?: boolean;
-  answered?: boolean;
+  /** Web pages Google Search used for a live AI answer. */
+  sources?: Source[];
+  /** Names of files sent with a user message. */
+  files?: string[];
+  /** A (demo) CA booking, so its case brief can be opened again from the chat. */
+  booking?: CaDraft;
 };
 
-export function sourceLabel(source: AiReply["source"] | undefined, reason: FallbackReason | undefined, lang: Lang) {
+export function sourceLabel(source: AiReply["source"] | undefined, reason: FallbackReason | undefined, lang: Lang, searched = false) {
   const t = pick(lang);
-  if (source === "ai") return t("Live AI · Gemini · numbers from AprilSe's tax check", "लाइव AI · Gemini · आँकड़े AprilSe की टैक्स जाँच से");
+  if (source === "ai")
+    return searched
+      ? t("Live AI · Gemini · rules checked with Google Search · numbers from AprilSe's tax check", "लाइव AI · Gemini · नियम Google Search से जाँचे · आँकड़े AprilSe की टैक्स जाँच से")
+      : t("Live AI · Gemini · numbers from AprilSe's tax check", "लाइव AI · Gemini · आँकड़े AprilSe की टैक्स जाँच से");
   if (reason === "number-check")
     return t("Pre-written answer (the AI's answer failed a number check)", "पहले से लिखा जवाब (AI का जवाब आँकड़ों की जाँच में फ़ेल हुआ)");
   return t("Pre-written answer (live AI unavailable)", "पहले से लिखा जवाब (लाइव AI उपलब्ध नहीं)");
@@ -30,19 +49,32 @@ export function sourceLabel(source: AiReply["source"] | undefined, reason: Fallb
 export type Ask = {
   messages: ChatEntry[];
   busy: boolean;
-  send: (text: string, chipId?: string) => void;
+  /** Sends a question, with any attached files (screenshots, photos, PDFs). */
+  send: (text: string, chipId?: string, files?: ChatAttachment[]) => void;
+  /** The Talk to a CA flow, while it is open. */
+  ca: CaDraft | null;
   talkToCa: () => void;
-  answerCa: (yes: boolean) => void;
+  updateCa: (fn: (d: CaDraft) => CaDraft) => void;
+  /** Yes: the (demo) call is booked and the brief shown. No: the flow closes, nothing shared. */
+  finishCa: (yes: boolean, d: CaDraft) => void;
+  /** Opens a booking's case brief again. */
+  viewBrief: (d: CaDraft) => void;
+  closeCa: () => void;
   reset: () => void;
 };
+
+const isAttachOnly = (q: string) => q === ATTACHMENT_ONLY.en || q === ATTACHMENT_ONLY.hi;
 
 /**
  * One conversation for the whole app, so any screen can ask a question ("ask about this")
  * and the chat page and the desktop chat panel show the same thread.
+ * `lang` picks the pre-written answers (English or Hindi); `replyLang`, when given, is the
+ * language live AI answers in (any of the app's languages).
  */
-export function useAsk(persona: Persona | null, lang: Lang): Ask {
+export function useAsk(persona: Persona | null, lang: Lang, replyLang?: UiLang): Ask {
   const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [busy, setBusy] = useState(false);
+  const [ca, setCa] = useState<CaDraft | null>(null);
   const latest = useRef<ChatEntry[]>([]);
   const busyRef = useRef(false);
   const t = pick(lang);
@@ -52,10 +84,10 @@ export function useAsk(persona: Persona | null, lang: Lang): Ask {
     setMessages(latest.current);
   };
 
-  const send = async (text: string, chipId?: string) => {
-    const q = text.trim().slice(0, MAX_TEXT);
+  const send = async (text: string, chipId?: string, files: ChatAttachment[] = []) => {
+    const q = text.trim().slice(0, MAX_TEXT) || (files.length ? ATTACHMENT_ONLY[lang] : "");
     if (!q || busyRef.current || !persona) return;
-    // Sensitive details never leave the phone.
+    // Sensitive details never leave the phone (and nor do files sent with them).
     if (looksSensitive(q)) {
       update((m) => [
         ...m,
@@ -65,7 +97,13 @@ export function useAsk(persona: Persona | null, lang: Lang): Ask {
       return;
     }
     const shown = suggestionsFor(persona, latest.current).map((c) => c.id);
-    const userMsg: ChatEntry = { role: "user", text: q, topic: chipId ?? topicOf(q, persona), shown };
+    const userMsg: ChatEntry = {
+      role: "user",
+      text: q,
+      topic: chipId ?? topicOf(q, persona),
+      shown,
+      ...(files.length ? { files: files.map((f) => f.name) } : {}),
+    };
     const history = [...latest.current.filter((m) => !m.mock), userMsg].map(({ role, text }) => ({ role, text }));
     update((m) => [...m, userMsg]);
     busyRef.current = true;
@@ -74,11 +112,36 @@ export function useAsk(persona: Persona | null, lang: Lang): Ask {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payslip: persona.slip, lang, messages: history, chipId }),
+        body: JSON.stringify({
+          payslip: persona.slip,
+          lang,
+          ...(replyLang ? { replyLang } : {}),
+          messages: history,
+          chipId,
+          ...(files.length ? { attachments: files } : {}),
+        }),
       });
+      if (files.length && (res.status === 400 || res.status === 413)) {
+        update((m) => [
+          ...m,
+          {
+            role: "assistant",
+            text: t(
+              "Those files couldn't be sent. Attach up to 2 photos, screenshots or PDFs, each under 3 MB, and try again.",
+              "ये फ़ाइलें भेजी नहीं जा सकीं। ज़्यादा से ज़्यादा 2 फ़ोटो, स्क्रीनशॉट या PDF जोड़ें, हर एक 3 MB से छोटी, और फिर कोशिश करें।",
+            ),
+            source: "fallback",
+            reason: "failed",
+          },
+        ]);
+        return;
+      }
       if (!res.ok) throw new Error(String(res.status));
       const data = (await res.json()) as AiReply;
-      update((m) => [...m, { role: "assistant", text: data.reply, source: data.source, reason: data.reason }]);
+      update((m) => [
+        ...m,
+        { role: "assistant", text: data.reply, source: data.source, reason: data.reason, ...(data.sources?.length ? { sources: data.sources } : {}) },
+      ]);
     } catch {
       update((m) => [
         ...m,
@@ -95,131 +158,242 @@ export function useAsk(persona: Persona | null, lang: Lang): Ask {
     }
   };
 
-  // Talk to a CA asks first: nothing is shared unless the person says yes.
+  // Talk to a CA opens a guided flow, filled in from the chat so far. Nothing is shared unless the person says yes.
   const talkToCa = () => {
-    if (latest.current.some((m) => m.caAsk && !m.answered)) return;
+    if (!persona) return;
+    const asked = latest.current.filter((m) => m.role === "user" && !m.mock);
+    const questions = asked.map((m) => m.text).filter((q) => !isAttachOnly(q));
+    const description = prefillDescription(questions);
+    setCa({
+      step: "need",
+      topic: suggestTopic(
+        paydaySummary(persona),
+        asked.map((m) => m.topic),
+      ),
+      description,
+      prefilled: Boolean(description),
+      files: [],
+      slots: demoSlots(new Date()),
+      slot: null,
+      chatQuestions: questions,
+    });
+  };
+
+  const finishCa = (yes: boolean, d: CaDraft) => {
+    const asked = { role: "user" as const, text: t("Talk to a CA", "CA से बात करें"), mock: true };
+    if (!yes) {
+      setCa(null);
+      update((m) => [
+        ...m,
+        asked,
+        {
+          role: "assistant",
+          text: t("No problem. Nothing was shared and no call was booked.", "कोई बात नहीं। कुछ भी साझा नहीं हुआ और कोई कॉल बुक नहीं हुई।"),
+          mock: true,
+        },
+      ]);
+      return;
+    }
+    setCa(d);
+    const when = d.slot ? slotLabel(d.slot, lang) : null;
     update((m) => [
       ...m,
-      { role: "user", text: t("Talk to a CA", "CA से बात करें"), mock: true },
+      asked,
       {
         role: "assistant",
         text: t(
-          "Book a call with a CA? A CA calls you within a day. To help, AprilSe would share your payslip lines and its tax working with them, never your PAN or bank details.",
-          "CA से कॉल बुक करें? एक CA एक दिन में कॉल करेगा। मदद के लिए AprilSe आपकी सैलरी स्लिप की लाइनें और टैक्स का हिसाब उनसे साझा करेगा, आपका PAN या बैंक जानकारी कभी नहीं।",
+          `Booked (demo)${when ? `: ${when.day} at ${when.time}` : ""}, ref ${d.ref}. The CA would get your case brief before the call. No real CA was booked.`,
+          `बुक हो गया (डेमो)${when ? `: ${when.day}, ${when.time}` : ""}, संदर्भ ${d.ref}। CA को कॉल से पहले आपका केस ब्रीफ़ मिलेगा। कोई असली CA बुक नहीं हुआ।`,
         ),
         mock: true,
-        caAsk: true,
+        booking: d,
       },
     ]);
   };
-  const answerCa = (yes: boolean) =>
-    update((m) => [
-      ...m.map((e) => (e.caAsk && !e.answered ? { ...e, answered: true } : e)),
-      { role: "user", text: yes ? t("Yes, share and book", "हाँ, साझा करें और बुक करें") : t("Not now", "अभी नहीं"), mock: true },
-      {
-        role: "assistant",
-        text: yes
-          ? t(
-              "Booked (mock, Phase 2): request CA-2041. A CA will call you within a day with your payslip and AprilSe's working in front of them.",
-              "बुक हो गया (नमूना, Phase 2): अनुरोध CA-2041। एक CA एक दिन में आपकी सैलरी स्लिप और AprilSe के हिसाब के साथ कॉल करेगा।",
-            )
-          : t("No problem. Nothing was shared.", "कोई बात नहीं। कुछ भी साझा नहीं किया गया।"),
-        mock: true,
-      },
-    ]);
 
-  const reset = () => update(() => []);
+  const updateCa = (fn: (d: CaDraft) => CaDraft) => setCa((c) => (c ? fn(c) : c));
+  const viewBrief = (d: CaDraft) => setCa(d);
+  const closeCa = () => setCa(null);
 
-  return { messages, busy, send, talkToCa, answerCa, reset };
+  const reset = () => {
+    update(() => []);
+    setCa(null);
+  };
+
+  return { messages, busy, send, ca, talkToCa, updateCa, finishCa, viewBrief, closeCa, reset };
 }
+
+type W = { en: string; hi: string };
 
 export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: Lang; ask: Ask; inputId: string }) {
   const t = pick(lang);
-  const { messages, busy, send, talkToCa, answerCa } = ask;
+  const { messages, busy, send, ca } = ask;
   const chips = suggestionsFor(persona, messages);
   const [draft, setDraft] = useState("");
+  const [files, setFiles] = useState<ChatAttachment[]>([]);
+  const [attachError, setAttachError] = useState<W | null>(null);
+  const [attaching, setAttaching] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
+  const noteId = `${inputId}-attach-note`;
+  const caOpen = Boolean(ca);
 
   // New messages scroll the message list only, never the page, so the heading and typing box stay put.
   useEffect(() => {
     const log = logRef.current;
     if (messages.length && log) log.scrollTop = log.scrollHeight;
-  }, [messages.length, busy]);
+  }, [messages.length, busy, caOpen]);
+
+  const pickFiles = async (list: File[]) => {
+    setAttaching(true);
+    setAttachError(null);
+    const r = await addAttachments(files, list);
+    setFiles(r.files);
+    setAttachError(r.error);
+    setAttaching(false);
+  };
 
   return (
     <div className="chat">
       <div className="chat-head">
-        <h2 className="greeting">{t("ask aprilse", "AprilSe से पूछें")}</h2>
-        <button type="button" className="ghost small-button" onClick={talkToCa}>
-          {t("Talk to a CA", "CA से बात करें")}
-        </button>
-      </div>
-
-      <div className="chat-log" aria-live="polite" ref={logRef}>
-        <div className="bubble bubble-ai">
-          <p>
-            {t(
-              `Hi${persona.name ? ` ${persona.name}` : ""}. Ask me about your pay and tax. I use your payslip and AprilSe's tax check; I suggest, you decide.`,
-              `नमस्ते${persona.name ? ` ${persona.name}` : ""}। अपनी सैलरी और टैक्स के बारे में पूछें। मैं आपकी सैलरी स्लिप और AprilSe की टैक्स जाँच से जवाब देता हूँ; सुझाव मेरा, फ़ैसला आपका।`,
-            )}
-          </p>
-        </div>
-        {messages.map((m, i) => (
-          <div key={i} className={`bubble ${m.role === "user" ? "bubble-user" : "bubble-ai"}`}>
-            <p>{m.text}</p>
-            {m.caAsk && !m.answered && (
-              <div className="button-row ca-choice">
-                <button type="button" className="primary small-button" onClick={() => answerCa(true)}>
-                  {t("Yes, share and book", "हाँ, साझा करें और बुक करें")}
-                </button>
-                <button type="button" className="ghost small-button" onClick={() => answerCa(false)}>
-                  {t("Not now", "अभी नहीं")}
-                </button>
-              </div>
-            )}
-            {m.role === "assistant" && !m.mock && <p className="source">{sourceLabel(m.source, m.reason, lang)}</p>}
-          </div>
-        ))}
-        {busy && (
-          <div className="bubble bubble-ai typing" role="status">
-            {t("AprilSe is thinking…", "AprilSe सोच रहा है…")}
-          </div>
+        <h2 className="greeting">{ca ? t("Talk to a CA", "CA से बात करें") : t("Ask AprilSe", "AprilSe से पूछें")}</h2>
+        {ca ? (
+          <button type="button" className="ghost small-button" onClick={ask.closeCa}>
+            {t("Back to chat", "चैट पर वापस")}
+          </button>
+        ) : (
+          <button type="button" className="ghost small-button" onClick={ask.talkToCa}>
+            {t("Talk to a CA", "CA से बात करें")}
+          </button>
         )}
       </div>
 
-      {chips.length > 0 && (
-        <div className="chips" aria-label={t("Suggested questions", "सुझाए गए सवाल")}>
-          {chips.map((c) => (
-            <button key={c.id} type="button" className="chip" disabled={busy} onClick={() => send(c[lang], c.id)}>
-              {c[lang]}
-            </button>
-          ))}
-        </div>
-      )}
+      {ca ? (
+        <CaFlow persona={persona} lang={lang} draft={ca} setDraft={ask.updateCa} onClose={ask.closeCa} onDecide={ask.finishCa} />
+      ) : (
+        <>
+          <div className="chat-log" aria-live="polite" ref={logRef}>
+            <div className="bubble bubble-ai">
+              <p>
+                {t(
+                  `Hi${persona.name ? ` ${persona.name}` : ""}. Ask me about your pay and tax. I use your payslip and AprilSe's tax check; I suggest, you decide. You can also attach a screenshot or PDF.`,
+                  `नमस्ते${persona.name ? ` ${persona.name}` : ""}। अपनी सैलरी और टैक्स के बारे में पूछें। मैं आपकी सैलरी स्लिप और AprilSe की टैक्स जाँच से जवाब देता हूँ; सुझाव मेरा, फ़ैसला आपका। आप स्क्रीनशॉट या PDF भी जोड़ सकते हैं।`,
+                )}
+              </p>
+            </div>
+            {messages.map((m, i) => {
+              const links = (m.sources ?? []).filter((s) => /^https:\/\//i.test(s.url));
+              return (
+                <div key={i} className={`bubble ${m.role === "user" ? "bubble-user" : "bubble-ai"}`}>
+                  <p>{m.text}</p>
+                  {m.files?.length ? (
+                    <ul className="bubble-files" aria-label={t("Attached files", "जोड़ी गई फ़ाइलें")}>
+                      {m.files.map((n, j) => (
+                        <li key={`${j}-${n}`}>
+                          <Icon name="files" size={14} />
+                          <span>{n}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {m.booking && (
+                    <button type="button" className="link-button" onClick={() => ask.viewBrief(m.booking!)}>
+                      {t("View the case brief", "केस ब्रीफ़ देखें")}
+                    </button>
+                  )}
+                  {m.role === "assistant" && links.length > 0 && (
+                    <div className="sources">
+                      <p className="sources-label">{t("Sources", "स्रोत")}</p>
+                      <ul>
+                        {links.map((s) => (
+                          <li key={s.url}>
+                            <a href={s.url} target="_blank" rel="noopener noreferrer">
+                              {s.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {m.role === "assistant" && !m.mock && <p className="source">{sourceLabel(m.source, m.reason, lang, links.length > 0)}</p>}
+                </div>
+              );
+            })}
+            {busy && (
+              <div className="bubble bubble-ai typing" role="status">
+                {t("AprilSe is thinking…", "AprilSe सोच रहा है…")}
+              </div>
+            )}
+          </div>
 
-      <form
-        className="composer"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(draft);
-          setDraft("");
-        }}
-      >
-        <label htmlFor={inputId} className="visually-hidden">
-          {t("Your question", "आपका सवाल")}
-        </label>
-        <input
-          id={inputId}
-          value={draft}
-          maxLength={MAX_TEXT}
-          autoComplete="off"
-          placeholder={t("Ask about your pay or tax", "सैलरी या टैक्स के बारे में पूछें")}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        <button type="submit" className="primary send" disabled={busy || !draft.trim()} aria-label={t("Send", "भेजें")}>
-          <Icon name="send" />
-        </button>
-      </form>
+          {chips.length > 0 && (
+            <div className="chips" aria-label={t("Suggested questions", "सुझाए गए सवाल")}>
+              {chips.map((c) => (
+                <button key={c.id} type="button" className="chip" disabled={busy} onClick={() => send(c[lang], c.id)}>
+                  {c[lang]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(files.length > 0 || attachError) && (
+            <div className="attach-tray">
+              {files.length > 0 && <AttachmentPills files={files} lang={lang} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />}
+              {files.length > 0 && (
+                <p className="attach-note" id={noteId}>
+                  {t("Files go to Google Gemini to be read. Hide PAN and Aadhaar first.", "फ़ाइलें पढ़ने के लिए Google Gemini को जाती हैं। पहले PAN और आधार छिपा दें।")}
+                </p>
+              )}
+              {attachError && (
+                <p className="attach-error" role="alert">
+                  {attachError[lang]}
+                </p>
+              )}
+            </div>
+          )}
+
+          <form
+            className="composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (busy || attaching || (!draft.trim() && !files.length)) return;
+              send(draft, undefined, files);
+              setDraft("");
+              setFiles([]);
+              setAttachError(null);
+            }}
+          >
+            <AttachButton
+              lang={lang}
+              disabled={busy || attaching || files.length >= MAX_ATTACHMENTS}
+              onFiles={pickFiles}
+              describedBy={files.length ? noteId : undefined}
+            />
+            <label htmlFor={inputId} className="visually-hidden">
+              {t("Your question", "आपका सवाल")}
+            </label>
+            <input
+              id={inputId}
+              value={draft}
+              maxLength={MAX_TEXT}
+              autoComplete="off"
+              placeholder={
+                files.length
+                  ? t("Add your question about the file", "फ़ाइल के बारे में अपना सवाल लिखें")
+                  : t("Ask about your pay or tax", "सैलरी या टैक्स के बारे में पूछें")
+              }
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="primary send"
+              disabled={busy || attaching || (!draft.trim() && !files.length)}
+              aria-label={t("Send", "भेजें")}
+            >
+              <Icon name="send" />
+            </button>
+          </form>
+        </>
+      )}
     </div>
   );
 }
