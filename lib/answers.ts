@@ -1,6 +1,7 @@
 // Suggested questions for the chat, and pre-written answers built from the engine's numbers.
 // The pre-written answers show when live AI is off, fails, or fails the number check.
 import { bucketsFor } from "./buckets";
+import { generalAnswer } from "./general";
 import { compareRegimes } from "./regime";
 import { whatIfsIn, type WhatIf } from "./facts";
 import { lakhs, rupees } from "./format";
@@ -519,9 +520,11 @@ const perMonth = (s: ReturnType<typeof paydaySummary>): Answer => ({
   hi: `हर महीने अनुमानित टैक्स: ${rupees(s.tds.expectedMonthly)}; इस महीने कटा: ${rupees(s.tds.actualMonthly)}।`,
 });
 
+// Shown only when live AI couldn't answer and nothing pre-written fits. It says so honestly, without
+// suggesting AprilSe only does payslips.
 const GENERIC: Answer = {
-  en: "I can't work that one out from your payslip. I can explain your payslip and your tax, and what a raise, a bonus, SmartPerks or NPS would do; for anything else, tap Talk to a CA. Try one of the suggested questions.",
-  hi: "यह मैं आपकी सैलरी स्लिप से नहीं निकाल सकता। मैं आपकी सैलरी स्लिप और टैक्स समझा सकता हूँ, और बता सकता हूँ कि बढ़ोतरी, बोनस, SmartPerks या NPS से क्या बदलेगा; बाकी के लिए 'CA से बात करें' दबाएँ। ऊपर दिए सवालों में से कोई पूछें।",
+  en: "I couldn't answer that one just now. Please ask again in a moment. Meanwhile I can explain your payslip and your tax, and what a raise, a bonus, SmartPerks or NPS would do. Try one of the suggested questions.",
+  hi: "अभी इसका जवाब नहीं दे पाया। कृपया थोड़ी देर में फिर पूछें। तब तक मैं आपकी सैलरी स्लिप और टैक्स समझा सकता हूँ, और बता सकता हूँ कि बढ़ोतरी, बोनस, SmartPerks या NPS से क्या बदलेगा। ऊपर दिए सवालों में से कोई पूछें।",
 };
 
 const KEYWORDS: [RegExp, string][] = [
@@ -635,6 +638,9 @@ export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?
     const [w] = whatIfsIn(question, p.annualGross);
     if (w) return scenarioAnswer(p, w)[lang];
   }
+  // A common general question (ITR, GST, SIPs, credit scores...) gets its general answer.
+  const general = chipId ? null : generalAnswer(question);
+  if (general) return general[lang];
   const typed = chipId ? undefined : topicOf(question, p);
   const tryIds = chipId ? [chipId] : typed && (typed.startsWith("line:") || ABOUT_TOPICS.some(([, id]) => id === typed)) ? [typed] : [];
   for (const [re, id] of KEYWORDS) if (re.test(question)) tryIds.push(id);

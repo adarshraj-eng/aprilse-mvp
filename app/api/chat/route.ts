@@ -38,6 +38,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Attach at most 2 files: JPG, PNG, WEBP or HEIC photos, or PDFs, each under 3 MB." }, { status: 400 });
   }
 
+  const started = Date.now();
   const question = messages[messages.length - 1].text;
   const files = attachments.length;
   // The pre-written answer. With files, it says plainly that reading them needs live AI.
@@ -92,18 +93,30 @@ export async function POST(req: Request) {
   }
 
   // The chat may check general rules with Google Search; files take longer to read, so each try gets a little more time.
-  const result = await askGemini(systemPrompt(facts, lang, { replyLang, search: true, attachments: files }), contents, {
+  let result = await askGemini(systemPrompt(facts, lang, { replyLang, search: true, attachments: files }), contents, {
     search: true,
     ...(files ? { perModelMs: 12_000 } : {}),
   });
   if ("error" in result) return fallback(result.error);
 
   // Amounts in the reply must come from the engine's facts, the employee's own words, the tax rules,
-  // or a part of the reply a web source supports. Anything else gets the pre-written answer.
-  const unknown = replyUnknownAmounts(result.text, { facts, userWords, grounded: result.grounded });
+  // or a part of the reply a web source supports. If not, the AI gets one more try without them
+  // (often a general question answered with a made-up example amount), then the pre-written answer.
+  let unknown = replyUnknownAmounts(result.text, { facts, userWords, grounded: result.grounded });
   if (unknown.length) {
     console.warn("Chat reply failed the number check:", unknown);
-    return fallback("number-check");
+    const left = 27_000 - (Date.now() - started);
+    if (left > 5_000) {
+      const retry = `${systemPrompt(facts, lang, { replyLang, attachments: files })}
+
+Your last answer used rupee amounts AprilSe can't check (${unknown.map((n) => `₹${n.toLocaleString("en-IN")}`).join(", ")}). Answer again without them: describe sizes in words, as months of expenses or as percentages, and use only amounts from FACTS or the employee's own words.`;
+      const again = await askGemini(retry, contents, { timeoutMs: left - 1_000, perModelMs: Math.min(8_000, left - 1_000) });
+      if (!("error" in again) && !replyUnknownAmounts(again.text, { facts, userWords }).length) {
+        result = again;
+        unknown = [];
+      }
+    }
+    if (unknown.length) return fallback("number-check");
   }
   cacheSet(cacheKey, result.text, result.sources);
   return NextResponse.json<AiReply>({ reply: result.text, source: "ai", ...(result.sources.length ? { sources: result.sources } : {}) });
