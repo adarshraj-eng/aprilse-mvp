@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { rupees } from "@/lib/format";
+import { TABS, type TabId } from "@/lib/nav";
 import { paydaySummary } from "@/lib/payday";
 import { PayslipError, type PayslipRead } from "@/lib/payslip";
 import { personaFromSlip, type Lang } from "@/lib/personas";
 import { sortSlips } from "@/lib/payslip-many";
 import type { FilesRead } from "@/lib/read-file";
 import { HARD_SAMPLE_FILES, SAMPLE_FILES, type SampleFile } from "@/lib/samples";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "./Icon";
 import { COLOUR_LABEL, pick } from "./ui";
 
 type Words = { en: string; hi: string };
@@ -20,28 +21,13 @@ const QUICK_SAMPLES = [
   { file: "neha.pdf", name: "Neha" },
 ];
 
-const FEATURES: { icon: IconName; title: Words; body: Words }[] = [
-  {
-    icon: "files",
-    title: { en: "Reads any payslip", hi: "कोई भी सैलरी स्लिप पढ़ता है" },
-    body: { en: "PDF, Word, a photo or a scan; one month or a whole year.", hi: "PDF, Word, फ़ोटो या स्कैन; एक महीना या पूरा साल।" },
-  },
-  {
-    icon: "check",
-    title: { en: "Checks your tax", hi: "आपका टैक्स जाँचता है" },
-    body: { en: "Is the right tax being cut? See the year so far.", hi: "क्या सही टैक्स कट रहा है? साल भर का हिसाब देखें।" },
-  },
-  {
-    icon: "save",
-    title: { en: "Suggests one step", hi: "एक कदम सुझाता है" },
-    body: { en: "SmartPerks or NPS, a fix for wrong tax, or a raise plan.", hi: "SmartPerks या NPS, गलत कटे टैक्स का हल, या बढ़ोतरी की योजना।" },
-  },
-  {
-    icon: "ask",
-    title: { en: "Answers your questions", hi: "आपके सवालों के जवाब देता है" },
-    body: { en: "In English, Hindi and 8 more Indian languages. A CA steps in only with your yes.", hi: "अंग्रेज़ी, हिंदी और 8 और भारतीय भाषाओं में। आपकी हाँ पर ही CA जुड़ता है।" },
-  },
-];
+/** What waits behind each tab of the app, so a new user knows before uploading anything. */
+const GIVES: Record<TabId, Words> = {
+  home: { en: "Your take-home and your one next step", hi: "आपकी टेक-होम और आपका एक अगला कदम" },
+  pay: { en: "Every line explained, and your tax check", hi: "हर लाइन आसान भाषा में, और आपकी टैक्स जाँच" },
+  save: { en: "Cut tax, compare regimes, plan a raise", hi: "टैक्स घटाएँ, व्यवस्थाओं की तुलना करें, बढ़ोतरी की योजना बनाएँ" },
+  ask: { en: "Any pay or tax question, in 10 languages", hi: "सैलरी या टैक्स का कोई भी सवाल, 10 भाषाओं में" },
+};
 
 const STEPS: { title: Words; body: Words }[] = [
   {
@@ -58,19 +44,37 @@ const STEPS: { title: Words; body: Words }[] = [
   },
 ];
 
-/** Before anything is chosen: where the dashboard will appear. */
-function DashboardPlaceholder({ lang, reading }: { lang: Lang; reading: { en: string; hi: string } | null }) {
+/** Before anything is chosen: what each part of the app will show. While a file is being read: how far it is. */
+function WhatsNext({ lang, reading }: { lang: Lang; reading: Words | null }) {
   const t = pick(lang);
   return (
-    <div className="preview preview-empty" aria-live="polite">
-      <Icon name="home" size={24} />
-      <p className="feature-title">{reading ? reading[lang] : t("Your dashboard appears here", "आपका डैशबोर्ड यहाँ दिखेगा")}</p>
-      <p className="muted small">
-        {reading
-          ? t("This takes a few seconds.", "इसमें कुछ सेकंड लगते हैं।")
-          : t("Upload a payslip or pick a sample to see your take-home, tax check and next step.", "अपनी टेक-होम, टैक्स जाँच और अगला कदम देखने के लिए सैलरी स्लिप अपलोड करें या नमूना चुनें।")}
-      </p>
-    </div>
+    <>
+      <div aria-live="polite">
+        {reading && (
+          <div className="preview preview-empty">
+            <Icon name="files" size={24} />
+            <p className="feature-title">{reading[lang]}</p>
+            <p className="muted small">{t("This takes a few seconds.", "इसमें कुछ सेकंड लगते हैं।")}</p>
+          </div>
+        )}
+      </div>
+      {!reading && (
+        <section className="stack whats-next" aria-labelledby="next-title">
+          <h2 id="next-title" className="section-title">
+            {t("What you get next", "आगे आपको क्या मिलेगा")}
+          </h2>
+          <ul className="features">
+            {TABS.map((tab) => (
+              <li key={tab.id} className="feature">
+                <Icon name={tab.icon} size={22} />
+                <p className="feature-title">{tab[lang]}</p>
+                <p className="muted">{GIVES[tab.id][lang]}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -351,7 +355,7 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
           {picked ? (
             <DashboardCard slips={picked.slips} lang={lang} onOpen={() => onRead(picked.slips, picked.notes)} />
           ) : (
-            <DashboardPlaceholder
+            <WhatsNext
               lang={lang}
               reading={busy ? (status ?? { en: "Reading your payslip…", hi: "सैलरी स्लिप पढ़ी जा रही है…" }) : null}
             />
@@ -369,21 +373,6 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
         </span>
         <Icon name="next" />
       </Link>
-
-      <section aria-labelledby="does-title" className="stack">
-        <h2 id="does-title" className="section-title">
-          {t("What AprilSe does", "AprilSe क्या करता है")}
-        </h2>
-        <ul className="features">
-          {FEATURES.map((f) => (
-            <li key={f.icon} className="feature">
-              <Icon name={f.icon} size={22} />
-              <p className="feature-title">{f.title[lang]}</p>
-              <p className="muted">{f.body[lang]}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <section aria-labelledby="how-title" className="stack">
         <h2 id="how-title" className="section-title">

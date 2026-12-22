@@ -1673,6 +1673,10 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
 }
 .feature .muted {
   font-size: 13px;
+  line-height: 1.35;
+}
+.whats-next {
+  gap: 12px;
 }
 .steps {
   list-style: none;
@@ -1833,11 +1837,6 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
   }
   .steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1000px) {
-  .features {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -4119,4 +4118,26 @@ details.more { scroll-margin-top: 130px; }
   :root:not(:lang(en)):not(:lang(hi)) .year-months li:nth-child(even):not([data-on]) .year-month,
   :root:not(:lang(en)):not(:lang(hi)) .year-months li:has(+ li:nth-child(even)[data-on]) .year-month,
   :root:not(:lang(en)):not(:lang(hi)) .year-months li:nth-child(even)[data-on] + li .year-month { visibility: hidden; }
+}
+/* Phones: all four "What you get next" cards fit on the first screen, right under the upload.
+   The note on where files are read moves below them. */
+@media (max-width: 759px) {
+  .intro { gap: 14px; }
+  .intro > .stack { display: contents; }
+  .intro .preview-slot { order: 1; }
+  .intro .upload-note { order: 2; }
+  .whats-next .feature {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 12px;
+  }
+  .whats-next .feature .icon { margin: 0; }
+  .whats-next .feature .muted { grid-column: 1 / -1; }
+}
+/* Tamil, Malayalam and others have single words wider than a small phone at the full heading size. */
+@media (max-width: 420px) {
+  :root:not(:lang(en)):not(:lang(hi)) .intro-title { font-size: clamp(22px, 7.4vw, 30px); line-height: 1.2; overflow-wrap: break-word; }
 }
