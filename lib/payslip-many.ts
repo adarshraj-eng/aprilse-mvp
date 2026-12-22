@@ -1,11 +1,13 @@
 // One file, many payslips: splits pages (and pages holding several payslips) into one payslip each,
 // reads them with the rules reader, and says which parts need the AI.
-import { PayslipError, itemsToText, monthOrder, readPayslip, splitSlips, type PayslipRead, type TextItem } from "./payslip";
+import { PayslipError, isDoubtful, itemsToText, monthOrder, readPayslip, splitSlips, type PayslipRead, type TextItem } from "./payslip";
 
 export type ManyRead = {
   slips: PayslipRead[];
   /** Parts the rules reader couldn't follow, as plain text, for the AI to read. */
-  forAi: { label: string; text: string }[];
+  forAi: { label: string; text: string; page: number }[];
+  /** Payslips that were read but don't add up (a missing tax line, say), with their text, for a second look by the AI. */
+  doubtful: { slip: PayslipRead; label: string; text: string }[];
 };
 
 /**
@@ -47,9 +49,14 @@ export function readPages(pages: TextItem[][], label = (n: number) => `page ${n}
     }
   }
 
+  const done = read.map((r) => ({ ...r, slip: { ...r.slip, source: "device" as const } }));
+  const slips = sortSlips(done.map((r) => r.slip));
   return {
-    slips: sortSlips(read.map((r) => ({ ...r.slip, source: "device" as const }))),
-    forAi: failed.map((f) => ({ label: label(f.page), text: itemsToText(f.items) })),
+    slips,
+    forAi: failed.map((f) => ({ label: label(f.page), text: itemsToText(f.items), page: f.page })),
+    doubtful: done
+      .filter((r) => slips.includes(r.slip) && isDoubtful(r.slip))
+      .map((r) => ({ slip: r.slip, label: label(r.page), text: itemsToText(r.items) })),
   };
 }
 

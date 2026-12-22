@@ -1190,9 +1190,7 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
   align-items: center;
   gap: 10px;
   padding: calc(10px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
-  background: rgba(7, 7, 8, 0.9);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(7, 7, 8, 0.98);
   border-bottom: 1px solid var(--line);
 }
 .topbar-title {
@@ -1232,11 +1230,28 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
 .wordmark svg {
   flex: none;
 }
-/* Sways from the bottom of the stem (x 32, y 54.5 in the sprout's 16 14.5 35 41 box). */
+/* Turns about the foot of the stem (x 32, y 54.5 in the sprout's 16 14.5 35 41 box), drawn at twice its size. */
 .sway-sprout {
-  display: inline-flex;
+  position: relative;
+  display: inline-block;
   flex: none;
+}
+.sway-big {
+  position: absolute;
+  left: -45.7%;
+  top: -97.6%;
+  transform: scale(0.5);
+}
+.sway-big,
+.sway-big > span {
+  display: block;
   transform-origin: 45.7% 97.6%;
+}
+.sway-big > span {
+  will-change: transform;
+}
+.sway-big svg {
+  display: block;
 }
 .wordmark span span {
   color: var(--lime);
@@ -1293,9 +1308,7 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
   bottom: 0;
   z-index: 20;
   display: flex;
-  background: rgba(16, 16, 20, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(16, 16, 20, 0.985);
   border-top: 1px solid var(--line);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -1885,7 +1898,7 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
   height: 100%;
   border-radius: 8px;
   background: var(--lime);
-  transition: width 0.3s ease;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .bucket-bar > span[data-over] {
   background: var(--red);
@@ -1937,7 +1950,7 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
   background: var(--bg);
 }
 .splash-lock {
-  --k: 2.6;
+  --k: 2.2; /* above 2 the logo would lose detail as it shrinks into the header */
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1964,49 +1977,53 @@ html[data-keyboard="open"] .app[data-screen="ask"] .viewbar {
 }
 .splash-text {
   display: inline-block;
-  animation: splash-slide 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 1.25s both;
+  will-change: transform;
+  animation: splash-slide 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 1.2s both;
 }
 .splash-text span {
   color: var(--lime);
 }
 .splash-plant,
-.splash-leaf-r,
-.splash-leaf-l {
-  transform-box: view-box;
+.splash-plant svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  will-change: transform;
 }
 .splash-plant {
-  transform-origin: 32px 54px;
-  animation: splash-sway 0.72s ease-in-out 1s both;
+  transform-origin: 45.7% 97.6%;
+  animation: splash-sway 0.8s ease-in-out 0.95s both;
 }
 .splash-stem {
-  stroke-dasharray: 23 40;
+  transform-origin: 45.7% 97.6%;
   animation: splash-grow 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) both;
 }
-.splash-leaf-r {
-  transform-origin: 32px 33px;
-  animation: splash-leaf 0.42s ease-out 0.45s both;
+.splash-plant .splash-leaf-r {
+  transform-origin: 45.7% 45.1%;
+  animation: splash-leaf 0.45s 0.42s both;
 }
-.splash-leaf-l {
-  transform-origin: 32px 38px;
-  animation: splash-leaf 0.42s ease-out 0.6s both;
+.splash-plant .splash-leaf-l {
+  transform-origin: 45.7% 57.3%;
+  animation: splash-leaf 0.45s 0.56s both;
 }
 html.splashing .wordmark {
   visibility: hidden;
 }
 @keyframes splash-grow {
   from {
-    stroke-dashoffset: 23;
-  }
-  to {
-    stroke-dashoffset: 0;
+    transform: scaleY(0);
   }
 }
 @keyframes splash-leaf {
   0% {
     transform: scale(0);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1);
   }
-  75% {
-    transform: scale(1.1);
+  65% {
+    transform: scale(1.08);
+    animation-timing-function: ease-in-out;
   }
   100% {
     transform: scale(1);
@@ -2048,8 +2065,8 @@ html.splashing .wordmark {
   .splash-text,
   .splash-plant,
   .splash-stem,
-  .splash-leaf-r,
-  .splash-leaf-l {
+  .splash-plant .splash-leaf-r,
+  .splash-plant .splash-leaf-l {
     animation: none;
   }
   .splash {
@@ -2393,13 +2410,13 @@ html.splashing .wordmark {
   border-radius: 100px;
   padding: 6px 12px;
 }
+/* The card has landed: a small bounce. */
 .status-pill.pill-catch {
-  animation: pill-catch 0.9s ease;
+  animation: pill-catch 0.6s cubic-bezier(0.3, 0, 0.3, 1);
 }
 @keyframes pill-catch {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(238, 241, 74, 0.6); }
-  35% { transform: scale(1.12); box-shadow: 0 0 0 10px rgba(238, 241, 74, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(238, 241, 74, 0); }
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.07); }
 }
 .upload-button {
   flex: none;
@@ -2487,8 +2504,13 @@ html.splashing .wordmark {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: radial-gradient(120% 80% at 50% 0%, rgba(25, 75, 205, 0.45), transparent 60%), rgba(7, 7, 8, 0.96);
-  animation: hook-in 0.45s ease both;
+}
+/* The dark background is its own layer, so it can fade while the card moves. */
+.hook-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(25, 75, 205, 0.45), transparent 60%), #070708;
+  animation: hook-in 0.3s ease-out both;
 }
 @keyframes hook-in {
   from { opacity: 0; }
@@ -2503,11 +2525,12 @@ html.splashing .wordmark {
   border-radius: 28px;
   background: var(--bg-raised);
   border: 1px solid var(--line);
-  transform-origin: center;
-  animation: hook-card-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  position: relative;
+  will-change: transform, opacity;
+  animation: hook-card-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 @keyframes hook-card-in {
-  from { opacity: 0; transform: translateY(24px) scale(0.96); }
+  from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: none; }
 }
 .hook-amount {
@@ -2564,19 +2587,25 @@ html.splashing .wordmark {
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
-.hook-bar {
+.hook-track {
+  display: block;
   height: 12px;
   border-radius: 100px;
-  background: var(--amber);
-  transform-origin: left;
-  animation: bar-grow 0.9s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  overflow: hidden;
 }
-.hook-bar.after {
+.hook-track i {
+  display: block;
+  height: 100%;
+  border-radius: 100px;
+  background: var(--amber);
+  animation: fill-in 0.9s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.hook-track i.after {
   background: var(--lime);
 }
-@keyframes bar-grow {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+/* Bars slide into their clipped track (see fill() in components/motion.ts). */
+@keyframes fill-in {
+  from { transform: translateX(-100%); }
 }
 .hook-actions {
   display: flex;
@@ -2586,7 +2615,8 @@ html.splashing .wordmark {
 @media (prefers-reduced-motion: reduce) {
   .hook,
   .hook-card,
-  .hook-bar,
+  .hook-bg,
+  .hook-track i,
   .status-pill.pill-catch {
     animation: none;
   }
@@ -2675,7 +2705,7 @@ html.splashing .wordmark {
 .fy-taxbar-track .fy-taxbar {
   display: block;
   height: 100%;
-  transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .fy-taxbar-track .fy-taxbar.now {
   width: 100%;
@@ -2886,8 +2916,7 @@ html.splashing .wordmark {
   display: block;
   height: 100%;
   border-radius: 8px;
-  transform-origin: left;
-  animation: bar-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: fill-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .linebar-track i.lime { background: var(--lime); }
 .linebar-track i.blue { background: #9fb6f7; }
@@ -2938,9 +2967,7 @@ html.splashing .wordmark {
   display: block;
   height: 100%;
   border-radius: 6px;
-  min-width: 2px;
-  transform-origin: left;
-  animation: bar-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: fill-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .tds-track i.expected { background: rgba(255, 255, 255, 0.55); }
 .tds-track i.actual.tone-green { background: var(--green); }
@@ -3092,7 +3119,7 @@ html.splashing .wordmark {
   height: 100%;
   border-radius: 6px;
   background: var(--amber);
-  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .duel-side.win .duel-track i {
   background: var(--lime);
@@ -3228,11 +3255,19 @@ html.splashing .wordmark {
 .stepper li.current .stepper-dot {
   border: 2px solid var(--lime);
   color: var(--lime);
+  position: relative;
+}
+.stepper li.current .stepper-dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--lime);
   animation: pulse-ring 1.6s ease-out infinite;
 }
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgba(238, 241, 74, 0.45); }
-  100% { box-shadow: 0 0 0 12px rgba(238, 241, 74, 0); }
+  from { opacity: 0.6; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.7); }
 }
 .stepper-title {
   font-weight: 700;
@@ -3275,7 +3310,7 @@ html.splashing .wordmark {
   display: block;
   height: 100%;
   border-radius: 6px;
-  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .duo-track i.was { background: rgba(255, 255, 255, 0.45); }
 .duo-track i.more { background: var(--lime); }
@@ -3283,7 +3318,7 @@ html.splashing .wordmark {
 @media (prefers-reduced-motion: reduce) {
   .duel-track i,
   .duo-track i,
-  .stepper li.current .stepper-dot {
+  .stepper li.current .stepper-dot::after {
     transition: none;
     animation: none;
   }
@@ -3354,7 +3389,18 @@ html.splashing .wordmark {
   border-radius: 50%;
   background: var(--lime);
   box-shadow: 0 0 0 4px rgba(238, 241, 74, 0.25);
-  transition: left 0.15s linear, top 0.15s linear;
+}
+.curve-plot {
+  height: 100px;
+  position: relative;
+  overflow: clip; /* the moving layer below never widens the page */
+  overflow-clip-margin: 12px;
+}
+/* As big as the chart, so moving it by a share of itself puts the dot at that share of the chart. */
+.curve-at {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.15s ease-out;
   pointer-events: none;
 }
 .curve-caption {
@@ -3405,7 +3451,7 @@ html.splashing .wordmark {
   display: block;
   height: 100%;
   border-radius: 6px;
-  transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .flow-track i.up { background: #9fb6f7; }
 .flow-track i.down { background: var(--amber); }
@@ -3450,7 +3496,7 @@ html.splashing .wordmark {
   color: var(--lime);
 }
 @media (prefers-reduced-motion: reduce) {
-  .curve-dot,
+  .curve-at,
   .flow-track i,
   .th-col {
     transition: none;
@@ -3677,7 +3723,7 @@ html:not(:lang(en)):not(:lang(hi)) .nav-item {
 .fnf-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .fnf-tag { font-size: 11px; font-weight: 700; color: var(--amber); border: 1px solid rgba(247, 198, 76, 0.5); border-radius: 100px; padding: 0 7px; }
 .fnf-track { display: block; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
-.fnf-track i { display: block; height: 100%; border-radius: 6px; transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fnf-track i { display: block; height: 100%; border-radius: 6px; transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .fnf-earned { background: var(--green); }
 .fnf-policy { background: var(--amber); }
 .fnf-minus { background: var(--red); }
@@ -3687,7 +3733,7 @@ html:not(:lang(en)):not(:lang(hi)) .nav-item {
 .lv-due svg { grid-row: span 2; color: var(--lime); }
 .lv-due b { font-size: 17px; }
 .adv-meter { position: relative; height: 14px; border-radius: 7px; background: rgba(7, 7, 8, 0.18); margin: 12px 0 10px; overflow: visible; }
-.adv-fill { display: block; height: 100%; border-radius: 7px; background: var(--on-lime); transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.adv-fill { display: block; height: 100%; border-radius: 7px; background: var(--on-lime); transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .adv-cap { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--on-lime); opacity: 0.55; }
 .adv-why { margin: 0 0 8px; padding-left: 18px; }
 
@@ -3762,4 +3808,315 @@ html:not(:lang(en)):not(:lang(hi)) .nav-item {
   .tp-doc { position: absolute; inset: 0 auto auto 0; width: 100%; background: #fff !important; border-color: #999; }
   .tp-hr { background: #f1f4b0 !important; }
   .tp-slab i { background: #6b83c9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ---------- Four tabs: the header, the part switcher and Home ---------- */
+button.topbar-title {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 44px;
+  text-align: left;
+}
+.topbar-who {
+  min-width: 0;
+  display: grid;
+}
+.topbar-title .hello {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.upload-why {
+  flex-basis: 100%;
+}
+.viewbar:empty {
+  display: none;
+}
+@media (max-width: 759px) {
+  .topbar > .upload-button:not([data-busy]) {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .topbar > .upload-button:not([data-busy]) > span,
+  .topbar .lang-button > span,
+  .topbar .lang-button > svg:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .topbar .lang-button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .app[data-stage="start"] .lang-button {
+    width: auto;
+    padding: 0 12px;
+  }
+  .app[data-stage="start"] .lang-button > span,
+  .app[data-stage="start"] .lang-button > svg:last-child {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+@media (max-width: 420px) {
+  .topbar:has(.month-switch) .topbar-title > .topbar-who {
+    display: grid;
+  }
+}
+
+.segments {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  width: calc(100% - 32px);
+  max-width: 608px;
+  margin: 14px auto 0;
+  padding: 4px;
+  background: var(--surface-2);
+  border-radius: 100px;
+}
+.segments-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--n));
+  background: #fff;
+  border-radius: 100px;
+  transform: translateX(calc(100% * var(--at)));
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.segments button {
+  position: relative;
+  border: 0;
+  background: none;
+  min-height: 40px;
+  padding: 4px 6px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
+}
+.segments button[aria-current] {
+  color: var(--blue);
+}
+@media (min-width: 760px) and (min-height: 541px) {
+  .segments {
+    margin: 20px 28px 0;
+    max-width: 460px;
+  }
+}
+@media (min-width: 1100px) and (min-height: 541px) {
+  .segments {
+    margin: 24px 36px 0;
+  }
+}
+
+.hero-button {
+  border: 0;
+  text-align: left;
+  width: 100%;
+}
+.hero-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin-top: 8px;
+}
+.hero-bar i {
+  border-radius: 4px;
+  min-width: 4px;
+  transform-origin: left;
+  animation: grow-x 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.hb-take { background: #fff; }
+.hb-pf { background: #9fb6f7; }
+.hb-tax { background: var(--amber); }
+.hb-other { background: rgba(255, 255, 255, 0.38); }
+.hero-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.86);
+}
+.hero-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hero-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+.check-tile {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+.check-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.check-tile-head b { flex: 1; }
+.check-tile.tone-green .check-tile-head > svg:first-child { color: var(--green); }
+.check-tile.tone-amber .check-tile-head > svg:first-child { color: var(--amber); }
+.check-tile.tone-red .check-tile-head > svg:first-child { color: var(--red); }
+
+/* Two or more bars on one scale: label, bar, amount */
+.mini-bars {
+  display: grid;
+  grid-template-columns: auto minmax(40px, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14px;
+}
+.mini-bars > span:not(.mini-track) { color: var(--muted); }
+.mini-bars > b { font-variant-numeric: tabular-nums; text-align: right; }
+.mini-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.mini-track i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--lime);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: fill-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.mini-track i.was { background: #9fb6f7; }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.shortcuts button {
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.shortcuts .tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lime);
+  transition: transform 0.2s ease;
+}
+.shortcuts button:hover .tile { transform: translateY(-2px); }
+
+/* Your year */
+.year-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.year-facts > div {
+  background: var(--surface);
+  border-radius: var(--radius-s);
+  padding: 14px 16px;
+}
+.year-facts dt { font-size: 13px; color: var(--muted); }
+.year-facts dd {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(22px, 7vw, 30px);
+  color: #fff;
+}
+.year-facts dd.zero { color: var(--green); }
+.year-months {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+}
+.year-months li {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  height: 130px;
+}
+.year-bar {
+  width: 100%;
+  max-width: 24px;
+  background: #9fb6f7;
+  border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
+  animation: grow-y 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.year-bar.empty { background: none; border: 1px dashed rgba(255, 255, 255, 0.2); border-bottom: 0; }
+.year-months li[data-on] .year-bar { background: var(--lime); }
+.year-months li[data-on] .year-month { color: var(--text); font-weight: 700; }
+.year-month { font-size: 11px; color: var(--muted); }
+.year-add { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 380px) {
+  .year-month { font-size: 9.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .segments-thumb, .mini-track i, .shortcuts .tile { transition: none; }
+  .hero-bar i, .mini-track i, .year-bar { animation: none; }
+}
+@media (max-width: 420px) {
+  .preview-number { font-size: 22px; letter-spacing: -0.03em; }
+}
+.employer-link {
+  color: inherit;
+  text-decoration: none;
+}
+@media (max-width: 345px) {
+  .topbar-title .avatar { display: none; }
+}
+/* With a month to pick, the pill keeps its dot and the saving, so the month stays on screen. */
+@media (max-width: 420px) {
+  .viewbar:has(.month-switch) .pill-status-text { display: none; }
+  .viewbar:has(.month-switch) { flex-wrap: wrap; }
+  .viewbar .month-switch { flex: 1 1 110px; min-width: 110px; }
+  .viewbar .month-switch select { width: 100%; max-width: none; text-overflow: ellipsis; }
+}
+details.more { scroll-margin-top: 130px; }
+@media (max-width: 420px) {
+  /* Longer languages: "Talk to a CA" drops under the heading instead of past the edge. */
+  .chat-head { flex-wrap: wrap; }
+  /* Month names are wider than the bars in some scripts: show every other one, and always the picked one. */
+  :root:not(:lang(en)):not(:lang(hi)) .year-months li:nth-child(even):not([data-on]) .year-month,
+  :root:not(:lang(en)):not(:lang(hi)) .year-months li:has(+ li:nth-child(even)[data-on]) .year-month,
+  :root:not(:lang(en)):not(:lang(hi)) .year-months li:nth-child(even)[data-on] + li .year-month { visibility: hidden; }
 }

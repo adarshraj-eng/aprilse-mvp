@@ -5,7 +5,8 @@ import type { Lang, Persona } from "@/lib/personas";
 import { NO_ANSWERS, OLD_RULES, compareRegimes, regimeInputs, type RegimeAnswers, type RegimeComparison } from "@/lib/regime";
 import { ZERO_TAX_GROSS } from "@/lib/tax";
 import { Icon } from "./Icon";
-import { Notice, Row, pick } from "./ui";
+import { fill } from "./motion";
+import { AskAbout, Notice, RuleLink, Row, pick } from "./ui";
 
 /** A rupee amount typed by the person; anything that isn't a digit is ignored. */
 function MoneyField({
@@ -86,7 +87,7 @@ function Duel({ c, persona, lang }: { c: RegimeComparison; persona: Persona; lan
           <p className="duel-label">{t("Tax a year", "साल का टैक्स")}</p>
           <p className="duel-tax">{rupees(x.tax)}</p>
           <span className="duel-track" aria-hidden="true">
-            <i style={{ width: `${Math.max(2, (x.tax / max) * 100)}%` }} />
+            <i style={fill(Math.max(2, (x.tax / max) * 100))} />
           </span>
           <div className="duel-facts">
             <span>
@@ -130,15 +131,16 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
 
   const head = (
     <div>
-      <h2 id="regime-title" className="section-title">
+      <h1 id="regime-title" className="greeting">
         {t("Old or new regime", "पुरानी या नई व्यवस्था")}
-      </h2>
+      </h1>
       <p className="muted small">
         {t(
           `Which one costs you less tax on ${lakhs(c.salary)} a year. Estimates for 2026-27; a CA should confirm before you choose.`,
           `${lakhs(c.salary)} सालाना पर किसमें कम टैक्स लगेगा। 2026-27 के अनुमान; चुनने से पहले CA से पुष्टि कराएँ।`,
         )}
       </p>
+      <RuleLink id="new-regime-default" lang={lang} />
     </div>
   );
 
@@ -216,7 +218,7 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
           aria-valuemax={c.breakEven}
           aria-valuenow={Math.min(c.old.deductions, c.breakEven)}
         >
-          <span style={{ width: `${counted * 100}%` }} />
+          <span style={fill(counted * 100)} />
         </div>
         <p className="row-note">
           {t(
@@ -226,7 +228,7 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
         </p>
       </div>
 
-      <details className="regime-more" open>
+      <details className="regime-more" open={onOld}>
         <summary>{t("Add your rent and savings to compare properly", "ठीक से तुलना के लिए किराया और बचत जोड़ें")}</summary>
       <div className="regime-form">
         <MoneyField label={t("Rent you pay a month", "हर महीने का किराया")} value={a.rentMonthly} onChange={set("rentMonthly")} />
@@ -234,12 +236,18 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
           <span id="regime-city">{t("Where you rent", "आप कहाँ किराए पर रहते हैं")}</span>
           <div className="segmented" role="group" aria-labelledby="regime-city">
             <button type="button" aria-pressed={a.metro} onClick={() => set("metro")(true)}>
-              {t("Delhi, Mumbai, Kolkata or Chennai", "दिल्ली, मुंबई, कोलकाता या चेन्नई")}
+              {t("One of 8 big cities", "8 बड़े शहरों में से एक")}
             </button>
             <button type="button" aria-pressed={!a.metro} onClick={() => set("metro")(false)}>
               {t("Another city", "कोई और शहर")}
             </button>
           </div>
+          <span className="row-note">
+            {t(
+              "Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad: up to 50% of basic. Elsewhere 40%.",
+              "दिल्ली, मुंबई, कोलकाता, चेन्नई, बेंगलुरु, हैदराबाद, पुणे या अहमदाबाद: मूल वेतन के 50% तक। बाकी जगह 40%।",
+            )}
+          </span>
         </div>
         <MoneyField
           label={t("Other 80C savings a year", "साल की बाकी 80C बचत")}
@@ -256,6 +264,21 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
           value={a.health}
           onChange={set("health")}
         />
+        <MoneyField
+          label={t("Parents' health insurance a year", "माता-पिता का सालाना स्वास्थ्य बीमा")}
+          hint={t(
+            `Up to ${rupees(OLD_RULES.capHealthParents)} counts, or ${rupees(OLD_RULES.capHealthSenior)} if a parent is 60 or older.`,
+            `${rupees(OLD_RULES.capHealthParents)} तक, या माता-पिता में कोई 60 या उससे बड़ा हो तो ${rupees(OLD_RULES.capHealthSenior)} तक।`,
+          )}
+          value={a.healthParents}
+          onChange={set("healthParents")}
+        />
+        {a.healthParents > 0 && (
+          <label className="pdf-lock-show">
+            <input type="checkbox" checked={a.parents60} onChange={(e) => set("parents60")(e.target.checked)} />
+            {t("A parent is 60 or older", "माता-पिता में कोई 60 या उससे बड़ा है")}
+          </label>
+        )}
         <MoneyField
           label={t("Home-loan interest a year", "साल का होम लोन ब्याज")}
           hint={t(`For a home you live in; up to ${rupees(OLD_RULES.capHomeLoan)} counts.`, `जिस घर में आप रहते हैं; ${rupees(OLD_RULES.capHomeLoan)} तक गिना जाता है।`)}
@@ -304,5 +327,16 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
         )}
       </p>
     </section>
+  );
+}
+
+/** Save > Old or new: the comparison on a screen of its own. */
+export function RegimeScreen({ persona, lang, onAsk }: { persona: Persona; lang: Lang; onAsk: (q: string, chipId?: string) => void }) {
+  const t = pick(lang);
+  return (
+    <div className="stack">
+      <Regime persona={persona} lang={lang} />
+      <AskAbout question={t("Which tax regime is better for me?", "मेरे लिए कौन सी टैक्स व्यवस्था बेहतर है?")} chipId="old-regime" onAsk={onAsk} />
+    </div>
   );
 }

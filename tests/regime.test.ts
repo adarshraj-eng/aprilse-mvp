@@ -84,7 +84,7 @@ describe("old versus new for a payslip", () => {
   });
 
   it("with rent in a metro, full 80C, health cover, a home loan and own NPS, the old regime wins", () => {
-    const c = compareRegimes(samplePersona("farhan"), { rentMonthly: 40_000, metro: true, other80C: 1_50_000, ownNps: 50_000, health: 25_000, homeLoanInterest: 2_00_000 });
+    const c = compareRegimes(samplePersona("farhan"), { rentMonthly: 40_000, metro: true, other80C: 1_50_000, ownNps: 50_000, health: 25_000, healthParents: 0, parents60: false, homeLoanInterest: 2_00_000 });
     expect(c.better).toBe("old");
     expect(c.old.total).toBeLessThan(c.newTax);
     expect(c.saving).toBe(c.newTax - c.old.total);
@@ -106,7 +106,7 @@ describe("the old-or-new card and the chat", () => {
 
   it("gives a verdict from the payslip alone, with both taxes and the break-even", () => {
     const t = card("farhan");
-    for (const s of ["Old or new regime", "New regime wins, unless your deductions pass ₹6,92,000", "Add your rent and savings below to compare properly", "₹1,50,800", "Deductions counted", "Rent you pay a month", "Delhi, Mumbai, Kolkata or Chennai", "Other 80C savings a year", "Health insurance premium a year", "Home-loan interest a year", "Your own NPS a year", "Show the old-regime working", "Nothing you type here leaves your phone"])
+    for (const s of ["Old or new regime", "New regime wins, unless your deductions pass ₹6,92,000", "Add your rent and savings below to compare properly", "₹1,50,800", "Deductions counted", "Rent you pay a month", "Bengaluru, Hyderabad, Pune or Ahmedabad", "Other 80C savings a year", "Health insurance premium a year", "Home-loan interest a year", "Your own NPS a year", "Show the old-regime working", "Nothing you type here leaves your phone"])
       expect(t).toContain(s);
   });
 

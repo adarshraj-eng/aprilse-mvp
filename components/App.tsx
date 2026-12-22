@@ -4,47 +4,51 @@ import { allowanceSoFar, bucketsFor, demoSpent, type Spent } from "@/lib/buckets
 import { groupByPerson, type Entry } from "@/lib/library";
 import { hookFor } from "@/lib/hook";
 import { baseLang, isUiLang, LANGS, type UiLang } from "@/lib/langs";
+import { TABS, tabOf } from "@/lib/nav";
 import { paydaySummary, type Screen } from "@/lib/payday";
 import type { PayslipRead } from "@/lib/payslip";
 import { sortSlips } from "@/lib/payslip-many";
+import type { Place } from "@/lib/places";
 import { personaFromSlip } from "@/lib/personas";
 import { RULES } from "@/lib/tax";
-import { personKey, yearSoFar } from "@/lib/year";
+import { monthsSoFar, personKey, yearSoFar } from "@/lib/year";
 import { Chat, useAsk } from "./Chat";
 import { ForYou } from "./ForYou";
 import { Home, type SentRequest } from "./Home";
 import { Hook } from "./Hook";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "./Icon";
 import { Leaving } from "./Leaving";
 import { Passport } from "./Passport";
+import { PasswordDialog } from "./PasswordDialog";
+import { Rulebook } from "./Rulebook";
 import { Library } from "./Library";
-import { LifeCard, Switch, SwitchBanner } from "./Switch";
+import { Switch, SwitchBanner } from "./Switch";
 import { SwaySprout } from "./SwaySprout";
 import { useScreenEnter } from "./motion";
 import { Payday } from "./Payday";
 import { Raise } from "./Raise";
+import { RegimeScreen } from "./Regime";
 import { Review } from "./Review";
 import { Save } from "./Save";
 import { Start } from "./Start";
 import { Translator } from "./Translator";
-import { pick } from "./ui";
+import { RuleContext, Segments, pick } from "./ui";
+import { Year } from "./Year";
 
-const NAV: { id: Screen; icon: IconName; en: string; hi: string }[] = [
-  { id: "foryou", icon: "spark", en: "For you", hi: "आपके लिए" },
-  { id: "home", icon: "home", en: "Home", hi: "होम" },
-  { id: "payslip", icon: "payslip", en: "Payslip", hi: "स्लिप" },
-  { id: "save", icon: "save", en: "Save tax", hi: "टैक्स बचाएँ" },
-  { id: "passport", icon: "passport", en: "Passport", hi: "पासपोर्ट" },
-  { id: "plan", icon: "plan", en: "Plan", hi: "प्लान" },
-  { id: "ask", icon: "ask", en: "Ask", hi: "पूछें" },
-];
-
-/** Names of every screen, for the screen's label; the last two open from cards, not the menu. */
+/** Names of every screen, for the screen's label. */
 const SCREEN_NAME: Record<Screen, { en: string; hi: string }> = {
-  ...(Object.fromEntries(NAV.map((n) => [n.id, { en: n.en, hi: n.hi }])) as Record<Screen, { en: string; hi: string }>),
+  home: { en: "Home", hi: "होम" },
+  payslip: { en: "Your payslip", hi: "आपकी सैलरी स्लिप" },
+  year: { en: "Your year", hi: "आपका साल" },
+  passport: { en: "Tax Passport", hi: "टैक्स पासपोर्ट" },
+  save: { en: "Cut tax", hi: "टैक्स घटाएँ" },
+  regime: { en: "Old or new regime", hi: "पुरानी या नई व्यवस्था" },
+  plan: { en: "Plan a raise", hi: "बढ़ोतरी की योजना" },
+  ask: { en: "Ask", hi: "पूछें" },
+  foryou: { en: "For you", hi: "आपके लिए" },
   switch: { en: "Changed jobs this year", hi: "इस साल नौकरी बदली" },
   leaving: { en: "Leaving this job", hi: "यह नौकरी छोड़ रहे हैं" },
-  passport: { en: "Tax Passport", hi: "टैक्स पासपोर्ट" },
+  rules: { en: "Rulebook", hi: "नियम" },
 };
 
 /** Media query as state, without effects: true on wide desktops where the chat panel is always open. */
@@ -112,32 +116,62 @@ function LangMenu({ value, onChange }: { value: UiLang; onChange: (l: UiLang) =>
 function UploadButton({ lang, onRead }: { lang: "en" | "hi"; onRead: (slips: PayslipRead[], notes: string[]) => void }) {
   const t = pick(lang);
   const [busy, setBusy] = useState<{ en: string; hi: string } | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const add = async (list: FileList | null) => {
     const files = [...(list ?? [])].slice(0, 24);
     if (!files.length || busy) return;
-    setError(false);
+    setError(null);
     setBusy({ en: "Reading…", hi: "पढ़ रहे हैं…" });
     try {
       const { readFiles } = await import("@/lib/read-file");
       const r = await readFiles(files, setBusy);
       onRead(r.slips, r.notes);
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError((e as Error).message);
     } finally {
       setBusy(null);
     }
   };
   return (
-    <label className={`upload-button${error ? " upload-error" : ""}`} title={t("Upload a payslip: PDF, Word, photo or scan", "सैलरी स्लिप अपलोड करें: PDF, Word, फ़ोटो या स्कैन")}>
+    <>
+    <label className={`upload-button${error ? " upload-error" : ""}`} data-busy={busy !== null || error !== null || undefined} title={t("Upload a payslip: PDF, Word, photo or scan", "सैलरी स्लिप अपलोड करें: PDF, Word, फ़ोटो या स्कैन")}>
       <input type="file" multiple className="visually-hidden" disabled={busy !== null} onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       <Icon name="upload" size={18} />
       <span>{busy ? busy[lang] : error ? t("Couldn't read, try again", "पढ़ा नहीं गया, फिर कोशिश करें") : t("Upload payslip", "स्लिप अपलोड करें")}</span>
     </label>
+    {error && (
+      <p className="error upload-why" role="alert">
+        {error}
+        <button type="button" className="link-button" onClick={() => setError(null)}>
+          {t("Close", "बंद करें")}
+        </button>
+      </p>
+    )}
+    </>
   );
 }
 
 type Stage = "start" | "review" | "library" | "app";
+/** A place the person was at, so Back can return to it. */
+type Stop = { stage: Stage; screen: Screen };
+
+/** Brings a section into view once its screen has settled, and lights it up briefly. */
+function landOn(anchor: string) {
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(
+    () => {
+      const at = document.getElementById(anchor);
+      const el = at?.closest<HTMLElement>("section, details") ?? at;
+      if (!el) return;
+      // A folded section opens first, so there is something to land on.
+      for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
+      el.classList.add("landed");
+      el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+      setTimeout(() => el.classList.remove("landed"), 1_900);
+    },
+    calm ? 60 : 420,
+  );
+}
 
 export function App() {
   // The library: every payslip uploaded so far. Viewing: the ones picked to look at, and the one on screen.
@@ -152,13 +186,14 @@ export function App() {
 
   const [uiLang, setUiLang] = useState<UiLang>("en");
   const lang = baseLang(uiLang);
-  // A payslip opens on "for you": SalarySe's products matched to it, before anything else.
-  const [screen, setScreen] = useState<Screen>("foryou");
-  // Screens visited, for the back button.
-  const [history, setHistory] = useState<Screen[]>([]);
+  const [screen, setScreen] = useState<Screen>("home");
+  // Every place visited, from the start screen on, so Back works everywhere (and so does the phone's own back button).
+  const [trail, setTrail] = useState<Stop[]>([]);
+  /** The rule to show open in the rulebook. */
+  const [ruleOpen, setRuleOpen] = useState<string | null>(null);
   // The full-screen hook after "Looks right", before it shrinks into the header pill.
   const [hookOpen, setHookOpen] = useState(false);
-  const [visited, setVisited] = useState<Screen[]>(["foryou"]);
+  const [visited, setVisited] = useState<Screen[]>(["home"]);
   const [planSalary, setPlanSalary] = useState<number | null>(null);
   const [saveSalary, setSaveSalary] = useState<number | null>(null);
   const [sent, setSent] = useState<SentRequest | null>(null);
@@ -172,6 +207,7 @@ export function App() {
   // Year so far uses every payslip uploaded for this person, not just the ones being viewed.
   const year = useMemo(() => (slip ? yearSoFar(entries.map((e) => e.slip), slip) : null), [entries, slip]);
   // Allowance buckets from this payslip. Spends are made up for the demo and kept per payslip while the app is open.
+  const months = useMemo(() => (slip ? monthsSoFar(entries.map((e) => e.slip), slip) : []), [entries, slip]);
   const buckets = useMemo(() => (persona ? bucketsFor(persona) : null), [persona]);
   const soFar = useMemo(() => (slip ? allowanceSoFar(entries.map((e) => e.slip), slip) : null), [entries, slip]);
   const [spentBy, setSpentBy] = useState<Record<string, Spent>>({});
@@ -224,23 +260,68 @@ export function App() {
     } catch {}
   };
 
+  /** Remembers where the person is before moving on. The browser gets a step too, for its own back button. */
+  const leave = () => {
+    setTrail((h) => [...h, { stage, screen }].slice(-40));
+    window.history.pushState({ aprilse: true }, "");
+  };
+  const goStage = (s: Stage) => {
+    if (s === stage) return;
+    leave();
+    setStage(s);
+    window.scrollTo({ top: 0 });
+  };
+  /** One step back: out of the CA flow, to the last place, or to the screen before this one. */
+  const stepBack = () => {
+    if (ask.ca) return ask.closeCa();
+    setHookOpen(false);
+    const last = trail[trail.length - 1];
+    if (last) {
+      setTrail((h) => h.slice(0, -1));
+      setStage(last.stage);
+      setScreen(last.screen);
+    } else if (stage === "app") setStage(entries.length > 1 ? "library" : "review");
+    else if (stage !== "start") setStage("start");
+    window.scrollTo({ top: 0 });
+  };
+  // The phone's back gesture and the browser's back button do the same as Back on screen.
+  const stepBackRef = useRef(stepBack);
+  useEffect(() => {
+    stepBackRef.current = stepBack;
+  });
+  useEffect(() => {
+    const onPop = () => stepBackRef.current();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const back = () => {
+    if (!ask.ca && trail.length && window.history.state?.aprilse) window.history.back();
+    else stepBack();
+  };
+
   const go = (s: Screen) => {
     // On wide screens the chat is always open on the right, so "ask" just moves focus there.
     if (s === "ask" && wide) {
       document.getElementById("ask-input-panel")?.focus();
       return;
     }
-    if (s !== screen) setHistory((h) => [...h, screen].slice(-30));
+    if (s !== screen) leave();
     setScreen(s);
     setVisited((v) => (v.includes(s) ? v : [...v, s]));
     window.scrollTo({ top: 0 });
   };
-  const back = () => {
-    const prev = history[history.length - 1];
-    if (!prev) return;
-    setHistory((h) => h.slice(0, -1));
-    setScreen(prev);
-    window.scrollTo({ top: 0 });
+  /** Opens the rulebook with one rule open. */
+  const openRule = (id: string) => {
+    setRuleOpen(id);
+    go("rules");
+    landOn(`rule-${id}`);
+  };
+  /** Opens the screen a chat answer pointed to, at the right section. */
+  const openPlace = (p: Place) => {
+    if (p.screen === "ca") return ask.talkToCa();
+    setRuleOpen(null);
+    go(p.screen);
+    if (p.anchor) landOn(p.anchor);
   };
   const askAbout = (question: string, chipId?: string) => {
     ask.send(question, chipId);
@@ -248,9 +329,8 @@ export function App() {
   };
   // A different payslip starts its checks afresh; the chat starts again too, as its facts change.
   const resetChecks = () => {
-    setScreen("foryou");
-    setVisited(["foryou"]);
-    setHistory([]);
+    setScreen("home");
+    setVisited(["home"]);
     setPlanSalary(null);
     setSaveSalary(null);
     setSent(null);
@@ -275,13 +355,13 @@ export function App() {
     if (fresh && merged.length === 1) {
       // One payslip: straight to "here's what we read".
       setActiveId(merged[0].id);
-      setStage("review");
+      goStage("review");
     } else if (!fresh && one) {
       // One more payslip added from the header: check it first, like the first one.
       resetChecks();
       setActiveId(one.id);
-      setStage("review");
-    } else setStage("library");
+      goStage("review");
+    } else goStage("library");
   };
   const startOver = () => {
     resetChecks();
@@ -292,16 +372,17 @@ export function App() {
     setNotes([]);
     setDeleted([]);
     setOldSlips([]);
+    setTrail([]);
     setStage("start");
   };
-  /** Shows the picked payslips, grouped by person, latest month first. The rest stay in the library. */
-  const view = (ids: string[]) => {
+  /** Shows the picked payslips, grouped by person, latest month first. The rest stay in the library. `first` is the one to open on. */
+  const view = (ids: string[], first?: string) => {
     const order = groupByPerson(entries.filter((e) => ids.includes(e.id))).flatMap((g) => g.entries.map((e) => e.id));
     if (!order.length) return;
     resetChecks();
     setViewing(order);
-    setActiveId(order[0]);
-    setStage("app");
+    setActiveId(first && order.includes(first) ? first : order[0]);
+    goStage("app");
     // Upload → what we read → the hook → savings.
     setHookOpen(true);
   };
@@ -348,17 +429,24 @@ export function App() {
     return (
       <div className="app" data-stage={shownStage}>
         <Translator lang={uiLang} names={names} />
+        <PasswordDialog lang={lang} />
         <div className="main-col">
           <header className="topbar">
-            {shownStage === "review" ? (
-              <button type="button" className="back-button" onClick={entries.length > 1 ? () => setStage("library") : startOver}>
+            {shownStage === "start" ? (
+              wordmark
+            ) : (
+              <button type="button" className="back-button" onClick={back}>
                 <Icon name="back" />
                 {t("Back", "वापस")}
               </button>
-            ) : (
-              wordmark
             )}
             <span style={{ flex: 1 }} />
+            {shownStage === "start" && entries.length > 0 && (
+              <button type="button" className="ghost small-button" onClick={() => goStage("library")}>
+                <Icon name="files" size={18} />
+                {t(`My payslips · ${entries.length}`, `मेरी स्लिप · ${entries.length}`)}
+              </button>
+            )}
             {langToggle}
           </header>
           <main className="screen" ref={screenRef} lang={lang}>
@@ -369,7 +457,11 @@ export function App() {
                 persona={persona}
                 notes={notes}
                 lang={lang}
-                onConfirm={() => view(entries.length > 1 ? [...new Set([activeId!, ...viewing])] : [activeId!])}
+                onConfirm={() => view(entries.length > 1 ? [...new Set([activeId!, ...viewing])] : [activeId!], activeId!)}
+                onCorrect={(fixed) => {
+                  resetChecks();
+                  setEntries((es) => es.map((e) => (e.id === activeId ? { ...e, slip: fixed, colour: paydaySummary(personaFromSlip(fixed)).colour } : e)));
+                }}
                 onRetry={entries.length > 1 ? () => setStage("library") : startOver}
               />
             ) : (
@@ -382,11 +474,11 @@ export function App() {
                 onDismissNotes={() => setNotes([])}
                 undoCount={deleted.length}
                 onUndo={undo}
-                onView={view}
+                onView={(ids) => view(ids)}
                 onDelete={remove}
                 onAdd={(read, readNotes) => addSlips(read, readNotes, false)}
                 onStartOver={startOver}
-                onBack={viewing.length && activeId ? { label: activeLabel, go: () => setStage("app") } : undefined}
+                onBack={viewing.length && activeId ? { label: activeLabel, go: () => goStage("app") } : undefined}
               />
             )}
           </main>
@@ -409,7 +501,8 @@ export function App() {
   const viewed = viewing.map((v) => entries.find((e) => e.id === v)).filter((e): e is Entry => Boolean(e));
   const viewedPeople = groupByPerson(viewed);
   const myMonths = viewed.filter((e) => personKey(e.slip) === personKey(slip));
-  const toLibrary = () => setStage("library");
+  const toLibrary = () => goStage("library");
+  const tab = tabOf(shown);
 
   const tabs: Record<Screen, ReactNode> = {
     foryou: (
@@ -419,22 +512,7 @@ export function App() {
       </>
     ),
     home: (
-      <Home
-        life={<LifeCard lang={lang} go={go} />}
-        banner={<SwitchBanner persona={persona} lang={lang} go={go} />}
-        persona={persona}
-        summary={summary}
-        lang={lang}
-        go={go}
-        seenPayslip={visited.includes("payslip")}
-        sent={sent}
-        year={year}
-        buckets={buckets ?? undefined}
-        spent={spent}
-        soFar={soFar}
-        onChangeSlip={toLibrary}
-        onAsk={askAbout}
-      />
+      <Home banner={<SwitchBanner persona={persona} lang={lang} go={go} />} persona={persona} summary={summary} lang={lang} go={go} sent={sent} />
     ),
     payslip: <Payday persona={persona} summary={summary} lang={lang} go={go} replyLang={uiLang} />,
     save: (
@@ -455,8 +533,11 @@ export function App() {
         onSpent={(s) => setSpentBy((m) => ({ ...m, [id]: s }))}
       />
     ),
+    year: (
+      <Year persona={persona} summary={summary} months={months} year={year} lang={lang} go={go} add={<UploadButton lang={lang} onRead={(read, readNotes) => addSlips(read, readNotes, false)} />} />
+    ),
+    regime: <RegimeScreen key={id} persona={persona} lang={lang} onAsk={askAbout} />,
     plan: (
-      <div className="stack">
       <Raise
         persona={persona}
         lang={lang}
@@ -468,8 +549,6 @@ export function App() {
         }}
         onAsk={askAbout}
       />
-      <LifeCard lang={lang} go={go} />
-      </div>
     ),
     switch: (
       <Switch
@@ -495,26 +574,29 @@ export function App() {
       />
     ),
     leaving: <Leaving key={id} persona={persona} lang={lang} onAsk={askAbout} />,
+    rules: <Rulebook key={ruleOpen ?? "all"} persona={persona} lang={lang} openRule={ruleOpen} onAsk={askAbout} />,
     ask: null,
   };
 
   return (
+    <RuleContext.Provider value={openRule}>
     <div className="app" data-stage="app" data-screen={shown}>
       <Translator lang={uiLang} names={names} />
+      <PasswordDialog lang={lang} />
       <a className="skip-link" href="#content">
         {t("Skip to content", "सामग्री पर जाएँ")}
       </a>
       <nav className="nav" aria-label={t("Main", "मुख्य")}>
         <div className="nav-brand">{wordmark}</div>
         <ul className="nav-items">
-          {NAV.map((n) => (
+          {TABS.map((n) => (
             <li key={n.id}>
               <button
                 type="button"
                 className="nav-item"
                 data-panel={n.id === "ask" ? "true" : undefined}
-                aria-current={shown === n.id ? "page" : undefined}
-                onClick={() => go(n.id)}
+                aria-current={tab.id === n.id ? "page" : undefined}
+                onClick={() => go(n.parts[0].screen)}
               >
                 <Icon name={n.icon} size={22} />
                 <span>{n[lang]}</span>
@@ -534,13 +616,11 @@ export function App() {
 
       <div className="main-col">
         <header className="topbar">
-          {history.length > 0 && (
-            <button type="button" className="back-button icon-back" onClick={back} aria-label={t("Back", "वापस")}>
-              <Icon name="back" />
-              <span className="back-label">{t("Back", "वापस")}</span>
-            </button>
-          )}
-          <div className="topbar-title">
+          <button type="button" className="back-button icon-back" onClick={back} aria-label={t("Back", "वापस")}>
+            <Icon name="back" />
+            <span className="back-label">{t("Back", "वापस")}</span>
+          </button>
+          <button type="button" className="topbar-title" onClick={toLibrary} title={t("My payslips", "मेरी स्लिप")}>
             <span className="avatar" aria-hidden="true">
               {(persona.slip.name ?? "Me")
                 .split(" ")
@@ -549,13 +629,18 @@ export function App() {
                 .join("")
                 .toUpperCase()}
             </span>
-            <div style={{ minWidth: 0 }}>
-              <p className="hello">{t(`${persona.month} payslip`, `${persona.month} की स्लिप`)}</p>
-              <p className="name" translate={persona.name ? "no" : undefined}>
+            <span className="topbar-who">
+              <span className="name" translate={persona.name ? "no" : undefined}>
                 {persona.name || t("Your pay", "आपकी सैलरी")}
-              </p>
-            </div>
-          </div>
+              </span>
+              <span className="hello">
+                {persona.month}
+                <Icon name="down" size={12} />
+              </span>
+            </span>
+            <span className="visually-hidden">{t(`My payslips · ${entries.length}`, `मेरी स्लिप · ${entries.length}`)}</span>
+          </button>
+          <UploadButton lang={lang} onRead={(read, readNotes) => addSlips(read, readNotes, false)} />
           {langToggle}
 
           <div className="viewbar">
@@ -574,11 +659,6 @@ export function App() {
                 {hook.saving && <span className="pill-saving">{hook.saving[lang]}</span>}
               </button>
             )}
-            <UploadButton lang={lang} onRead={(read, readNotes) => addSlips(read, readNotes, false)} />
-            <button type="button" className="ghost small-button" onClick={toLibrary}>
-              <Icon name="files" size={18} />
-              {t(`My payslips · ${entries.length}`, `मेरी स्लिप · ${entries.length}`)}
-            </button>
             {viewedPeople.length > 1 && (
               <label className="month-switch">
                 <span className="visually-hidden">{t("Person", "व्यक्ति")}</span>
@@ -606,6 +686,14 @@ export function App() {
           </div>
         </header>
 
+        {tab.parts.length > 1 && (
+          <Segments
+            label={tab[lang]}
+            items={tab.parts.map((p) => ({ id: p.screen, name: p[lang] }))}
+            value={shown}
+            onPick={go}
+          />
+        )}
         <main className="screen" id="content" ref={screenRef} lang={lang}>
           {(Object.keys(tabs) as Screen[])
             .filter((s) => s !== "ask" && (visited.includes(s) || s === shown))
@@ -615,7 +703,7 @@ export function App() {
                 {tabs[s]}
               </section>
             ))}
-          {screen === "ask" && !wide && <Chat persona={persona} lang={lang} ask={ask} inputId="ask-input-page" />}
+          {screen === "ask" && !wide && <Chat persona={persona} lang={lang} ask={ask} inputId="ask-input-page" onOpen={openPlace} />}
         </main>
 
         <p className="trust" lang={lang}>
@@ -631,19 +719,18 @@ export function App() {
           key={id}
           hook={hook}
           lang={lang}
-          onDone={() => {
-            setHookOpen(false);
-            if (hook.screen !== "foryou") go(hook.screen);
-            window.scrollTo({ top: 0 });
-          }}
+          // The button promised to show something, so go there; Home is one step back.
+          onLeave={() => go(hook.screen)}
+          onDone={() => setHookOpen(false)}
         />
       )}
 
       {wide && (
         <aside className="chat-panel" aria-label={t("Ask AprilSe", "AprilSe से पूछें")} lang={lang}>
-          <Chat persona={persona} lang={lang} ask={ask} inputId="ask-input-panel" />
+          <Chat persona={persona} lang={lang} ask={ask} inputId="ask-input-panel" onOpen={openPlace} />
         </aside>
       )}
     </div>
+    </RuleContext.Provider>
   );
 }

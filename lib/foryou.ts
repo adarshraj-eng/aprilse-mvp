@@ -1,6 +1,7 @@
 // "For you": SalarySe's products matched to the uploaded payslip, one card per benefit, with every number
 // from the payslip or the tax engine. Product facts are from salaryse.com (December 2026).
 import { earningKind, type Perk } from "./allowances";
+import { MEALS_MAX } from "./buckets";
 import { monthlyPay } from "./payday";
 import type { Persona } from "./personas";
 import { maxEmployerNps, salaryTax } from "./tax";
@@ -56,7 +57,9 @@ const PERK_TITLE: Record<Perk, Words> = {
 
 /** SalarySe FD rate, from salaryse.com. */
 export const FD_RATE = 0.0815;
-/** Suggested SmartPerks amounts when the employer adds a category: ₹100 a working day for meals, ₹1,000 for internet. */
+/** The most that can be tax-free a month: fuel for your own car used partly for work (up to 1.6 litre), and ₹200 a meal, twice a day (Rule 15, 2026). */
+export const PERK_MAX: Partial<Record<Perk, number>> = { fuel: 5_000, meals: MEALS_MAX };
+/** Suggested SmartPerks amounts when the employer adds a category: ₹100 a working day for meals (the limit is ₹200 a meal), ₹1,000 for internet. */
 export const SUGGESTED = { meals: 2_200, internet: 1_000 } as const;
 /** Level UP card: the yearly spend that waives its ₹500 + GST fee, from salaryse.com. */
 export const CARD_WAIVER_YEARLY = 2_00_000;
@@ -101,7 +104,17 @@ export function forYou(p: Persona): ForYou {
     const line = onSlipBy.get(perk);
     if (!line) continue;
     const name = line.labels.length === 1 ? line.labels[0] : line.labels.join(" + ");
-    save.push({ key: perk, title: PERK_TITLE[perk], monthly: line.amount, onSlip: true, share: 1, from: { en: `All of ${name}`, hi: `पूरा ${name}` } });
+    const monthly = Math.min(line.amount, PERK_MAX[perk] ?? Infinity);
+    const all = monthly === line.amount;
+    save.push({
+      key: perk,
+      title: PERK_TITLE[perk],
+      monthly,
+      onSlip: true,
+      share: monthly / line.amount,
+      from: all ? { en: `All of ${name}`, hi: `पूरा ${name}` } : { en: `Part of ${name}`, hi: `${name} का हिस्सा` },
+      ...(all ? {} : { note: { en: "The most the tax rules allow", hi: "टैक्स नियमों की सीमा तक" } }),
+    });
   }
 
   // Categories the employer can add, carved out of the special allowance while it lasts.
@@ -139,7 +152,7 @@ export function forYou(p: Persona): ForYou {
       onSlip: false,
       share: basicMonthly ? npsRoom / basicMonthly : 0,
       from: already ? { en: "Room left up to 14% of Basic", hi: "मूल वेतन के 14% तक बची जगह" } : { en: "14% of Basic", hi: "मूल वेतन का 14%" },
-      note: { en: "Locked till 60", hi: "60 साल तक लॉक" },
+      note: { en: "Locked for 15 years or till 60", hi: "15 साल या 60 की उम्र तक लॉक" },
     });
 
   save.push({

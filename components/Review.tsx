@@ -1,8 +1,10 @@
 "use client";
 import { lakhs, rupees } from "@/lib/format";
-import type { PayslipRead } from "@/lib/payslip";
+import { useState } from "react";
+import { correctSlip, countAsTax, maybeTax, type PayslipRead } from "@/lib/payslip";
 import type { Lang, Persona } from "@/lib/personas";
 import type { YearSoFar } from "@/lib/year";
+import { Icon } from "./Icon";
 import { Notice, Row, pick } from "./ui";
 
 const YEAR_STATUS: Record<YearSoFar["status"], { colour: "green" | "amber" | "red"; en: string; hi: string }> = {
@@ -29,6 +31,58 @@ export function YearCard({ year, lang }: { year: YearSoFar; lang: Lang }) {
   );
 }
 
+/** One number to correct, next to its label. */
+function EditRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="edit-row">
+      <span>{label}</span>
+      <span className="money-input">
+        ₹
+        <input inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, "").slice(0, 9))} />
+      </span>
+    </label>
+  );
+}
+
+/** Corrects any line the reader got wrong, or the tax if it was missed. */
+function EditSlip({ slip, lang, onSave, onCancel }: { slip: PayslipRead; lang: Lang; onSave: (s: PayslipRead) => void; onCancel: () => void }) {
+  const t = pick(lang);
+  const text = (n: number) => String(Math.round(n));
+  const [earn, setEarn] = useState(() => slip.earnings.map((e) => text(e.amount)));
+  const [ded, setDed] = useState(() => slip.deductions.map((d) => text(d.amount)));
+  const [tds, setTds] = useState(() => text(slip.tds));
+  const next = correctSlip(slip, { earnings: earn.map(Number), deductions: ded.map(Number), tds: Number(tds) });
+  const swap = (xs: string[], i: number, v: string) => xs.map((x, k) => (k === i ? v : x));
+  return (
+    <form
+      className="card stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(next);
+      }}
+    >
+      <EditRow label={t("Income tax (TDS)", "आयकर (TDS)")} value={tds} onChange={setTds} />
+      <p className="eyebrow">{t("Earnings, this month", "कमाई, इस महीने")}</p>
+      {slip.earnings.map((e, i) => (
+        <EditRow key={i} label={e.label} value={earn[i]} onChange={(v) => setEarn(swap(earn, i, v))} />
+      ))}
+      {slip.deductions.length > 0 && <p className="eyebrow">{t("Deductions", "कटौती")}</p>}
+      {slip.deductions.map((d, i) => (
+        <EditRow key={i} label={d.label} value={ded[i]} onChange={(v) => setDed(swap(ded, i, v))} />
+      ))}
+      <Row label={t("Take-home", "हाथ में आए")} amount={next.net} strong />
+      <div className="button-row">
+        <button type="submit" className="primary">
+          {t("Save", "सेव करें")}
+        </button>
+        <button type="button" className="secondary" onClick={onCancel}>
+          {t("Cancel", "रद्द करें")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /** Shows what was read, so the employee can check it before anything else. */
 export function Review({
   persona,
@@ -38,6 +92,7 @@ export function Review({
   lang,
   onConfirm,
   onRetry,
+  onCorrect,
 }: {
   persona: Persona;
   slips?: PayslipRead[];
@@ -46,10 +101,16 @@ export function Review({
   lang: Lang;
   onConfirm: () => void;
   onRetry: () => void;
+  /** Takes the payslip with the person's corrections. */
+  onCorrect?: (s: PayslipRead) => void;
 }) {
   const t = pick(lang);
+  const [editing, setEditing] = useState(false);
+  const [notTax, setNotTax] = useState(false);
   const hi = lang === "hi";
   const slip = persona.slip;
+  const suspect = onCorrect && !notTax ? maybeTax(slip) : -1;
+  const suspectLine = slip.deductions[suspect];
   const many = slips.length > 1;
   const who = [slip.name, slip.designation, slip.location, many ? null : slip.month].filter(Boolean).join(" · ");
   const byAi = slips.some((s) => s.source === "ai");
@@ -86,6 +147,34 @@ export function Review({
 
       {year && <YearCard year={year} lang={lang} />}
 
+      {suspectLine && !editing && (
+        <section className="card stack" aria-labelledby="maybe-tax">
+          <h2 id="maybe-tax" className="section-title">
+            {t("Is this your income tax?", "क्या यह आपका आयकर है?")}
+          </h2>
+          <Row label={suspectLine.label} amount={suspectLine.amount} sign="-" strong />
+          <div className="button-row">
+            <button type="button" className="primary" onClick={() => onCorrect?.(countAsTax(slip, suspect))}>
+              {t("Yes, it's tax", "हाँ, यह टैक्स है")}
+            </button>
+            <button type="button" className="secondary" onClick={() => setNotTax(true)}>
+              {t("No", "नहीं")}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {editing && onCorrect ? (
+        <EditSlip
+          slip={slip}
+          lang={lang}
+          onCancel={() => setEditing(false)}
+          onSave={(s) => {
+            setEditing(false);
+            onCorrect(s);
+          }}
+        />
+      ) : (
       <section className="card">
         {many && <p className="section-title">{t(`${slip.month ?? "Latest"}, line by line`, `${slip.month ?? "नया"}, हर लाइन`)}</p>}
         <p className="eyebrow">{t("Earnings, this month", "कमाई, इस महीने")}</p>
@@ -98,7 +187,14 @@ export function Review({
         ))}
         <Row label={t("Income tax (TDS)", "आयकर (TDS)")} amount={persona.tdsThisMonth} sign="-" />
         <Row label={t("Take-home", "हाथ में आए")} amount={slip.net} strong />
+        {onCorrect && (
+          <button type="button" className="rule-link" onClick={() => setEditing(true)}>
+            <Icon name="swap" size={16} />
+            {t("Something's wrong? Fix a number", "कुछ गलत है? नंबर ठीक करें")}
+          </button>
+        )}
       </section>
+      )}
 
       <p className="muted small">
         {slip.annualGrossPrinted

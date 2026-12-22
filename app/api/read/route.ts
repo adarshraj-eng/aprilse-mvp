@@ -37,10 +37,21 @@ export async function POST(req: Request) {
     return NextResponse.json<ReadReply>({ error: "Send a file or text." }, { status: 400 });
   }
 
-  if (rateLimited(clientIp(req)))
+  // Counted apart from the chat, with more room: a whole class or office can share one internet address.
+  if (rateLimited(`read:${clientIp(req)}`, 80))
     return NextResponse.json<ReadReply>({ error: "Too many files in a few minutes. Wait a little and try again." }, { status: 429 });
 
-  const result = await askGeminiJson(READ_PROMPT, parts, READ_SCHEMA);
+  const slipsIn = (data: unknown) => {
+    const list = (data as { payslips?: unknown[] })?.payslips;
+    return (Array.isArray(list) ? list.slice(0, 24) : []).map(slipFromAi).filter((s): s is PayslipRead => s !== null);
+  };
+  // The lines must add up to the net pay on the slip. If they don't, a second model reads it too.
+  const result = await askGeminiJson(READ_PROMPT, parts, READ_SCHEMA, {
+    good: (data) => {
+      const found = slipsIn(data);
+      return found.length > 0 && found.every((s) => s.check?.ok || s.check?.netPrinted == null);
+    },
+  });
   if ("error" in result) {
     const why =
       result.error === "no-key"
@@ -51,7 +62,5 @@ export async function POST(req: Request) {
     return NextResponse.json<ReadReply>({ error: why }, { status: 503 });
   }
 
-  const list = (result.data as { payslips?: unknown[] })?.payslips;
-  const slips = (Array.isArray(list) ? list.slice(0, 24) : []).map(slipFromAi).filter((s): s is PayslipRead => s !== null);
-  return NextResponse.json<ReadReply>({ slips });
+  return NextResponse.json<ReadReply>({ slips: slipsIn(result.data) });
 }

@@ -5,7 +5,7 @@ import { monthlyPay } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
 import { ZERO_TAX_GROSS, marginalReliefEndGross, raiseImpact, salaryTax } from "@/lib/tax";
 import { Icon } from "./Icon";
-import { useCountUp } from "./motion";
+import { fill, useCountUp } from "./motion";
 import { AskAbout, Notice, Working, pick } from "./ui";
 
 const RELIEF_END = marginalReliefEndGross();
@@ -34,13 +34,17 @@ function TaxCurve({ min, max, salary, lang }: { min: number; max: number; salary
   const zx = x(ZERO_TAX_GROSS);
   return (
     <figure className="tax-curve">
-      <svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label={t(`Tax a year at every salary from ${lakhs(min)} to ${lakhs(max)}; at ${lakhs(salary)} it is ${rupees(now)}`, `${lakhs(min)} से ${lakhs(max)} तक हर सैलरी पर साल का टैक्स; ${lakhs(salary)} पर ${rupees(now)}`)}>
-        {zx > 0 && zx < 300 && <rect x="0" y="0" width={zx} height="100" className="curve-free" />}
-        <polyline points={`0,100 ${line} 300,100`} className="curve-area" />
-        <polyline points={line} className="curve-line" vectorEffect="non-scaling-stroke" />
-        <line x1={x(salary)} x2={x(salary)} y1="0" y2="100" className="curve-cursor" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <span className="curve-dot" style={{ left: `${(x(salary) / 300) * 100}%`, top: `${y(now)}%` }} aria-hidden="true" />
+      <div className="curve-plot">
+        <svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label={t(`Tax a year at every salary from ${lakhs(min)} to ${lakhs(max)}; at ${lakhs(salary)} it is ${rupees(now)}`, `${lakhs(min)} से ${lakhs(max)} तक हर सैलरी पर साल का टैक्स; ${lakhs(salary)} पर ${rupees(now)}`)}>
+          {zx > 0 && zx < 300 && <rect x="0" y="0" width={zx} height="100" className="curve-free" />}
+          <polyline points={`0,100 ${line} 300,100`} className="curve-area" />
+          <polyline points={line} className="curve-line" vectorEffect="non-scaling-stroke" />
+          <line x1={x(salary)} x2={x(salary)} y1="0" y2="100" className="curve-cursor" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <span className="curve-at" style={{ transform: `translate(${(x(salary) / 300) * 100}%, ${y(now)}%)` }} aria-hidden="true">
+          <span className="curve-dot" />
+        </span>
+      </div>
       <figcaption className="curve-caption">
         {zx > 0 && zx < 300 ? <span className="curve-free-label">{t("Tax-free zone", "टैक्स-फ़्री ज़ोन")}</span> : <span />}
         <span>
@@ -218,21 +222,21 @@ export function Raise({
           <div className="flow">
             <span className="flow-label">{t("Raise for the year", "साल की बढ़ोतरी")}</span>
             <span className="flow-track">
-              <i className="up" style={{ width: `${(impact.raise / keepTop) * 100}%` }} />
+              <i className="up" style={fill((impact.raise / keepTop) * 100)} />
             </span>
             <b>+{rupees(impact.raise)}</b>
           </div>
           <div className="flow">
             <span className="flow-label">{t("Extra tax for the year", "साल का अतिरिक्त टैक्स")}</span>
             <span className="flow-track">
-              <i className="down" style={{ width: `${(impact.extraTax / keepTop) * 100}%` }} />
+              <i className="down" style={fill((impact.extraTax / keepTop) * 100)} />
             </span>
             <b className="amber-text">−{rupees(impact.extraTax)}</b>
           </div>
           <div className="flow total">
             <span className="flow-label">{t("You keep (before PF)", "आपके पास (PF से पहले)")}</span>
             <span className="flow-track">
-              <i className={impact.keptAfterTax < 0 ? "neg" : "keep"} style={{ width: `${(Math.abs(impact.keptAfterTax) / keepTop) * 100}%` }} />
+              <i className={impact.keptAfterTax < 0 ? "neg" : "keep"} style={fill((Math.abs(impact.keptAfterTax) / keepTop) * 100)} />
             </span>
             <b className={impact.keptAfterTax < 0 ? "red-text" : "lime"}>{rupees(impact.keptAfterTax)}</b>
           </div>

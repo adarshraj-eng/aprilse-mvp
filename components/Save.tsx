@@ -10,7 +10,6 @@ import { Buckets, type SoFar } from "./Buckets";
 import { Icon } from "./Icon";
 import { Nps } from "./Nps";
 import { Perks } from "./Perks";
-import { Regime } from "./Regime";
 import { AskAbout, Notice, pick } from "./ui";
 
 /**
@@ -75,7 +74,7 @@ export function Save({
   return (
     <div className="stack">
       <div>
-        <h1 className="greeting">{t("Save tax", "टैक्स बचाएँ")}</h1>
+        <h1 className="greeting">{t("Cut tax", "टैक्स घटाएँ")}</h1>
         <p className="muted small">
           {t(`Ways to save on ${lakhs(salary)} a year, best first.`, `${lakhs(salary)} सालाना पर बचत के तरीके, सबसे अच्छा पहले।`)}
         </p>
@@ -97,30 +96,6 @@ export function Save({
           })}
         </div>
       )}
-
-      <nav className="jump-chips" aria-label={t("On this page", "इस पेज पर")}>
-        {[
-          wrongTds && { id: "fix-title", en: "Fix tax cut", hi: "ग़लत कटौती", icon: "shield" as const },
-          { id: "structure", en: "SmartPerks or NPS", hi: "SmartPerks या NPS", icon: "spark" as const },
-          { id: "regime", en: "Old vs new regime", hi: "पुरानी बनाम नई", icon: "swap" as const },
-          buckets && buckets.kind !== "none" && { id: "buckets", en: "Allowance buckets", hi: "भत्ता बकेट", icon: "bank" as const },
-        ]
-          .filter((x): x is { id: string; en: string; hi: string; icon: "shield" | "spark" | "swap" | "bank" } => Boolean(x))
-          .map((j) => (
-            <a
-              key={j.id}
-              href={`#${j.id}`}
-              className="jump-chip"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById(j.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-            >
-              <Icon name={j.icon} size={16} />
-              {j[lang]}
-            </a>
-          ))}
-      </nav>
 
       {wrongTds && (
         <section className="card" aria-labelledby="fix-title">
@@ -161,7 +136,18 @@ export function Save({
       )}
 
       {/* On the old regime, which regime to be on is the first question. */}
-      {persona.regime === "old" && <Regime persona={persona} lang={lang} />}
+      {persona.regime === "old" && (
+        <button type="button" className="life-banner" onClick={() => go("regime")}>
+          <span className="life-banner-icon" aria-hidden="true">
+            <Icon name="swap" size={22} />
+          </span>
+          <span>
+            <b>{t("You're on the old regime", "आप पुरानी व्यवस्था में हैं")}</b>
+            <span className="small">{t("Check which one costs you less first.", "पहले देखें किसमें कम टैक्स है।")}</span>
+          </span>
+          <Icon name="next" />
+        </button>
+      )}
 
       {allowances > 0 && isToday && tax > 0 ? (
         <>
@@ -181,13 +167,13 @@ export function Save({
         </section>
       )}
 
-      {persona.regime !== "old" && <Regime persona={persona} lang={lang} />}
-
-      {buckets && (
-        <div id="buckets" className="anchor-target" />
-      )}
-      {buckets && (
-        <Buckets plan={buckets} spent={spent} month={persona.month} soFar={soFar} oldRegime={persona.regime === "old"} lang={lang} onSpent={onSpent} />
+      {buckets && buckets.kind !== "none" && (
+        <details className="more">
+          <summary>
+            <span id="buckets">{t("Allowance buckets", "भत्ता बकेट")}</span>
+          </summary>
+          <Buckets plan={buckets} spent={spent} month={persona.month} soFar={soFar} oldRegime={persona.regime === "old"} lang={lang} onSpent={onSpent} />
+        </details>
       )}
 
       {wrongTds ? (

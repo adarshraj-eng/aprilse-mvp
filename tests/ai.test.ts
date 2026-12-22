@@ -155,7 +155,7 @@ describe("SmartPerks and old-regime answers", () => {
     const arjunRegime = fallbackAnswer(getPersona("arjun"), "should I move to the old regime?", "en");
     expect(arjunRegime).toContain("the new regime's tax is ₹26,000 a year");
     expect(arjunRegime).toContain("The old regime only wins if your deductions pass ₹7,38,000");
-    expect(arjunRegime).toContain("'Old or new regime' in Save tax");
+    expect(arjunRegime).toContain("'Old or new' in the Save tab");
   });
 });
 
@@ -427,11 +427,11 @@ describe("explains AprilSe itself to someone new", () => {
   it("answers 'what are my allowance buckets' with the same numbers the app shows", () => {
     expect(topicOf("what are my buckets?", arjun)).toBe("buckets");
     expect(fallbackAnswer(arjun, "What are my allowance buckets?", "en")).toBe(
-      "From your December 2026 payslip: Fuel ₹2,000, Phone ₹1,500 a month. Spend them by UPI in the SalarySe app and SmartPerks makes them tax-free; used fully, your tax goes from ₹26,000 to ₹0 a year. See them in Save tax.",
+      "From your December 2026 payslip: Fuel ₹2,000, Phone ₹1,500 a month. Spend them by UPI in the SalarySe app and SmartPerks makes them tax-free; used fully, your tax goes from ₹26,000 to ₹0 a year. See them in the Save tab.",
     );
     expect(fallbackAnswer(getPersona("meera"), "मेरी भत्ता बकेट क्या हैं?", "hi")).toContain("आपके विशेष भत्ते से सुझाई गई");
     expect(fallbackAnswer(getPersona("sunita"), "What are my allowance buckets?", "en")).toContain("already ₹0");
-    expect(buildFacts(arjun)).toContain("ALLOWANCE BUCKETS (shown in Save tax and on Home, made from the allowances on this payslip): Fuel ₹2,000 a month (on the payslip)");
+    expect(buildFacts(arjun)).toContain("ALLOWANCE BUCKETS (shown in the Save tab, made from the allowances on this payslip): Fuel ₹2,000 a month (on the payslip)");
   });
 
   it("answers 'how will it help me save tax' from the payslip", () => {

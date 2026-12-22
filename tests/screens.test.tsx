@@ -7,9 +7,14 @@ import { Nps } from "@/components/Nps";
 import { Payday } from "@/components/Payday";
 import { Perks } from "@/components/Perks";
 import { Raise } from "@/components/Raise";
+import { RegimeScreen } from "@/components/Regime";
 import { Save } from "@/components/Save";
 import { DashboardCard, Start } from "@/components/Start";
-import { paydaySummary } from "@/lib/payday";
+import { Year } from "@/components/Year";
+import { TABS, tabOf } from "@/lib/nav";
+import { paydaySummary, type Screen } from "@/lib/payday";
+import { personaFromSlip } from "@/lib/personas";
+import { yearSoFar } from "@/lib/year";
 import { samplePersona as getPersona } from "@/lib/sample-persona";
 
 const noop = () => {};
@@ -178,14 +183,14 @@ describe("Home: one journey, one next step", () => {
     return text(renderToStaticMarkup(<Home persona={p} summary={paydaySummary(p)} lang="en" go={noop} {...extra} />));
   };
 
-  it("Arjun: take-home, progress, and the SmartPerks step", () => {
+  it("Arjun: take-home, the SmartPerks step, the tax check and the shortcuts", () => {
     const t = home("arjun");
-    for (const s of ["Take-home, December 2026", "₹1,00,966", "Read", "Understand", "Save", "Done", "Your next step", "₹3,500 a month of allowance taxed as salary", "Show me", "Quick checks"])
+    for (const s of ["Take-home, December 2026", "₹1,00,966", "Your next step", "₹3,500 a month of allowance taxed as salary", "Show me", "Tax cut looks right", "Should be cut", "Was cut", "For you", "Changed job", "Leaving", "Tax rules"])
       expect(t).toContain(s);
   });
 
   it("after an approval, Home shows it as done", () => {
-    const t = home("riya", { seenPayslip: true, sent: { text: { en: "SmartPerks ₹6,250 a month from April 2027", hi: "" }, ref: "APR-1042" } });
+    const t = home("riya", { sent: { text: { en: "SmartPerks ₹6,250 a month from April 2027", hi: "" }, ref: "APR-1042" } });
     expect(t).toContain("Done for this month");
     expect(t).toContain("SmartPerks ₹6,250 a month from April 2027");
     expect(t).toContain("Request APR-1042");
@@ -256,16 +261,12 @@ describe("First page: what AprilSe is, with a compact upload up top", () => {
   });
 });
 
-describe("Allowance buckets on Home and in Save tax", () => {
+describe("Allowance buckets in Save", () => {
   const props = (id: string) => {
     const p = getPersona(id);
     const plan = bucketsFor(p);
     const spent = plan.kind === "slip" || plan.kind === "suggested" ? demoSpent(plan.buckets) : {};
     return { p, plan, spent };
-  };
-  const home = (id: string) => {
-    const { p, plan, spent } = props(id);
-    return text(renderToStaticMarkup(<Home persona={p} summary={paydaySummary(p)} lang="en" go={noop} buckets={plan} spent={spent} soFar={{ months: 6, amount: 21000 }} />));
   };
   const save = (id: string, lang: "en" | "hi" = "en") => {
     const { p, plan, spent } = props(id);
@@ -275,17 +276,6 @@ describe("Allowance buckets on Home and in Save tax", () => {
       ),
     );
   };
-
-  it("Home shows what's left to spend tax-free, from the payslip, and the months uploaded", () => {
-    const t = home("arjun");
-    for (const s of ["Allowance buckets", "From your December 2026 payslip", "₹1,201", "left to spend tax-free this month", "Fuel", "₹500 of ₹2,000 left", "Phone", "₹701 of ₹1,500 left", "6 payslips uploaded: ₹21,000 of fuel and phone allowance was taxed as salary.", "Used fully, tax goes from ₹26,000 to ₹0 a year.", "See buckets"])
-      expect(t).toContain(s);
-  });
-
-  it("Home shows buckets planned for a raise, and none when tax is already ₹0", () => {
-    expect(home("riya")).toContain("Planned for your raise, from April 2027");
-    expect(home("sunita")).not.toContain("Allowance buckets");
-  });
 
   it("Save tax shows the buckets with the payments to try, labelled as a demo", () => {
     const t = save("arjun");
@@ -298,7 +288,34 @@ describe("Allowance buckets on Home and in Save tax", () => {
     expect(meera).toContain("Suggested from your special allowance");
     expect(meera).toContain("Meals");
     expect(meera).toContain("This split is AprilSe's suggestion");
-    expect(save("sunita")).toContain("None needed: your tax is already ₹0");
+    expect(save("riya")).toContain("Allowance buckets");
+    expect(save("sunita")).not.toContain("Allowance buckets");
     expect(save("arjun", "hi")).toContain("भत्ता बकेट");
+  });
+});
+
+describe("The four tabs", () => {
+  it("has four tabs, and every screen belongs to one", () => {
+    expect(TABS.map((t) => t.en)).toEqual(["Home", "My pay", "Save", "Ask"]);
+    const all: [Screen, string][] = [["home", "home"], ["foryou", "home"], ["switch", "home"], ["leaving", "home"], ["rules", "home"], ["payslip", "pay"], ["year", "pay"], ["passport", "pay"], ["save", "save"], ["regime", "save"], ["plan", "save"], ["ask", "ask"]];
+    for (const [s, tab] of all) expect(tabOf(s).id).toBe(tab);
+  });
+
+  it("Year: shows the months added, and the tax cut against the tax due once there are two", () => {
+    const p = getPersona("arjun");
+    const nov = { ...p.slip, month: "November 2026" };
+    const show = (months: (typeof p.slip)[]) =>
+      text(renderToStaticMarkup(<Year persona={p} summary={paydaySummary(p)} months={months} year={yearSoFar(months, p.slip)} lang="en" go={noop} add={null} />));
+    expect(show([p.slip])).toContain("1 of 12 months added");
+    expect(show([p.slip])).toContain("Add another month");
+    const two = show([nov, p.slip]);
+    for (const s of ["2 of 12 months added", "Due so far", "Cut so far", "Year so far (2026-27)"]) expect(two).toContain(s);
+  });
+
+  it("an old-regime payslip is sent to the comparison, not to Cut tax", () => {
+    const slip = { ...getPersona("arjun").slip, annualGross: 18_00_000, regime: "old" as const };
+    const p = personaFromSlip(slip);
+    expect(paydaySummary(p).step?.screen).toBe("regime");
+    expect(text(renderToStaticMarkup(<RegimeScreen persona={p} lang="en" onAsk={noop} />))).toContain("Old or new regime");
   });
 });

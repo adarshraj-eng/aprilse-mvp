@@ -8,6 +8,7 @@ import { lakhs, rupees } from "./format";
 import { payslipExplanation } from "./explain";
 import { annualBasicAt, annualBills, monthlyPay, paydaySummary } from "./payday";
 import type { Lang, Persona } from "./personas";
+import { rulesFor } from "./rulebook";
 import { ZERO_TAX_GROSS, npsCheck, perksOption, raiseImpact, salaryTax } from "./tax";
 
 export type Chip = { id: string; en: string; hi: string };
@@ -461,12 +462,12 @@ function answerFor(p: Persona, id: string): Answer | null {
                 c.breakEven,
               )} (rent, 80C savings, health insurance, home-loan interest and the ₹50,000 standard deduction). Your payslip shows ${rupees(
                 c.fromPayslip,
-              )}, so you'd need ${rupees(c.shortBy)} more. Add your rent and savings under 'Old or new regime' in Save tax to see both side by side; a CA can confirm.`,
+              )}, so you'd need ${rupees(c.shortBy)} more. Add your rent and savings under 'Old or new' in the Save tab to see both side by side; a CA can confirm.`,
               hi: `${lakhs(p.annualGross)} पर नई व्यवस्था में साल का टैक्स ${rupees(c.newTax)} है। पुरानी व्यवस्था तभी बेहतर है जब आपकी छूट ${rupees(
                 c.breakEven,
               )} से ज़्यादा हो (किराया, 80C बचत, स्वास्थ्य बीमा, होम लोन ब्याज और ₹50,000 स्टैंडर्ड डिडक्शन)। आपकी स्लिप में ${rupees(
                 c.fromPayslip,
-              )} दिखती है, यानी ${rupees(c.shortBy)} और चाहिए। 'टैक्स बचाएँ' में 'पुरानी या नई व्यवस्था' के तहत अपना किराया और बचत जोड़कर दोनों साथ-साथ देखें; CA पुष्टि कर सकता है।`,
+              )} दिखती है, यानी ${rupees(c.shortBy)} और चाहिए। बचत में 'पुरानी या नई' के तहत अपना किराया और बचत जोड़कर दोनों साथ-साथ देखें; CA पुष्टि कर सकता है।`,
             };
           })();
     case "tax-check":
@@ -632,6 +633,8 @@ const MORE_TOPICS: [RegExp, string][] = [
   ...LINE_WORDS.map(([re, key]): [RegExp, string] => [re, key === "pf" || key === "esic" ? "pf-esic" : `line:${key}`]),
 ];
 
+const RULE_FIRST = /^(leaving|filing|other-income|labour-codes|job-change|when-ca) |esop|gifts|company-house|employer-loan/;
+
 /** A pre-written answer for a suggested question, or the best keyword match for a typed one. */
 export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?: string): string {
   if (!chipId || chipId.startsWith("what-if")) {
@@ -641,6 +644,11 @@ export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?
   // A common general question (ITR, GST, SIPs, credit scores...) gets its general answer.
   const general = chipId ? null : generalAnswer(question);
   if (general) return general[lang];
+  // A tax or salary rule AprilSe has on file (its text is in English).
+  const rule = chipId ? undefined : rulesFor(question, 1)[0];
+  const said = rule && `${lang === "hi" ? `${rule.title.hi}: ` : ""}${rule.rule} ${rule.why}`;
+  // Settlement, filing, shares and other income aren't on the payslip, so the rule is the answer.
+  if (rule && said && RULE_FIRST.test(`${rule.topic} ${rule.id}`)) return said;
   const typed = chipId ? undefined : topicOf(question, p);
   const tryIds = chipId ? [chipId] : typed && (typed.startsWith("line:") || ABOUT_TOPICS.some(([, id]) => id === typed)) ? [typed] : [];
   for (const [re, id] of KEYWORDS) if (re.test(question)) tryIds.push(id);
@@ -648,7 +656,10 @@ export function fallbackAnswer(p: Persona, question: string, lang: Lang, chipId?
     const a = answerFor(p, id);
     if (a) return a[lang];
   }
-  return payslipAnswer(p, question)?.[lang] ?? GENERIC[lang];
+  const own = payslipAnswer(p, question)?.[lang];
+  if (own) return own;
+  if (said) return said;
+  return GENERIC[lang];
 }
 
 /** The question sent when someone attaches a file without typing anything. */
@@ -750,8 +761,8 @@ function aboutAnswer(p: Persona, id: string): Answer | null {
     }
     case "perks-track":
       return {
-        en: "Not for real yet. Save tax shows a demo: allowance buckets made from your payslip, with made-up spends, the nudge you'd get when you pay by UPI, and a warning when a spend goes over a limit, since spends over it are taxed. Real reminders need SalarySe's payment data (Phase 2), and would only see payments made in the SalarySe app.",
-        hi: "असल में अभी नहीं। 'टैक्स बचाएँ' में एक डेमो है: आपकी स्लिप से बनी भत्ता बकेट, बनावटी खर्च के साथ, UPI से भुगतान करते समय मिलने वाली सूचना, और सीमा पार होने पर चेतावनी, क्योंकि सीमा से ऊपर के खर्च पर टैक्स लगता है। असली रिमाइंडर के लिए SalarySe का भुगतान डेटा चाहिए (Phase 2), और यह सिर्फ़ SalarySe ऐप में किए गए भुगतान देख पाएगा।",
+        en: "Not for real yet. The Save tab shows a demo: allowance buckets made from your payslip, with made-up spends, the nudge you'd get when you pay by UPI, and a warning when a spend goes over a limit, since spends over it are taxed. Real reminders need SalarySe's payment data (Phase 2), and would only see payments made in the SalarySe app.",
+        hi: "असल में अभी नहीं। 'टैक्स घटाएँ' में एक डेमो है: आपकी स्लिप से बनी भत्ता बकेट, बनावटी खर्च के साथ, UPI से भुगतान करते समय मिलने वाली सूचना, और सीमा पार होने पर चेतावनी, क्योंकि सीमा से ऊपर के खर्च पर टैक्स लगता है। असली रिमाइंडर के लिए SalarySe का भुगतान डेटा चाहिए (Phase 2), और यह सिर्फ़ SalarySe ऐप में किए गए भुगतान देख पाएगा।",
       };
     case "buckets": {
       const b = bucketsFor(p);
@@ -775,7 +786,7 @@ function aboutAnswer(p: Persona, id: string): Answer | null {
       return {
         en: `${lead.en} ${list("en")} a month. Spend them by UPI in the SalarySe app and SmartPerks makes them tax-free; used fully, your tax goes from ${rupees(
           b.taxBefore,
-        )} to ${rupees(b.taxAfter)} a year. See them in Save tax.`,
+        )} to ${rupees(b.taxAfter)} a year. See them in the Save tab.`,
         hi: `${lead.hi} हर महीने ${list("hi")}। इन्हें SalarySe ऐप में UPI से खर्च करें, SmartPerks इन्हें टैक्स-फ़्री बना देता है; पूरा इस्तेमाल करने पर साल का टैक्स ${rupees(
           b.taxBefore,
         )} से ${rupees(b.taxAfter)} हो जाता है। 'टैक्स बचाएँ' में देखें।`,

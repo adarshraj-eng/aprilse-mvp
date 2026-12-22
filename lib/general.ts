@@ -14,8 +14,8 @@ const GENERAL: { match: RegExp; answer: Answer }[] = [
   {
     match: /form ?16\b|form ?130\b|फ़ॉर्म ?16|फॉर्म ?16/i,
     answer: {
-      en: "Form 16 (being renamed Form 130 under the new Income-tax Act) is the certificate your employer gives you after the year ends. It shows your salary, the deductions they allowed and the tax they cut and paid to the government. You use it to file your return; employers usually give it by mid-June.",
-      hi: "फ़ॉर्म 16 (नए आयकर कानून में इसका नाम फ़ॉर्म 130 हो रहा है) वह प्रमाणपत्र है जो कंपनी साल खत्म होने के बाद देती है। इसमें आपकी सैलरी, दी गई छूट और काटकर सरकार को जमा किया गया टैक्स होता है। रिटर्न भरने में इसका इस्तेमाल होता है; कंपनियाँ आम तौर पर इसे जून के बीच तक देती हैं।",
+      en: "Form 130 (called Form 16 until 2025-26) is the certificate your employer gives you after the year ends. It shows your salary, the deductions they allowed and the tax they cut and paid to the government. You use it to file your return; employers usually give it by mid-June.",
+      hi: "फ़ॉर्म 130 (2025-26 तक इसे फ़ॉर्म 16 कहते थे) वह प्रमाणपत्र है जो कंपनी साल खत्म होने के बाद देती है। इसमें आपकी सैलरी, दी गई छूट और काटकर सरकार को जमा किया गया टैक्स होता है। रिटर्न भरने में इसका इस्तेमाल होता है; कंपनियाँ आम तौर पर इसे जून के बीच तक देती हैं।",
     },
   },
   {

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { ATTACHMENT_ONLY, SENSITIVE_REPLY, looksSensitive, suggestionsFor, topicOf } from "@/lib/answers";
 import {
   MAX_ATTACHMENTS,
@@ -14,9 +14,11 @@ import { demoSlots, prefillDescription, slotLabel, suggestTopic, type CaDraft } 
 import type { UiLang } from "@/lib/langs";
 import { paydaySummary } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
+import { PLACES, type Place, type PlaceId } from "@/lib/places";
+import type { RuleRef } from "@/lib/rulebook";
 import { AttachButton, AttachmentPills, CaFlow, addAttachments } from "./CaFlow";
 import { Icon } from "./Icon";
-import { pick } from "./ui";
+import { RuleContext, pick } from "./ui";
 import "./chat-extra.css";
 
 export type ChatEntry = ChatMessage & {
@@ -29,6 +31,12 @@ export type ChatEntry = ChatMessage & {
   shown?: string[];
   /** Web pages Google Search used for a live AI answer. */
   sources?: Source[];
+  /** Follow-ups to tap, under the latest answer. */
+  options?: string[];
+  /** Where in the app to see what the answer says. */
+  places?: PlaceId[];
+  /** The rules the answer relies on. */
+  rules?: RuleRef[];
   /** Names of files sent with a user message. */
   files?: string[];
   /** A (demo) CA booking, so its case brief can be opened again from the chat. */
@@ -140,7 +148,7 @@ export function useAsk(persona: Persona | null, lang: Lang, replyLang?: UiLang):
       const data = (await res.json()) as AiReply;
       update((m) => [
         ...m,
-        { role: "assistant", text: data.reply, source: data.source, reason: data.reason, ...(data.sources?.length ? { sources: data.sources } : {}) },
+        { role: "assistant", text: data.reply, source: data.source, reason: data.reason, ...(data.sources?.length ? { sources: data.sources } : {}), ...(data.options?.length ? { options: data.options } : {}), ...(data.places?.length ? { places: data.places } : {}), ...(data.rules?.length ? { rules: data.rules } : {}) },
       ]);
     } catch {
       update((m) => [
@@ -225,10 +233,39 @@ export function useAsk(persona: Persona | null, lang: Lang, replyLang?: UiLang):
 
 type W = { en: string; hi: string };
 
-export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: Lang; ask: Ask; inputId: string }) {
+/** "See it in the app": opens the screen, at the section, that shows what the answer said. */
+function PlaceCards({ ids, lang, onOpen }: { ids: PlaceId[]; lang: Lang; onOpen: (p: Place) => void }) {
+  const t = pick(lang);
+  return (
+    <div className="places" role="group" aria-label={t("See it in the app", "ऐप में देखें")}>
+      {ids.map((id) => {
+        const p = PLACES[id];
+        return (
+          <button key={id} type="button" className="place" onClick={() => onOpen(p)}>
+            <span className="place-icon">
+              <Icon name={p.icon} size={18} />
+            </span>
+            <span className="place-text">
+              <b>{p.title[lang]}</b>
+              <span>{p.sub[lang]}</span>
+            </span>
+            <Icon name="next" size={18} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Chat({ persona, lang, ask, inputId, onOpen }: { persona: Persona; lang: Lang; ask: Ask; inputId: string; onOpen?: (p: Place) => void }) {
   const t = pick(lang);
   const { messages, busy, send, ca } = ask;
+  const openRule = useContext(RuleContext);
   const chips = suggestionsFor(persona, messages);
+  const last = messages[messages.length - 1];
+  // The live AI's own follow-ups come first; the payslip's questions fill in when there are none.
+  const options = last?.role === "assistant" && last.options?.length ? last.options : null;
+  const openPlace = (p: Place) => (p.screen === "ca" ? ask.talkToCa() : onOpen?.(p));
   const [draft, setDraft] = useState("");
   const [files, setFiles] = useState<ChatAttachment[]>([]);
   const [attachError, setAttachError] = useState<W | null>(null);
@@ -300,6 +337,20 @@ export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: 
                       {t("View the case brief", "केस ब्रीफ़ देखें")}
                     </button>
                   )}
+                  {m.role === "assistant" && m.rules?.length && openRule ? (
+                    <div className="rule-chips">
+                      {m.rules.map((r) => (
+                        <button key={r.id} type="button" className="rule-chip" translate="no" onClick={() => openRule(r.id)}>
+                          <Icon name="doc" size={16} />
+                          <span>
+                            {r.title[lang]}
+                            {r.ref && <small>{r.ref}</small>}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  {m.role === "assistant" && m.places?.length && onOpen ? <PlaceCards ids={m.places} lang={lang} onOpen={openPlace} /> : null}
                   {m.role === "assistant" && links.length > 0 && (
                     <div className="sources">
                       <p className="sources-label">{t("Sources", "स्रोत")}</p>
@@ -325,7 +376,15 @@ export function Chat({ persona, lang, ask, inputId }: { persona: Persona; lang: 
             )}
           </div>
 
-          {chips.length > 0 && (
+          {options && !busy ? (
+            <div className="chips" aria-label={t("Tap to reply", "जवाब देने के लिए टैप करें")}>
+              {options.map((o) => (
+                <button key={o} type="button" className="chip" onClick={() => send(o)}>
+                  {o}
+                </button>
+              ))}
+            </div>
+          ) : chips.length > 0 && (
             <div className="chips" aria-label={t("Suggested questions", "सुझाए गए सवाल")}>
               {chips.map((c) => (
                 <button key={c.id} type="button" className="chip" disabled={busy} onClick={() => send(c[lang], c.id)}>

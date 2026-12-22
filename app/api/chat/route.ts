@@ -1,6 +1,6 @@
 import type { Content, Part } from "@google/genai";
 import { NextResponse } from "next/server";
-import { askGemini, cacheGet, cacheSet, cacheSources, clientIp, rateLimited, systemPrompt } from "@/lib/ai";
+import { askGemini, cacheExtra, cacheGet, cacheSet, cacheSources, clientIp, rateLimited, systemPrompt } from "@/lib/ai";
 import { SENSITIVE_REPLY, attachmentFallback, fallbackAnswer, looksSensitive } from "@/lib/answers";
 import {
   parseAttachments,
@@ -12,6 +12,8 @@ import {
   type FallbackReason,
 } from "@/lib/api-types";
 import { buildFacts, replyUnknownAmounts, whatIfFacts } from "@/lib/facts";
+import { placesFor, splitTrailer } from "@/lib/places";
+import { refOf, ruleById, ruleFacts, rulesFor } from "@/lib/rulebook";
 
 export const maxDuration = 30;
 
@@ -41,6 +43,10 @@ export async function POST(req: Request) {
   const started = Date.now();
   const question = messages[messages.length - 1].text;
   const files = attachments.length;
+  // Where in the app to see this, for the pre-written answers; the AI can add its own picks.
+  const places = placesFor(persona, question, chipId);
+  // The rules that match the question: the AI reads them first, and names the ones it used.
+  const matched = rulesFor(question);
   // The pre-written answer. With files, it says plainly that reading them needs live AI.
   const fallback = (reason: FallbackReason) =>
     NextResponse.json<AiReply>({
@@ -49,6 +55,7 @@ export async function POST(req: Request) {
         : fallbackAnswer(persona, question, lang, chipId),
       source: "fallback",
       reason,
+      ...(places.length ? { places } : {}),
     });
 
   // Sensitive details are never sent to the AI.
@@ -61,7 +68,7 @@ export async function POST(req: Request) {
   const cached = cacheGet(cacheKey);
   if (cached) {
     const sources = cacheSources(cacheKey);
-    return NextResponse.json<AiReply>({ reply: cached, source: "ai", ...(sources ? { sources } : {}) });
+    return NextResponse.json<AiReply>({ reply: cached, source: "ai", ...(sources ? { sources } : {}), ...cacheExtra(cacheKey) });
   }
   if (rateLimited(clientIp(req))) return fallback("rate-limit");
 
@@ -73,6 +80,8 @@ export async function POST(req: Request) {
     buildFacts(persona),
     whatIfFacts(persona, question, "asked just now"),
     whatIfFacts(persona, userTexts.slice(0, -1).join("\n"), "asked earlier in this chat"),
+    // A short reply ("yes, tell me more") carries no topic of its own, so the question before it counts too.
+    ruleFacts(matched.length ? matched : rulesFor(userTexts.slice(-2).join("\n"))),
   ]
     .filter(Boolean)
     .join("\n");
@@ -93,8 +102,10 @@ export async function POST(req: Request) {
   }
 
   // The chat may check general rules with Google Search; files take longer to read, so each try gets a little more time.
-  let result = await askGemini(systemPrompt(facts, lang, { replyLang, search: true, attachments: files }), contents, {
-    search: true,
+  // When the rulebook already covers the question there's nothing to look up, so the answer comes faster.
+  const search = !matched.length;
+  let result = await askGemini(systemPrompt(facts, lang, { replyLang, search, attachments: files, trailer: true }), contents, {
+    search,
     ...(files ? { perModelMs: 12_000 } : {}),
   });
   if ("error" in result) return fallback(result.error);
@@ -102,22 +113,32 @@ export async function POST(req: Request) {
   // Amounts in the reply must come from the engine's facts, the employee's own words, the tax rules,
   // or a part of the reply a web source supports. If not, the AI gets one more try without them
   // (often a general question answered with a made-up example amount), then the pre-written answer.
-  let unknown = replyUnknownAmounts(result.text, { facts, userWords, grounded: result.grounded });
+  let said = splitTrailer(result.text);
+  let unknown = replyUnknownAmounts(said.text, { facts, userWords, grounded: result.grounded });
   if (unknown.length) {
     console.warn("Chat reply failed the number check:", unknown);
     const left = 27_000 - (Date.now() - started);
     if (left > 5_000) {
-      const retry = `${systemPrompt(facts, lang, { replyLang, attachments: files })}
+      const retry = `${systemPrompt(facts, lang, { replyLang, attachments: files, trailer: true })}
 
 Your last answer used rupee amounts AprilSe can't check (${unknown.map((n) => `₹${n.toLocaleString("en-IN")}`).join(", ")}). Answer again without them: describe sizes in words, as months of expenses or as percentages, and use only amounts from FACTS or the employee's own words.`;
       const again = await askGemini(retry, contents, { timeoutMs: left - 1_000, perModelMs: Math.min(8_000, left - 1_000) });
-      if (!("error" in again) && !replyUnknownAmounts(again.text, { facts, userWords }).length) {
+      const second = "error" in again ? null : splitTrailer(again.text);
+      if (!("error" in again) && second && !replyUnknownAmounts(second.text, { facts, userWords }).length) {
         result = again;
+        said = second;
         unknown = [];
       }
     }
     if (unknown.length) return fallback("number-check");
   }
-  cacheSet(cacheKey, result.text, result.sources);
-  return NextResponse.json<AiReply>({ reply: result.text, source: "ai", ...(result.sources.length ? { sources: result.sources } : {}) });
+  if (!said.text) return fallback("blocked");
+  // A follow-up may only name amounts AprilSe can check, like the answer itself.
+  const options = said.options.filter((o) => !replyUnknownAmounts(o, { facts, userWords }).length);
+  // Only rules that exist can be named.
+  const rules = said.rules.map(ruleById).filter((r) => r !== null).map(refOf);
+  const show = placesFor(persona, question, chipId, said.places).filter((id) => id !== "rules" || !rules.length); // the named rules already open the rulebook
+  const extra = { ...(options.length ? { options } : {}), ...(show.length ? { places: show } : {}), ...(rules.length ? { rules } : {}) };
+  cacheSet(cacheKey, said.text, result.sources, extra);
+  return NextResponse.json<AiReply>({ reply: said.text, source: "ai", ...(result.sources.length ? { sources: result.sources } : {}), ...extra });
 }

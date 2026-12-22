@@ -270,7 +270,7 @@ export function Passport({
         <p>{hrLine}</p>
       </div>
       <p className="muted small">
-        {t("Covers what Form 12B asks for. Check code:", "फ़ॉर्म 12B में माँगी गई जानकारी। जाँच कोड:")}{" "}
+        {t("Covers what Form 122 (earlier 12B) asks for. Check code:", "फ़ॉर्म 122 (पहले 12B) में माँगी गई जानकारी। जाँच कोड:")}{" "}
         <b translate="no">{p.code}</b>
       </p>
     </section>
@@ -441,7 +441,7 @@ export function Passport({
           {t("See the full job-switch check", "नौकरी बदलने की पूरी जाँच देखें")}
         </button>
       )}
-      {onAsk && <AskAbout question={t("What is Form 12B and do I need it?", "फ़ॉर्म 12B क्या है और क्या मुझे इसकी ज़रूरत है?")} onAsk={onAsk} />}
+      {onAsk && <AskAbout question={t("What is Form 122 (earlier 12B) and do I need it?", "फ़ॉर्म 122 (पहले 12B) क्या है और क्या मुझे इसकी ज़रूरत है?")} onAsk={onAsk} />}
     </div>
   );
 }

@@ -165,7 +165,7 @@ export function hookFor(p: Persona, s: PaydaySummary = paydaySummary(p)): Hook {
       body: { en: "Your slip says old regime. Compare both side by side.", hi: "आपकी स्लिप पुरानी व्यवस्था बताती है। दोनों की तुलना करें।" },
       bars: null,
       cta: { en: "Compare", hi: "तुलना करें" },
-      screen: "save",
+      screen: "regime",
     };
   }
   if (s.tds.status === "too-low") {

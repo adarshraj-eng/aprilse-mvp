@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { rupees } from "@/lib/format";
 import { paydaySummary } from "@/lib/payday";
@@ -187,6 +188,8 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
     setBusy(who);
     setError(null);
     setStatus(null);
+    // A new file replaces the last one: an old card beside an error would look like this file's result.
+    setPicked(null);
     try {
       // The readers load only when needed. PDF and Word text is read here on the device.
       const { readFiles } = await import("@/lib/read-file");
@@ -334,8 +337,8 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
           </div>
           <p className="muted upload-note">
             {t(
-              "PDF and Word are read on your phone. Photos and scans are read by AI (Google Gemini), which never keeps PAN or bank details.",
-              "PDF और Word आपके फ़ोन पर ही पढ़े जाते हैं। फ़ोटो और स्कैन AI (Google Gemini) पढ़ता है, जो PAN या बैंक जानकारी नहीं रखता।",
+              "PDF and Word are read on your phone. Photos, scans and unclear lines are read by AI (Google Gemini). AprilSe never keeps PAN or bank details.",
+              "PDF और Word आपके फ़ोन पर ही पढ़े जाते हैं। फ़ोटो, स्कैन और अस्पष्ट लाइनें AI (Google Gemini) पढ़ता है। AprilSe PAN या बैंक जानकारी नहीं रखता।",
             )}
           </p>
           {error && (
@@ -355,6 +358,17 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
           )}
         </div>
       </section>
+
+      <Link href="/employer" className="life-banner employer-link">
+        <span className="life-banner-icon" aria-hidden="true">
+          <Icon name="briefcase" size={22} />
+        </span>
+        <span>
+          <b>{t("For employers", "कंपनियों के लिए")}</b>
+          <span className="small">{t("Find tax errors before payroll closes", "पेरोल बंद होने से पहले टैक्स की ग़लतियाँ पकड़ें")}</span>
+        </span>
+        <Icon name="next" />
+      </Link>
 
       <section aria-labelledby="does-title" className="stack">
         <h2 id="does-title" className="section-title">

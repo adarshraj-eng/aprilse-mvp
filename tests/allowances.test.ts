@@ -89,7 +89,7 @@ describe("explanations and cards use the new allowances", () => {
     expect(line("Meal Coupons").labelHi).toBe("भोजन भत्ता");
     expect(line("Shift Allowance").explain).toContain("night or rotating shifts");
     expect(line("LTA").explain).toContain("old regime exempts real travel");
-    expect(line("Medical Allowance").explainHi).toContain("SmartPerks");
+    expect(line("Medical Allowance").explainHi).toContain("स्वास्थ्य बीमा");
   });
 
   it("each SmartPerks-eligible allowance on the payslip becomes its own 'on payslip' card", () => {
@@ -98,8 +98,6 @@ describe("explanations and cards use the new allowances", () => {
       ["fuel", 2000],
       ["phone", 1500],
       ["meals", 2200],
-      ["medical", 1250],
-      ["fitness", 1000],
     ]);
     // Meals is on the payslip, so it isn't suggested again from the special allowance.
     expect(forYou(p).save.filter((c) => c.key === "meals")).toHaveLength(1);

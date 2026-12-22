@@ -108,13 +108,20 @@ export function Splash() {
     <div ref={root} className="splash" aria-hidden="true">
       <div className="splash-bg" />
       <div className="splash-lock">
-        <svg className="splash-sprout" viewBox={sprout.viewBox} focusable="false">
-          <g className="splash-plant">
-            <path className="splash-stem" d={sprout.stem} stroke={LOGO.lime} strokeWidth={5} strokeLinecap="round" fill="none" />
-            <path className="splash-leaf-r" d={sprout.leafRight} fill={LOGO.lime} />
-            <path className="splash-leaf-l" d={sprout.leafLeft} fill={LOGO.lime} fillOpacity={0.75} />
-          </g>
-        </svg>
+        {/* Each part is its own drawing: browsers only keep a move smooth while the page loads when it is on a whole element, not inside an SVG. */}
+        <span className="splash-sprout">
+          <span className="splash-plant">
+            <svg className="splash-stem" viewBox={sprout.viewBox} focusable="false">
+              <path d={sprout.stem} stroke={LOGO.lime} strokeWidth={5} strokeLinecap="round" fill="none" />
+            </svg>
+            <svg className="splash-leaf-r" viewBox={sprout.viewBox} focusable="false">
+              <path d={sprout.leafRight} fill={LOGO.lime} />
+            </svg>
+            <svg className="splash-leaf-l" viewBox={sprout.viewBox} focusable="false">
+              <path d={sprout.leafLeft} fill={LOGO.lime} fillOpacity={0.75} />
+            </svg>
+          </span>
+        </span>
         <span className="splash-text-wrap">
           <span className="splash-text">
             april<span>se</span>

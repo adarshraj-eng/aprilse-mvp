@@ -1,7 +1,7 @@
 // Reading payslips with AI: photos, scans, and text layouts the rules reader can't follow.
 // The AI only copies labels and amounts into a fixed JSON shape. Which line is basic pay, PF or tax
 // is decided by the same rules as everywhere else, and the lines must add up to the slip's own totals.
-import { ONE_OFF, classify, findMonth, findRegime, isoDate, tidyName, yearlyGross, type DedKey, type EarnKey, type PayslipRead, type SlipLine } from "./payslip";
+import { ONE_OFF, classify, findMonth, findRegime, isoDate, monthOrder, tidyName, yearlyGross, type DedKey, type EarnKey, type PayslipRead, type SlipLine } from "./payslip";
 import { cleanText } from "./personas";
 
 const line = {
@@ -48,6 +48,8 @@ export const READ_PROMPT = `You read Indian salary payslips and copy them into J
 - If an earnings table has an arrears column next to this month's column, copy the arrears as its own earning line ("Basic arrears").
 - Income tax, surcharge and health and education cess together go in incomeTax.
 - Amounts are plain numbers in rupees, with no commas or symbols.
+- Look hard for the income tax line. Payslips call it TDS, Tax Deducted at Source, Income Tax, I.Tax, IT, Inc. Tax, Tax, Withholding Tax or TDS u/s 192. Professional Tax (PT, P.Tax) is not income tax: it stays in deductions.
+- Before you answer, check that earnings minus deductions minus incomeTax equals the net pay printed. If it doesn't, look again for a line you missed or read wrongly.
 - Income tax or TDS goes in incomeTax only, not in deductions. Employer contributions (employer PF, ER PF, ER ESI, gratuity) are not deductions: leave them out, except employer NPS, which goes in employerNps.
 - One entry per payslip. A file can hold several months: list each month once.
 - Never include PAN, Aadhaar, UAN, bank account numbers, IFSC, employee IDs, phone numbers, emails or addresses.
@@ -76,6 +78,19 @@ function monthOf(v: unknown): string | null {
   // "11/2025" or "11-2025"
   const m = s.match(/^(\d{1,2})[./-](\d{4})$/);
   return m ? findMonth([`01.${m[1]}.${m[2]} pay period`]) : null;
+}
+
+/**
+ * A blurred "2026" can be read as "2028". A payslip can't be for a month that hasn't come yet, so a future
+ * year is taken as the latest year that fits, and the person is asked to check it.
+ */
+export function notFuture(month: string | null, now = new Date()): { month: string | null; fixed: boolean } {
+  const order = monthOrder(month);
+  if (order === null || !month) return { month, fixed: false };
+  const limit = now.getFullYear() * 12 + now.getMonth() + 1; // next month's slip can come early
+  if (order <= limit) return { month, fixed: false };
+  const years = Math.ceil((order - limit) / 12);
+  return { month: month.replace(/\d{4}$/, (y) => String(Number(y) - years)), fixed: true };
 }
 
 /** One payslip from the AI's JSON, checked and sorted by our rules; null if it isn't usable. */
@@ -133,16 +148,20 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
   if (netPay !== null && Math.abs(netPay - net) > 2)
     warnings.push(`The lines read give a take-home of ₹${net}, but the slip says ₹${netPay}. Check the numbers.`);
 
+  const agrees = netPay !== null && Math.abs(netPay - net) <= 2;
+
   const year = yearlyGross(earnings, num(o.annualGross));
   warnings.push(...year.warnings);
   const regime = findRegime(`tax regime: ${text(o.taxRegime) ?? ""}`);
   if (regime === "old") warnings.push("Your slip says you chose the old tax regime. AprilSe's tax check uses the new regime, so compare both before you decide.");
   const annualGross = year.annualGross;
+  const when = notFuture(monthOf(o.month));
+  if (when.fixed) warnings.push(`The year on the photo wasn't clear, so it is taken as ${when.month}. Check it.`);
   const revised = num(o.revisedAnnualSalary);
   const from = text(o.revisedFrom, 30);
 
   return {
-    month: monthOf(o.month),
+    month: when.month,
     name: text(o.employeeName) ? tidyName(text(o.employeeName)!) : null,
     employer: text(o.employerName, 80),
     joined: text(o.dateOfJoining) ? isoDate(text(o.dateOfJoining)!) : null,
@@ -163,5 +182,6 @@ export function slipFromAi(raw: unknown): PayslipRead | null {
     warnings,
     regime,
     source: "ai",
+    check: { taxLine: tds > 0 || agrees, netPrinted: netPay, ok: agrees },
   };
 }

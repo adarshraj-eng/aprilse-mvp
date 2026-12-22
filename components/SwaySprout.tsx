@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { Sprout } from "./Logo";
-import { prefersReducedMotion } from "./motion";
+import { prefersReducedMotion, swayFrames } from "./motion";
 
 /** A random number between a and b. */
 const between = (a: number, b: number) => a + Math.random() * (b - a);
@@ -26,16 +26,7 @@ export function SwaySprout({ height = 26 }: { height?: number }) {
       const busy = document.hidden || document.documentElement.classList.contains("splashing");
       if (!busy && el.getBoundingClientRect().width > 0) {
         const tilt = between(4, 8) * (Math.random() < 0.5 ? -1 : 1);
-        sway = el.animate(
-          [
-            { transform: "rotate(0deg)" },
-            { transform: `rotate(${tilt}deg)` },
-            { transform: `rotate(${-tilt * 0.55}deg)` },
-            { transform: `rotate(${tilt * 0.25}deg)` },
-            { transform: "rotate(0deg)" },
-          ],
-          { duration: between(1200, 1800), easing: "ease-in-out" },
-        );
+        sway = el.animate(swayFrames(tilt, between(1.5, 2.2)), { duration: between(2200, 3000) });
       }
       next(4000, 10000);
     };
@@ -47,8 +38,13 @@ export function SwaySprout({ height = 26 }: { height?: number }) {
   }, []);
 
   return (
-    <span ref={ref} className="sway-sprout">
-      <Sprout height={height} />
+    <span className="sway-sprout" style={{ width: Math.round((height * 35) / 41), height }}>
+      {/* Drawn at twice the size and scaled down, so it has pixels to spare while it turns. */}
+      <span className="sway-big">
+        <span ref={ref}>
+          <Sprout height={height * 2} />
+        </span>
+      </span>
     </span>
   );
 }

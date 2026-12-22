@@ -4,9 +4,8 @@ import { regularEarnings, type Persona } from "./personas";
 import { printedSwitchTds } from "./switch";
 import { ZERO_TAX_GROSS, checkTds, npsCheck, perksOption, raiseImpact, salaryTax, type TdsCheck } from "./tax";
 
-/** The five places in the app: always visible in the menu. */
-/** "switch" (changed jobs this year) and "leaving" (final settlement) open from cards, not the menu. */
-export type Screen = "foryou" | "home" | "payslip" | "save" | "plan" | "ask" | "switch" | "leaving" | "passport";
+/** Every screen. Which of the four tabs each sits in is in lib/nav.ts. */
+export type Screen = "home" | "payslip" | "year" | "passport" | "save" | "regime" | "plan" | "ask" | "foryou" | "switch" | "leaving" | "rules";
 export type CheckColour = "green" | "amber" | "red";
 
 export type Bilingual = { en: string; hi: string };
@@ -295,10 +294,10 @@ export function paydaySummary(p: Persona): PaydaySummary {
               hi: "इस सैलरी पर नई व्यवस्था में टैक्स ₹0 है। अगले साल चुनने से पहले तुलना करें; CA आपकी छूट जाँच सकता है।",
             }
           : {
-              en: "See both side by side in Save tax: add your rent and savings, and AprilSe works out which costs less.",
-              hi: "'टैक्स बचाएँ' में दोनों साथ-साथ देखें: अपना किराया और बचत जोड़ें, AprilSe बताएगा कि किसमें कम टैक्स है।",
+              en: "See both side by side: add your rent and savings, and AprilSe works out which costs less.",
+              hi: "दोनों साथ-साथ देखें: अपना किराया और बचत जोड़ें, AprilSe बताएगा कि किसमें कम टैक्स है।",
             },
-      screen: tax.total === 0 ? "ask" : "save",
+      screen: tax.total === 0 ? "ask" : "regime",
     };
   }
 

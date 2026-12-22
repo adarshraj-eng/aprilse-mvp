@@ -387,15 +387,15 @@ function lookFirst(p: Persona, s: PaydaySummary, input: BriefInput, c: ReturnTyp
   if (input.topic === "filing")
     out.push(
       t(
-        "Filing the return: confirm the right ITR form, match Form 16 with AIS and Form 26AS, and check for any refund due.",
-        "रिटर्न भरना: सही ITR फ़ॉर्म तय करें, Form 16 को AIS और Form 26AS से मिलाएँ, और देखें कि कोई रिफ़ंड बनता है या नहीं।",
+        "Filing the return: confirm the right ITR form, match Form 130 (earlier 16) with AIS and Form 168 (earlier 26AS), and check for any refund due.",
+        "रिटर्न भरना: सही ITR फ़ॉर्म तय करें, Form 130 (पहले 16) को AIS और Form 168 (पहले 26AS) से मिलाएँ, और देखें कि कोई रिफ़ंड बनता है या नहीं।",
       ),
     );
   if (input.topic === "job-change")
     out.push(
       t(
-        "Job change: two employers in one year can cut too little tax. Collect both employers' Form 16 and check the earlier salary was declared to the new employer.",
-        "नौकरी बदली: एक साल में दो कंपनियाँ हों तो टैक्स कम कट सकता है। दोनों कंपनियों का Form 16 लें और देखें कि पिछली सैलरी नई कंपनी को बताई गई है।",
+        "Job change: two employers in one year can cut too little tax. Collect both employers' Form 130 (earlier 16) and check the earlier salary was declared to the new employer.",
+        "नौकरी बदली: एक साल में दो कंपनियाँ हों तो टैक्स कम कट सकता है। दोनों कंपनियों का Form 130 (पहले 16) लें और देखें कि पिछली सैलरी नई कंपनी को बताई गई है।",
       ),
     );
   if (p.oneOff && p.oneOff > 0)

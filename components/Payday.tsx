@@ -7,8 +7,9 @@ import { TDS_LINE, type Lang, type Persona } from "@/lib/personas";
 import { salaryTax } from "@/lib/tax";
 import type { UiLang } from "@/lib/langs";
 import { AiExplain } from "./AiExplain";
+import { fill } from "./motion";
 import { Icon } from "./Icon";
-import { COLOUR_LABEL, Notice, Row, Working, pick } from "./ui";
+import { COLOUR_LABEL, Notice, RuleLink, Row, Working, pick } from "./ui";
 
 type Slice = { key: string; label: string; amount: number; colour: string; note?: string };
 
@@ -25,7 +26,7 @@ function LineBar({ label, amount, of, note, tone, sign }: { label: string; amoun
           {rupees(amount)}
         </span>
         <span className="linebar-track" aria-hidden="true">
-          <i className={tone} style={{ width: `${pct}%` }} />
+          <i className={tone} style={fill(pct)} />
         </span>
         {note && <Icon name="down" size={16} />}
       </button>
@@ -72,10 +73,8 @@ export function Payday({
     <div className="stack">
       <div>
         <h1 className="greeting">{t("Your payslip", "आपकी सैलरी स्लिप")}</h1>
-        <p className="muted small">{t(`${persona.month} payslip, line by line`, `${persona.month} की सैलरी स्लिप, हर लाइन समझें`)}</p>
+        <p className="muted small">{persona.month}</p>
       </div>
-
-      <AiExplain persona={persona} lang={lang} replyLang={replyLang} fallback={payslipExplanation(persona, summary, lang)} />
 
       <section className="card pay-split" aria-labelledby="split-title">
         <div className="pay-split-head">
@@ -115,6 +114,47 @@ export function Payday({
         {focused?.note && <p className="small pay-split-note">{focused.note}</p>}
       </section>
 
+      <section className="card" aria-labelledby="check-title">
+        <p id="check-title" className="eyebrow">
+          {t("Tax check", "टैक्स जाँच")}
+        </p>
+        <div className="tds-gauge" role="img" aria-label={t(`Expected ${rupees(summary.tds.expectedMonthly)} a month, cut ${rupees(summary.tds.actualMonthly)}`, `अनुमान ${rupees(summary.tds.expectedMonthly)} महीना, कटा ${rupees(summary.tds.actualMonthly)}`)}>
+          <div className="tds-row">
+            <span>{t("Should be cut", "कटना चाहिए")}</span>
+            <span className="tds-track">
+              <i className="expected" style={fill((summary.tds.expectedMonthly / expectedMax) * 100)} />
+            </span>
+            <b>{rupees(summary.tds.expectedMonthly)}</b>
+          </div>
+          <div className="tds-row">
+            <span>{t("Was cut", "कटा")}</span>
+            <span className="tds-track">
+              <i className={`actual tone-${summary.colour}`} style={fill((summary.tds.actualMonthly / expectedMax) * 100)} />
+            </span>
+            <b>{rupees(summary.tds.actualMonthly)}</b>
+          </div>
+        </div>
+        <Notice colour={summary.colour} title={COLOUR_LABEL[summary.colour][lang]}>
+          {summary.message[lang]}
+        </Notice>
+        <RuleLink id={summary.annualTax === 0 ? "rebate-new-regime" : "tds-average-rate"} lang={lang} />
+        <Working
+          lines={tax.working}
+          lang={lang}
+          extra={
+            <>
+              <Row label={t("Expected tax a month", "हर महीने अनुमानित टैक्स")} amount={summary.tds.expectedMonthly} />
+              <Row label={t("Cut this month", "इस महीने कटा")} amount={summary.tds.actualMonthly} />
+            </>
+          }
+        />
+        <p className="muted small">
+          {t(`Your yearly tax on ${rupees(persona.annualGross)}: ${rupees(summary.annualTax)}.`, `${rupees(persona.annualGross)} सालाना पर आपका टैक्स: ${rupees(summary.annualTax)}।`)}
+        </p>
+      </section>
+
+      <details className="more">
+        <summary>{t("Every line, explained", "हर लाइन समझें")}</summary>
       <div className="split">
         <section className="card" aria-labelledby="earn-title">
           <div className="card-head">
@@ -150,50 +190,17 @@ export function Payday({
           </div>
         </section>
       </div>
+      </details>
 
-      <section className="card" aria-labelledby="check-title">
-        <p id="check-title" className="eyebrow">
-          {t("Tax check", "टैक्स जाँच")}
-        </p>
-        <div className="tds-gauge" role="img" aria-label={t(`Expected ${rupees(summary.tds.expectedMonthly)} a month, cut ${rupees(summary.tds.actualMonthly)}`, `अनुमान ${rupees(summary.tds.expectedMonthly)} महीना, कटा ${rupees(summary.tds.actualMonthly)}`)}>
-          <div className="tds-row">
-            <span>{t("Should be cut", "कटना चाहिए")}</span>
-            <span className="tds-track">
-              <i className="expected" style={{ width: `${(summary.tds.expectedMonthly / expectedMax) * 100}%` }} />
-            </span>
-            <b>{rupees(summary.tds.expectedMonthly)}</b>
-          </div>
-          <div className="tds-row">
-            <span>{t("Was cut", "कटा")}</span>
-            <span className="tds-track">
-              <i className={`actual tone-${summary.colour}`} style={{ width: `${(summary.tds.actualMonthly / expectedMax) * 100}%` }} />
-            </span>
-            <b>{rupees(summary.tds.actualMonthly)}</b>
-          </div>
-        </div>
-        <Notice colour={summary.colour} title={COLOUR_LABEL[summary.colour][lang]}>
-          {summary.message[lang]}
-        </Notice>
-        <Working
-          lines={tax.working}
-          lang={lang}
-          extra={
-            <>
-              <Row label={t("Expected tax a month", "हर महीने अनुमानित टैक्स")} amount={summary.tds.expectedMonthly} />
-              <Row label={t("Cut this month", "इस महीने कटा")} amount={summary.tds.actualMonthly} />
-            </>
-          }
-        />
-        <p className="muted small">
-          {t(`Your yearly tax on ${rupees(persona.annualGross)}: ${rupees(summary.annualTax)}.`, `${rupees(persona.annualGross)} सालाना पर आपका टैक्स: ${rupees(summary.annualTax)}।`)}
-        </p>
-      </section>
+      <AiExplain persona={persona} lang={lang} replyLang={replyLang} fallback={payslipExplanation(persona, summary, lang)} />
 
       {go && summary.step && (
         // One clear next step at the end of the screen, so nobody has to hunt for it.
         <button type="button" className="primary wide" onClick={() => go(summary.step!.screen)}>
           {summary.step.screen === "save"
             ? t("Next: Save tax", "आगे: टैक्स बचाएँ")
+            : summary.step.screen === "regime"
+              ? t("Next: Old or new regime", "आगे: पुरानी या नई व्यवस्था")
             : summary.step.screen === "plan"
               ? t("Next: Plan your raise", "आगे: बढ़ोतरी देखें")
               : t("Next: Ask a question", "आगे: सवाल पूछें")}

@@ -21,7 +21,7 @@ import {
 import type { SentRequest } from "./Home";
 import { Icon } from "./Icon";
 import { useCountUp } from "./motion";
-import { AskAbout, Notice, Working, pick } from "./ui";
+import { AskAbout, Notice, RuleLink, Working, pick } from "./ui";
 
 const HI_MONTHS: Record<string, string> = {
   January: "जनवरी", February: "फ़रवरी", March: "मार्च", April: "अप्रैल", May: "मई", June: "जून",
@@ -54,38 +54,6 @@ export function SwitchBanner({ persona, lang, go }: { persona: Persona; lang: La
       </span>
       <Icon name="next" />
     </button>
-  );
-}
-
-/** Two buttons for life changes: changed jobs this year, or leaving this job. */
-export function LifeCard({ lang, go }: { lang: Lang; go: (s: Screen) => void }) {
-  const t = pick(lang);
-  return (
-    <section className="card" aria-labelledby="life-title">
-      <h2 id="life-title" className="section-title">
-        {t("Changing jobs?", "नौकरी बदल रहे हैं?")}
-      </h2>
-      <div className="life-tiles">
-        <button type="button" onClick={() => go("switch")}>
-          <span className="tile">
-            <Icon name="briefcase" size={22} />
-          </span>
-          <span>
-            <b>{t("Changed jobs this year", "इस साल नौकरी बदली")}</b>
-            <span className="muted small">{t("Check the tax both jobs cut", "दोनों नौकरियों का कटा टैक्स जाँचें")}</span>
-          </span>
-        </button>
-        <button type="button" onClick={() => go("leaving")}>
-          <span className="tile">
-            <Icon name="exit" size={22} />
-          </span>
-          <span>
-            <b>{t("Leaving this job", "यह नौकरी छोड़ रहे हैं")}</b>
-            <span className="muted small">{t("Your final settlement, and an advance on it", "आपका फ़ाइनल सेटलमेंट, और उस पर एडवांस")}</span>
-          </span>
-        </button>
-      </div>
-    </section>
   );
 }
 
@@ -259,7 +227,7 @@ export function Switch({
     r &&
     `Hello HR team,
 
-I joined in ${monthLabel(joined)}. Earlier in tax year ${year}, from ${monthLabel(oldRange.from)} to ${monthLabel(oldRange.to)}, I worked for another employer: salary ${rupees(r.old.gross)}, income tax (TDS) cut ${rupees(r.old.tds)}. I'm attaching the declaration of previous employment (Form 12B) and those payslips.
+I joined in ${monthLabel(joined)}. Earlier in tax year ${year}, from ${monthLabel(oldRange.from)} to ${monthLabel(oldRange.to)}, I worked for another employer: salary ${rupees(r.old.gross)}, income tax (TDS) cut ${rupees(r.old.tds)}. I'm attaching the declaration of previous employment (Form 122, earlier 12B) and those payslips.
 
 Please add this to my income for ${year}. Tax on the whole year comes to about ${rupees(r.correct.total)}. ${
       r.monthsLeft > 0 && r.perMonth > 0
@@ -458,8 +426,8 @@ ${name}`.replace(/\n{3,}/g, "\n\n");
             {fromSlips && fromSlips.estimated > 0 && (
               <p className="muted small">
                 {t(
-                  `${fromSlips.estimated} of ${fromSlips.months.length} months are estimated from the payslips you added. Add the rest, or type the totals from Form 16, for an exact answer.`,
-                  `${fromSlips.months.length} में से ${fromSlips.estimated} महीनों का अनुमान आपकी स्लिप से लगाया है। सटीक जवाब के लिए बाकी स्लिप जोड़ें, या फ़ॉर्म 16 से कुल रकम लिखें।`,
+                  `${fromSlips.estimated} of ${fromSlips.months.length} months are estimated from the payslips you added. Add the rest, or type the totals from Form 130 (earlier 16), for an exact answer.`,
+                  `${fromSlips.months.length} में से ${fromSlips.estimated} महीनों का अनुमान आपकी स्लिप से लगाया है। सटीक जवाब के लिए बाकी स्लिप जोड़ें, या फ़ॉर्म 130 (पहले 16) से कुल रकम लिखें।`,
                 )}
               </p>
             )}
@@ -478,13 +446,13 @@ ${name}`.replace(/\n{3,}/g, "\n\n");
             {printed && typedGross === printed.gross && (
               <p className="muted small">
                 {t(
-                  "Filled in from the previous-employer figures printed on your new payslip. Change them if Form 16 says otherwise.",
-                  "आपकी नई स्लिप पर छपे पिछले नियोक्ता के आँकड़ों से भरा गया। फ़ॉर्म 16 में अलग हों तो बदल दें।",
+                  "Filled in from the previous-employer figures printed on your new payslip. Change them if Form 130 (earlier 16) says otherwise.",
+                  "आपकी नई स्लिप पर छपे पिछले नियोक्ता के आँकड़ों से भरा गया। फ़ॉर्म 130 (पहले 16) में अलग हों तो बदल दें।",
                 )}
               </p>
             )}
             <div className="field-row">
-              <MoneyField label={t("Salary earned there this year", "वहाँ इस साल की कुल सैलरी")} value={typedGross} onChange={setTypedGross} hint={t("Gross, from Form 16 or its last payslip", "ग्रॉस, फ़ॉर्म 16 या आखिरी स्लिप से")} />
+              <MoneyField label={t("Salary earned there this year", "वहाँ इस साल की कुल सैलरी")} value={typedGross} onChange={setTypedGross} hint={t("Gross, from Form 130 (earlier 16) or its last payslip", "ग्रॉस, फ़ॉर्म 130 (पहले 16) या आखिरी स्लिप से")} />
               <MoneyField label={t("Tax (TDS) it cut this year", "उसने इस साल कितना टैक्स काटा")} value={typedTds} onChange={setTypedTds} />
             </div>
           </>
@@ -555,6 +523,7 @@ ${name}`.replace(/\n{3,}/g, "\n\n");
               <h2 id="sw-why" className="section-title">
                 {t("Why the gap", "अंतर क्यों है")}
               </h2>
+              <RuleLink id="previous-employer-income" lang={lang} />
               <ul className="sw-causes">
                 {r.causes.doubleDeduction > 0 && (
                   <li>
@@ -618,12 +587,12 @@ ${name}`.replace(/\n{3,}/g, "\n\n");
                     <p className="small">
                       {r.perMonth > 0
                         ? t(
-                            `That's ${rupees(r.perMonth)} more a month for ${r.monthsLeft} months. Share your old job's pay and tax with HR (Form 12B), and the year's tax is fully paid by March: nothing due at filing, no interest.`,
-                            `यानी ${r.monthsLeft} महीने तक हर महीने ${rupees(r.perMonth)} ज़्यादा। पुरानी नौकरी की सैलरी और टैक्स HR को बताएँ (फ़ॉर्म 12B), तो मार्च तक साल का टैक्स पूरा: रिटर्न पर कुछ बाकी नहीं, कोई ब्याज नहीं।`,
+                            `That's ${rupees(r.perMonth)} more a month for ${r.monthsLeft} months. Share your old job's pay and tax with HR (Form 122, earlier 12B), and the year's tax is fully paid by March: nothing due at filing, no interest.`,
+                            `यानी ${r.monthsLeft} महीने तक हर महीने ${rupees(r.perMonth)} ज़्यादा। पुरानी नौकरी की सैलरी और टैक्स HR को बताएँ (फ़ॉर्म 122, पहले 12B), तो मार्च तक साल का टैक्स पूरा: रिटर्न पर कुछ बाकी नहीं, कोई ब्याज नहीं।`,
                           )
                         : t(
-                            "Share your old job's pay and tax with HR (Form 12B), so it stops cutting more than the year needs.",
-                            "पुरानी नौकरी की सैलरी और टैक्स HR को बताएँ (फ़ॉर्म 12B), ताकि वह साल की ज़रूरत से ज़्यादा न काटे।",
+                            "Share your old job's pay and tax with HR (Form 122, earlier 12B), so it stops cutting more than the year needs.",
+                            "पुरानी नौकरी की सैलरी और टैक्स HR को बताएँ (फ़ॉर्म 122, पहले 12B), ताकि वह साल की ज़रूरत से ज़्यादा न काटे।",
                           )}
                     </p>
                   </>

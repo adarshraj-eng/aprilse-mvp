@@ -1,0 +1,1678 @@
+[
+ {
+  "id": "new-regime-slabs",
+  "topic": "slabs",
+  "title": {
+   "en": "New regime tax slabs",
+   "hi": "नई व्यवस्था के टैक्स स्लैब"
+  },
+  "rule": "Taxable income up to ₹4 lakh is taxed at 0%, ₹4 to 8 lakh at 5%, 8 to 12 lakh at 10%, 12 to 16 lakh at 15%, 16 to 20 lakh at 20%, 20 to 24 lakh at 25%, and above 24 lakh at 30%. The Finance Act 2026 did not change these slabs.",
+  "why": "The new regime gives lower rates in return for giving up most deductions. Only the income inside a slab is taxed at that slab's rate, so a raise never makes your whole salary taxable at the higher rate.",
+  "watchOut": "The slabs apply to taxable income after the ₹75,000 standard deduction, not to CTC.",
+  "example": "Salary ₹15,00,000 less ₹75,000 = ₹14,25,000. Tax: 20,000 + 40,000 + 15% of 2,25,000 (33,750) = ₹93,750. Add 4% cess of 3,750 = ₹97,500.",
+  "regime": "new",
+  "oldRef": "s.115BAC(1A), 1961 Act",
+  "newRef": "s.202(1), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "slab",
+   "slabs",
+   "tax rate",
+   "tax bracket",
+   "स्लैब"
+  ]
+ },
+ {
+  "id": "new-regime-default",
+  "topic": "regime",
+  "title": {
+   "en": "The new regime applies unless you choose otherwise",
+   "hi": "नई व्यवस्था अपने-आप लागू होती है"
+  },
+  "rule": "The new regime is the default. If you do nothing, your employer and your return both use it, and the old regime applies only if you choose it.",
+  "why": "The law now treats the simple, low-deduction system as normal. The old regime wins only when your real deductions are large, so compare using rent, home loan and savings you truly have.",
+  "watchOut": "Do not buy a policy or lock money away only to make the old regime win; the money spent is often more than the tax saved.",
+  "example": "At a salary of ₹15 lakh the new regime tax is ₹97,500. The old regime matches it only at a taxable income of ₹9,06,250, which needs about ₹5,43,750 of deductions on top of the ₹50,000 standard deduction.",
+  "regime": "both",
+  "oldRef": "s.115BAC(1A) and (6), 1961 Act",
+  "newRef": "s.202(1) and (4), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "default regime",
+   "new regime",
+   "नई व्यवस्था",
+   "regime",
+   "tax regime",
+   "which regime",
+   "old or new",
+   "टैक्स व्यवस्था"
+  ]
+ },
+ {
+  "id": "old-regime-slabs",
+  "topic": "slabs",
+  "title": {
+   "en": "Old regime slabs and rebate",
+   "hi": "पुरानी व्यवस्था के स्लैब और छूट"
+  },
+  "rule": "Below age 60: nil up to ₹2.5 lakh, 5% to ₹5 lakh, 20% to ₹10 lakh, 30% above. The nil limit is ₹3 lakh from age 60 and ₹5 lakh from age 80, and a resident with taxable income up to ₹5 lakh gets a rebate of up to ₹12,500.",
+  "why": "Rates climb much faster than in the new regime, because this system expects you to bring income down with deductions first.",
+  "watchOut": "The old regime rebate has no marginal relief, so going even slightly above ₹5 lakh brings back the full ₹12,500 plus cess.",
+  "example": "Salary ₹10,00,000 less ₹50,000 standard deduction and ₹1,50,000 of 80C = ₹8,00,000. Tax 12,500 + 60,000 = 72,500, plus 4% cess 2,900 = ₹75,400.",
+  "regime": "old",
+  "oldRef": "First Schedule to the Finance Act and s.87A, 1961 Act",
+  "newRef": "First Schedule (Part I-B and Part III), Finance Act 2026 and s.156(1), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Finance Act, 2026, full text (copy on TaxGuru)",
+   "url": "https://taxguru.in/?p=1035138"
+  },
+  "confidence": "official",
+  "keys": [
+   "old regime",
+   "old slab",
+   "पुरानी व्यवस्था"
+  ]
+ },
+ {
+  "id": "rebate-new-regime",
+  "topic": "rebate",
+  "title": {
+   "en": "Zero tax up to ₹12 lakh taxable income",
+   "hi": "₹12 लाख तक की टैक्स योग्य आय पर शून्य टैक्स"
+  },
+  "rule": "A resident individual with total income up to ₹12 lakh in the new regime gets a rebate equal to the tax, up to ₹60,000. With the ₹75,000 standard deduction, a salary up to ₹12.75 lakh pays no tax.",
+  "why": "This is a rebate on the tax, not a higher tax-free slab. If your income is just above the line, bringing it down with employer NPS or real tax-free benefits can be worth a lot.",
+  "watchOut": "All income counts for the ₹12 lakh test, including bank interest, rent and a bonus paid in March.",
+  "example": "Salary ₹12,75,000 less ₹75,000 = ₹12,00,000. Slab tax is 20,000 + 40,000 = ₹60,000. The rebate of ₹60,000 makes it ₹0.",
+  "regime": "new",
+  "oldRef": "s.87A, 1961 Act",
+  "newRef": "s.156(2)(a), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "87a",
+   "rebate",
+   "zero tax",
+   "no tax",
+   "12 lakh",
+   "12.75",
+   "12 लाख",
+   "छूट"
+  ]
+ },
+ {
+  "id": "rebate-marginal-relief",
+  "topic": "rebate",
+  "title": {
+   "en": "Just above ₹12 lakh: tax cannot exceed the extra",
+   "hi": "₹12 लाख से थोड़ा ऊपर: टैक्स ऊपर की रकम से ज़्यादा नहीं"
+  },
+  "rule": "If taxable income is a little above ₹12 lakh in the new regime, the tax before cess is limited to the amount by which income is above ₹12 lakh. This relief runs out at a taxable income of about ₹12,70,588.",
+  "why": "Without this rule, earning ₹1 more would cost about ₹60,000. In this small band nearly all of each extra rupee goes in tax, so a small tax-free benefit saves close to its full value.",
+  "watchOut": "The 4% cess is added after the relief, so the total can be slightly more than the extra income.",
+  "example": "Taxable income ₹12,10,000: slab tax is ₹61,500, but the extra income is only ₹10,000. Tax is ₹10,000 + cess 400 = ₹10,400.",
+  "regime": "new",
+  "oldRef": "s.87A proviso (b), 1961 Act",
+  "newRef": "s.156(2)(b), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "marginal relief",
+   "just above",
+   "slightly above",
+   "crosses 12",
+   "bonus"
+  ]
+ },
+ {
+  "id": "rebate-special-rate-income",
+  "topic": "rebate",
+  "title": {
+   "en": "The rebate does not cover share market gains",
+   "hi": "छूट शेयर के मुनाफ़े पर नहीं मिलती"
+  },
+  "rule": "In the new regime the rebate cannot be more than the tax worked out at the slab rates. Tax on listed share gains (20% short term, 12.5% long term) stays payable even when total income is below ₹12 lakh.",
+  "why": "The rebate was made for slab-rate income such as salary and interest. Special-rate gains have their own rate, so 'zero tax up to ₹12 lakh' is not true for someone who sold shares at a profit.",
+  "watchOut": "The gains still count towards the ₹12 lakh limit, so they can also cost you the rebate on your salary.",
+  "example": "Slab income ₹9,00,000 and short-term share gains ₹50,000. Rebate clears the tax on ₹9 lakh. Tax on gains: 20% of 50,000 = 10,000 + cess 400 = ₹10,400.",
+  "regime": "new",
+  "oldRef": "s.87A, 1961 Act",
+  "newRef": "s.156(3) and s.198(7), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "rebate capital gain",
+   "rebate shares"
+  ]
+ },
+ {
+  "id": "surcharge-and-cess",
+  "topic": "surcharge",
+  "title": {
+   "en": "Surcharge above ₹50 lakh, and 4% cess for all",
+   "hi": "₹50 लाख से ऊपर सरचार्ज, और सब पर 4% सेस"
+  },
+  "rule": "Extra tax is added on the tax when taxable income is above ₹50 lakh (10%), ₹1 crore (15%) and ₹2 crore (25%); only the old regime goes to 37% above ₹5 crore. A 4% health and education cess is then added on tax plus surcharge for everyone.",
+  "why": "Surcharge is charged on the tax, not on the income. Marginal relief makes sure that crossing a limit never costs more than the income that crossed it.",
+  "watchOut": "Surcharge on dividends and capital gains is capped at 15%, so a high share gain is not hit at 25% or 37%.",
+  "example": "New regime, taxable income ₹51,00,000: tax ₹11,10,000 and 10% surcharge would be 1,11,000. Relief caps tax plus surcharge at 10,80,000 (tax at ₹50 lakh) + 1,00,000 = 11,80,000. Cess 47,200. Total ₹12,27,200.",
+  "regime": "both",
+  "oldRef": "s.2 of the yearly Finance Act (1961 Act rates)",
+  "newRef": "s.3, Finance Act 2026 (2025 Act rates)",
+  "forms": "",
+  "source": {
+   "name": "Finance Act, 2026, full text (copy on TaxGuru)",
+   "url": "https://taxguru.in/?p=1035138"
+  },
+  "confidence": "official",
+  "keys": [
+   "surcharge",
+   "cess",
+   "सेस",
+   "सरचार्ज"
+  ]
+ },
+ {
+  "id": "switch-regime-yearly",
+  "topic": "regime",
+  "title": {
+   "en": "You can pick the regime again every year",
+   "hi": "आप हर साल व्यवस्था बदल सकते हैं"
+  },
+  "rule": "A person with no business income can choose the old regime fresh each year, in a return filed by the due date (31 July 2027 for tax year 2026-27). A person with business or professional income who opts out can come back only once.",
+  "why": "Choosing in the return gives you a free second look with actual figures. A salaried person is never stuck with a regime picked in April.",
+  "watchOut": "If the return is late, the old regime is lost for that year and HRA, 80C and home loan claims go with it.",
+  "example": "",
+  "regime": "both",
+  "oldRef": "s.115BAC(6), 1961 Act",
+  "newRef": "s.202(4), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "switch regime",
+   "change regime",
+   "10-iea",
+   "every year"
+  ]
+ },
+ {
+  "id": "regime-tell-employer",
+  "topic": "regime",
+  "title": {
+   "en": "Tell your employer your regime for TDS",
+   "hi": "TDS के लिए कंपनी को अपनी व्यवस्था बताएँ"
+  },
+  "rule": "Your employer cuts tax under the new regime unless you tell it you want the old one. That choice is only for TDS; the final choice is made in your return and can be different.",
+  "why": "If the employer uses the regime you will finally file under, monthly tax is right and there is no big refund wait or March shock.",
+  "watchOut": "Payroll usually will not change the regime in the middle of the year, so compare before you declare in April.",
+  "example": "",
+  "regime": "both",
+  "oldRef": "s.192 and CBDT Circular 4/2023, 1961 Act",
+  "newRef": "s.392(1), 2025 Act",
+  "forms": "Form 124 (was 12BB) for claims",
+  "source": {
+   "name": "Taxmann, TDS on salary under section 392",
+   "url": "https://www.taxmann.com/post/blog/tds-on-salary-section-392-income-tax-act-2025"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "tell employer",
+   "tell hr",
+   "declare regime",
+   "choose regime"
+  ]
+ },
+ {
+  "id": "standard-deduction",
+  "topic": "deductions-new",
+  "title": {
+   "en": "Standard deduction for every salaried person",
+   "hi": "हर नौकरीपेशा को स्टैंडर्ड डिडक्शन"
+  },
+  "rule": "₹75,000 is deducted from salary in the new regime and ₹50,000 in the old regime (or the whole salary if it is lower). No bills or proof are needed.",
+  "why": "It is a flat allowance for the cost of working. It is applied automatically, so there is nothing to plan or claim.",
+  "watchOut": "It is given once a year per person, not once per employer; two employers in a year often both apply it.",
+  "example": "In the 20% slab, ₹75,000 saves 15,000 + 4% cess = ₹15,600.",
+  "regime": "both",
+  "oldRef": "s.16(ia), 1961 Act",
+  "newRef": "s.19(1) Table Sl. 2 and s.202(1), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "standard deduction",
+   "75000",
+   "75,000",
+   "स्टैंडर्ड डिडक्शन"
+  ]
+ },
+ {
+  "id": "employer-nps",
+  "topic": "deductions-new",
+  "title": {
+   "en": "Employer NPS: the main tax saver in the new regime",
+   "hi": "कंपनी NPS: नई व्यवस्था में टैक्स बचाने का मुख्य तरीका"
+  },
+  "rule": "NPS paid by your employer is deductible up to 14% of salary (basic plus DA) in the new regime. In the old regime a private employer's limit is 10% of salary.",
+  "why": "This is one of the few deductions left in the new regime. Money moved from taxed special allowance to employer NPS skips tax now and grows for retirement.",
+  "watchOut": "It must be paid by the employer as part of your pay; your own NPS deposit gets nothing in the new regime.",
+  "example": "Salary ₹20 lakh, basic ₹6 lakh. 14% = ₹84,000. In the 20% slab it saves 84,000 x 20.8% = ₹17,472 a year.",
+  "regime": "both",
+  "oldRef": "s.80CCD(2), 1961 Act",
+  "newRef": "s.124(1) and (2), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "nps",
+   "80ccd(2)",
+   "80ccd",
+   "save tax",
+   "cut tax",
+   "cut my tax",
+   "एनपीएस",
+   "टैक्स बच",
+   "save more tax",
+   "reduce tax",
+   "reduce my tax"
+  ]
+ },
+ {
+  "id": "nps-exit",
+  "topic": "deductions-new",
+  "title": {
+   "en": "NPS lock-in: when and how you get it back",
+   "hi": "NPS लॉक-इन: पैसा कब और कैसे वापस मिलता है"
+  },
+  "rule": "Since December 2025 a private subscriber can exit normally at 60 or after 15 years, taking up to 80% in cash if the balance is above ₹12 lakh, and the rest as pension. On an earlier exit with more than ₹5 lakh, only 20% comes in cash.",
+  "why": "NPS is retirement money, so the tax saving is paid for with less access. It suits money you will not need for years, not your emergency fund.",
+  "watchOut": "The Income-tax Act still makes only 60% of the balance tax-free, so cash taken above 60% is reported to be taxable.",
+  "example": "Balance ₹50 lakh at 60: up to ₹40 lakh (80%) in cash. ₹30 lakh (60%) is tax-free and the other ₹10 lakh is taxable under the present rule.",
+  "regime": "both",
+  "oldRef": "s.10(12A) and PFRDA exit rules",
+  "newRef": "Schedule II, Table Sl. 6, 2025 Act and PFRDA exit rules amended December 2025",
+  "forms": "",
+  "source": {
+   "name": "Business Today, PFRDA eases NPS exit rules",
+   "url": "https://www.businesstoday.in/personal-finance/retirement-planning/story/pfrda-eases-nps-exit-rules-for-non-government-subscribers-lowers-mandatory-annuity-to-20-507010-2025-12-17"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "nps lock",
+   "nps withdraw",
+   "nps exit",
+   "annuity",
+   "locked"
+  ]
+ },
+ {
+  "id": "family-pension-agniveer",
+  "topic": "deductions-new",
+  "title": {
+   "en": "Family pension and Agniveer deductions stay",
+   "hi": "फ़ैमिली पेंशन और अग्निवीर की छूट जारी"
+  },
+  "rule": "Family pension gets a deduction of one third or ₹25,000, whichever is lower, in the new regime (₹15,000 in the old). The government's payment to an Agniveer's Corpus Fund is also deductible in the new regime.",
+  "why": "These are support payments, so the law kept them outside the 'no deductions' rule of the new regime.",
+  "watchOut": "Family pension is taxed as other income, so the salary standard deduction does not apply to it.",
+  "example": "Family pension ₹2,40,000 a year: one third is ₹80,000, so the deduction is the lower figure, ₹25,000.",
+  "regime": "both",
+  "oldRef": "s.57(iia) and s.80CCH, 1961 Act",
+  "newRef": "s.93(1)(d) and s.125, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "family pension",
+   "agniveer"
+  ]
+ },
+ {
+  "id": "letout-home-loan-interest",
+  "topic": "deductions-new",
+  "title": {
+   "en": "Home loan interest on a rented-out house",
+   "hi": "किराए पर दिए घर के लोन का ब्याज"
+  },
+  "rule": "Interest on a loan for a rented-out house can be deducted from that rent in both regimes. A loss left over cannot reduce salary in the new regime, and can reduce it by at most ₹2 lakh in the old regime.",
+  "why": "Interest is the cost of earning rent, so it is allowed. But the new regime does not let a house loss shrink your salary tax.",
+  "watchOut": "For a house you live in, the new regime allows no interest deduction at all.",
+  "example": "Rent ₹3,00,000 less 30% (90,000) = 2,10,000. Interest ₹3,50,000 leaves a loss of ₹1,40,000. Old regime: salary income falls by ₹1,40,000. New regime: no cut in salary income.",
+  "regime": "both",
+  "oldRef": "s.24(b) and s.71(3A), 1961 Act",
+  "newRef": "s.22(1)(b), s.109 and s.202(2)(b), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "let out",
+   "let-out",
+   "rented out",
+   "rental home loan"
+  ]
+ },
+ {
+  "id": "official-duty-allowances",
+  "topic": "deductions-new",
+  "title": {
+   "en": "Work travel and disability transport allowances",
+   "hi": "काम के सफ़र और दिव्यांग यातायात भत्ते"
+  },
+  "rule": "Money given for official tours, transfer, daily costs on tour and official local travel is tax-free to the extent spent, in both regimes. A disabled employee's transport allowance is also exempt in both, reported as ₹15,000 plus DA a month in metros and ₹8,000 plus DA elsewhere.",
+  "why": "This money repays a cost of doing the job, so it is not real income.",
+  "watchOut": "Travel between home and office is personal; a fixed conveyance allowance for commuting is taxed.",
+  "example": "",
+  "regime": "both",
+  "oldRef": "s.10(14) and Rule 2BB, 1962 Rules",
+  "newRef": "Schedule III Table Sl. 12 and 13, 2025 Act and Rule 280, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "TaxGuru, Rule 280 (draft text)",
+   "url": "https://taxguru.in/income-tax/draft-income-tax-rule-280-prescribed-allowances-purposes-schedule-iii-table-sl-no-12-13.html"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "tour",
+   "official travel",
+   "per diem",
+   "daily allowance",
+   "disabled transport"
+  ]
+ },
+ {
+  "id": "hra",
+  "topic": "deductions-old",
+  "title": {
+   "en": "HRA exemption, now with eight 50% cities",
+   "hi": "HRA की छूट, अब आठ शहरों में 50%"
+  },
+  "rule": "The exempt part is the least of: HRA received; rent minus 10% of salary; and 50% of salary in Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad, or 40% elsewhere. Bengaluru, Hyderabad, Pune and Ahmedabad were added from 1 April 2026.",
+  "why": "The law helps only with rent above a normal share of your pay. In most cases 'rent minus 10% of salary' decides the answer, so the new city list helps only people paying high rent.",
+  "watchOut": "HRA is fully taxed in the new regime; the landlord's PAN is needed if rent is above ₹1 lakh a year and Form 124 asks if the landlord is a relative.",
+  "example": "Pune, basic ₹50,000, HRA ₹25,000, rent ₹22,000 a month. Limits a year: 3,00,000; 2,64,000 - 60,000 = 2,04,000; 3,00,000. Exempt HRA is ₹2,04,000.",
+  "regime": "old",
+  "oldRef": "s.10(13A) and Rule 2A, 1962 Rules",
+  "newRef": "Schedule III Table Sl. 11, 2025 Act and Rule 279, 2026 Rules",
+  "forms": "Form 124 (was 12BB)",
+  "source": {
+   "name": "Taxmann, HRA exemption under the 2025 Act",
+   "url": "https://www.taxmann.com/post/blog/hra-exemption-calculation-income-tax-act-2025"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "hra",
+   "house rent",
+   "rent",
+   "landlord",
+   "मकान किराया",
+   "किराया"
+  ]
+ },
+ {
+  "id": "80c",
+  "topic": "deductions-old",
+  "title": {
+   "en": "80C savings up to ₹1.5 lakh",
+   "hi": "80C में ₹1.5 लाख तक की बचत"
+  },
+  "rule": "Up to ₹1,50,000 a year is deductible for your own PF, PPF, ELSS, life insurance, home loan principal, children's tuition fees and similar items.",
+  "why": "The law rewards long-term saving. Your own PF already uses part of the limit, so check that before buying anything new.",
+  "watchOut": "It gives nothing in the new regime, though PF is still a good saving.",
+  "example": "PF of ₹5,000 a month is ₹60,000. Only ₹90,000 of the limit is left.",
+  "regime": "old",
+  "oldRef": "s.80C, 1961 Act",
+  "newRef": "s.123 and Schedule XV, 2025 Act",
+  "forms": "Form 124 (was 12BB)",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "80c",
+   "ppf",
+   "elss",
+   "life insurance",
+   "tuition",
+   "section 123"
+  ]
+ },
+ {
+  "id": "own-nps",
+  "topic": "deductions-old",
+  "title": {
+   "en": "Extra ₹50,000 for your own NPS",
+   "hi": "अपने NPS पर अतिरिक्त ₹50,000"
+  },
+  "rule": "Your own deposit in NPS gets a deduction of up to ₹50,000, over and above the ₹1.5 lakh of 80C.",
+  "why": "It is a separate limit to push people to save for retirement. It is useful after 80C is full and if you are sure of the old regime.",
+  "watchOut": "In the new regime it saves no tax; ask for employer NPS instead.",
+  "example": "In the 30% slab: 50,000 x 31.2% = ₹15,600 saved.",
+  "regime": "old",
+  "oldRef": "s.80CCD(1B), 1961 Act",
+  "newRef": "s.124(3), 2025 Act",
+  "forms": "Form 124 (was 12BB)",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "80ccd(1b)",
+   "own nps",
+   "my own nps"
+  ]
+ },
+ {
+  "id": "health-insurance-80d",
+  "topic": "deductions-old",
+  "title": {
+   "en": "Health insurance: up to ₹1 lakh in total",
+   "hi": "स्वास्थ्य बीमा: कुल ₹1 लाख तक"
+  },
+  "rule": "Premium for you, your spouse and children is deductible up to ₹25,000, plus another ₹25,000 for parents. Each limit is ₹50,000 if a person covered is 60 or older, and up to ₹5,000 of health check-ups fits inside the limits.",
+  "why": "One hospital bill can wipe out savings, so buy cover for the protection first. The tax saving is a bonus and only in the old regime.",
+  "watchOut": "Premium paid in cash does not count, except for the check-up.",
+  "example": "₹18,000 for self and ₹42,000 for parents aged 65: deduction 18,000 + 42,000 = ₹60,000.",
+  "regime": "old",
+  "oldRef": "s.80D, 1961 Act",
+  "newRef": "s.126, 2025 Act",
+  "forms": "Form 124 (was 12BB)",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "80d",
+   "health insurance",
+   "mediclaim",
+   "medical insurance",
+   "स्वास्थ्य बीमा"
+  ]
+ },
+ {
+  "id": "education-loan-80e",
+  "topic": "deductions-old",
+  "title": {
+   "en": "Education loan interest has no upper limit",
+   "hi": "पढ़ाई के लोन के ब्याज की कोई ऊपरी सीमा नहीं"
+  },
+  "rule": "All interest paid on an education loan for you, your spouse or children is deductible for up to 8 years from when you start paying. There is no rupee limit.",
+  "why": "Study costs come before earnings, so the law lets a young earner deduct the full interest.",
+  "watchOut": "Only interest counts, not principal, and the loan must be from a bank, financial institution or approved charity, not from family.",
+  "example": "Interest of ₹90,000 in the 20% slab saves 90,000 x 20.8% = ₹18,720.",
+  "regime": "old",
+  "oldRef": "s.80E, 1961 Act",
+  "newRef": "s.129, 2025 Act",
+  "forms": "Form 124 (was 12BB)",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "80e",
+   "education loan",
+   "student loan"
+  ]
+ },
+ {
+  "id": "home-loan-own-house",
+  "topic": "deductions-old",
+  "title": {
+   "en": "Home loan interest on the house you live in",
+   "hi": "जिस घर में रहते हैं उसके लोन का ब्याज"
+  },
+  "rule": "Interest up to ₹2 lakh a year is deductible for self-occupied homes, all together, if the house is completed within 5 years. A further ₹1.5 lakh under the old 80EEA is only for affordable-home loans sanctioned from 1 April 2019 to 31 March 2022.",
+  "why": "The old regime supports home buying. It is often the one item that makes the old regime win, so test it together with HRA and 80C.",
+  "watchOut": "New loans do not get 80EEA, and the new regime gives neither benefit for a house you live in.",
+  "example": "Interest ₹2,60,000: deduction is limited to ₹2,00,000. In the 30% slab that saves ₹62,400.",
+  "regime": "old",
+  "oldRef": "s.24(b) and s.80EEA, 1961 Act",
+  "newRef": "s.22(1)(b), s.22(2) and s.131, 2025 Act",
+  "forms": "Form 124 (was 12BB)",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "home loan",
+   "housing loan",
+   "24b",
+   "24(b)",
+   "होम लोन"
+  ]
+ },
+ {
+  "id": "donations-80g",
+  "topic": "deductions-old",
+  "title": {
+   "en": "Donations: 50% or 100% deductible",
+   "hi": "दान: 50% या 100% छूट"
+  },
+  "rule": "Donations to approved funds and charities are deductible at 50% or 100%, some within a limit of 10% of income. A cash gift above ₹2,000 gets no deduction.",
+  "why": "The state shares the cost of giving, but only when the receiver is registered and the payment can be traced.",
+  "watchOut": "Without a proper donation certificate or registration of the charity, the claim can be refused.",
+  "example": "₹20,000 by UPI to a 50% charity gives a ₹10,000 deduction, saving ₹2,080 in the 20% slab.",
+  "regime": "old",
+  "oldRef": "s.80G, 1961 Act",
+  "newRef": "s.133, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "80g",
+   "donation",
+   "donate",
+   "charity",
+   "दान"
+  ]
+ },
+ {
+  "id": "disability-serious-illness",
+  "topic": "deductions-old",
+  "title": {
+   "en": "Disability and serious illness deductions",
+   "hi": "दिव्यांगता और गंभीर बीमारी की छूट"
+  },
+  "rule": "A person with disability, or someone supporting a dependant with one, gets a flat ₹75,000, or ₹1,25,000 if severe. Treatment of listed serious diseases gets up to ₹40,000, or ₹1,00,000 for a senior citizen.",
+  "why": "The disability amounts are flat because extra daily costs are hard to prove. You do not have to show bills equal to the amount.",
+  "watchOut": "A medical certificate is needed, and insurance money received reduces the serious-illness claim.",
+  "example": "",
+  "regime": "old",
+  "oldRef": "s.80DD, s.80U and s.80DDB, 1961 Act",
+  "newRef": "s.127, s.154 and s.128, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "disability",
+   "disabled",
+   "80u",
+   "80dd",
+   "serious illness",
+   "cancer"
+  ]
+ },
+ {
+  "id": "lta",
+  "topic": "deductions-old",
+  "title": {
+   "en": "LTA: two holiday trips in a four-year block",
+   "hi": "LTA: चार साल में दो यात्राएँ"
+  },
+  "rule": "Travel fare for two trips within India is exempt in the block 2026 to 2029. One unused trip from the 2022 to 2025 block can be used only in calendar year 2026, that is by 31 December 2026.",
+  "why": "The law helps with the fare of a family holiday, not the holiday itself. If you are in the old regime and have an unused trip, the last days of December matter.",
+  "watchOut": "Hotel, food and local travel do not count, trips abroad do not count, and LTA is fully taxed in the new regime.",
+  "example": "LTA received ₹40,000, train and air fare ₹28,000: ₹28,000 is exempt and ₹12,000 is taxed.",
+  "regime": "old",
+  "oldRef": "s.10(5) and Rule 2B, 1962 Rules",
+  "newRef": "Schedule III Table Sl. 8, 2025 Act and Rule 278, 2026 Rules",
+  "forms": "Form 124 (was 12BB)",
+  "source": {
+   "name": "Taxmann, LTA exemption 2026",
+   "url": "https://www.taxmann.com/post/blog/lta-exemption-leave-travel-concession-2026"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "lta",
+   "leave travel",
+   "holiday travel"
+  ]
+ },
+ {
+  "id": "child-education-hostel",
+  "topic": "deductions-old",
+  "title": {
+   "en": "Child education allowance rose from ₹100 to ₹3,000",
+   "hi": "बच्चों की पढ़ाई का भत्ता ₹100 से ₹3,000 हुआ"
+  },
+  "rule": "From 1 April 2026 a children's education allowance is exempt up to ₹3,000 a month per child, and a hostel allowance up to ₹9,000 a month per child, for at most two children. The old limits were ₹100 and ₹300.",
+  "why": "The old amounts had not kept up with school fees. Now this can be a real old-regime benefit if your pay has the allowance.",
+  "watchOut": "It must be paid as this allowance in your salary, and it is taxed in the new regime.",
+  "example": "Two children, education allowance only: 3,000 x 2 x 12 = ₹72,000 exempt a year.",
+  "regime": "old",
+  "oldRef": "s.10(14)(ii) and Rule 2BB, 1962 Rules",
+  "newRef": "Schedule III Table Sl. 13, 2025 Act and Rule 280, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Upstox, final Income-tax Rules 2026 for salaried employees",
+   "url": "https://upstox.com/news/personal-finance/tax/final-income-tax-rules-2026-notified-hra-to-new-vs-old-regime-what-salaried-employees-must-know/article-191015"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "child education",
+   "children",
+   "school fee",
+   "hostel"
+  ]
+ },
+ {
+  "id": "meals",
+  "topic": "perquisites",
+  "title": {
+   "en": "Meals at work: tax-free up to ₹200 a meal",
+   "hi": "काम पर खाना: हर बार ₹200 तक टैक्स-फ़्री"
+  },
+  "rule": "Food given by the employer in working hours, or paid food vouchers that work only at eating places, is tax-free up to ₹200 a meal (it was ₹50). The 2026 rule no longer has the line that denied this in the new regime, and Taxmann reads it as allowed in both.",
+  "why": "Food during work is seen as a cost of running the workplace, not pay. This makes meals one of the few benefits that can work in the new regime too.",
+  "watchOut": "Cash meal allowance is fully taxed, vouchers must not be transferable or usable for groceries, and there is no CBDT circular yet on the new regime point.",
+  "example": "One meal on 22 days: 200 x 22 = ₹4,400 a month. Two meals: ₹8,800 a month, or ₹1,05,600 a year.",
+  "regime": "both",
+  "oldRef": "s.17(2)(viii) and Rule 3(7)(iii), 1962 Rules",
+  "newRef": "s.17(1), 2025 Act and Rule 15, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Taxmann, meal voucher benefit under the new regime",
+   "url": "https://www.taxmann.com/post/blog/opinion-meal-voucher-tax-benefit-under-new-tax-regime"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "meal",
+   "meals",
+   "food",
+   "sodexo",
+   "pluxee",
+   "smartperks",
+   "खाना"
+  ]
+ },
+ {
+  "id": "phone-internet",
+  "topic": "perquisites",
+  "title": {
+   "en": "Phone bills paid by the employer are not taxed",
+   "hi": "कंपनी के भरे फ़ोन बिल पर टैक्स नहीं"
+  },
+  "rule": "Telephone and mobile phone expenses actually paid or reimbursed by the employer are not a taxable benefit. The rule names no rupee limit, but it also does not name home internet.",
+  "why": "A phone is a normal work tool, so the law does not try to split work and personal use.",
+  "watchOut": "A fixed phone allowance without bills is taxed, and an internet-only claim is less certain, so keep bills in your name and ask HR how they treat it.",
+  "example": "₹1,000 a month moved from special allowance to phone bills: 12,000 x 15.6% = ₹1,872 saved a year in the 15% slab.",
+  "regime": "both",
+  "oldRef": "Rule 3(7)(ix), 1962 Rules",
+  "newRef": "s.17(1), 2025 Act and Rule 15, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Rules, 2026, Rule 15 text (copy on TaxCode)",
+   "url": "https://taxcode.in/rule-15-of-income-tax-rules-2026-valuation-of-perquisites/"
+  },
+  "confidence": "official",
+  "keys": [
+   "phone",
+   "mobile",
+   "internet",
+   "broadband",
+   "smartperks",
+   "फ़ोन"
+  ]
+ },
+ {
+  "id": "car-fuel-driver",
+  "topic": "perquisites",
+  "title": {
+   "en": "Car, fuel and driver: fixed monthly limits",
+   "hi": "गाड़ी, ईंधन और ड्राइवर: तय मासिक सीमा"
+  },
+  "rule": "If you use your own car partly for work, fuel and upkeep paid by the employer is tax-free up to ₹5,000 a month (engine up to 1.6 litre or electric) or ₹7,000 (bigger), plus ₹3,000 for a driver. For another vehicle such as a two-wheeler it is ₹3,000 a month.",
+  "why": "The rule accepts a fixed amount as the work share, so you do not have to prove every trip. The old limits were ₹1,800, 2,400 and 900.",
+  "watchOut": "There must be some real official use; fuel only for commuting or personal trips does not fit, and claiming more needs a trip log and an employer certificate.",
+  "example": "Own small car, employer pays ₹9,000 of fuel a month: ₹5,000 is tax-free and ₹4,000 is taxed.",
+  "regime": "both",
+  "oldRef": "Rule 3(2), 1962 Rules",
+  "newRef": "s.17(1), 2025 Act and Rule 15, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Rules, 2026, Rule 15 text (copy on TaxCode)",
+   "url": "https://taxcode.in/rule-15-of-income-tax-rules-2026-valuation-of-perquisites/"
+  },
+  "confidence": "official",
+  "keys": [
+   "fuel",
+   "petrol",
+   "car",
+   "driver",
+   "conveyance",
+   "smartperks",
+   "ईंधन",
+   "पेट्रोल"
+  ]
+ },
+ {
+  "id": "laptop-gadgets",
+  "topic": "perquisites",
+  "title": {
+   "en": "Using a company laptop or phone is not taxed",
+   "hi": "कंपनी का लैपटॉप या फ़ोन इस्तेमाल करने पर टैक्स नहीं"
+  },
+  "rule": "Use of a laptop, computer, tablet or phone owned by the employer has nil taxable value. If the employer later gives or sells it to you, the taxable value is cost less 50% a year for computers, less what you pay.",
+  "why": "You are only using the item, not owning it. Tax starts when ownership passes to you.",
+  "watchOut": "A cash gadget allowance, or a device bought in your own name, is taxed as salary.",
+  "example": "Laptop cost ₹80,000, given to you after 2 full years: 80,000, then 40,000, then 20,000. Taxable value is ₹20,000.",
+  "regime": "both",
+  "oldRef": "Rule 3(7)(vii) and (viii), 1962 Rules",
+  "newRef": "s.17(1), 2025 Act and Rule 15, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Rules, 2026, Rule 15 text (copy on TaxCode)",
+   "url": "https://taxcode.in/rule-15-of-income-tax-rules-2026-valuation-of-perquisites/"
+  },
+  "confidence": "official",
+  "keys": [
+   "laptop",
+   "gadget",
+   "tablet",
+   "device"
+  ]
+ },
+ {
+  "id": "gifts",
+  "topic": "perquisites",
+  "title": {
+   "en": "Gifts from the employer up to ₹15,000 a year",
+   "hi": "कंपनी के उपहार साल में ₹15,000 तक"
+  },
+  "rule": "Gifts in kind and gift vouchers from the employer are tax-free when they total less than ₹15,000 in the tax year. The old limit was ₹5,000.",
+  "why": "Small festival gifts are goodwill, not pay, and taxing them is not worth the effort.",
+  "watchOut": "Cash or a bank transfer for a festival is salary and is taxed from the first rupee.",
+  "example": "Diwali voucher ₹6,000 and a ₹5,000 birthday voucher: total ₹11,000, so no tax.",
+  "regime": "both",
+  "oldRef": "Rule 3(7)(iv), 1962 Rules",
+  "newRef": "s.17(1), 2025 Act and Rule 15, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Rules, 2026, Rule 15 text (copy on TaxCode)",
+   "url": "https://taxcode.in/rule-15-of-income-tax-rules-2026-valuation-of-perquisites/"
+  },
+  "confidence": "official",
+  "keys": [
+   "gift",
+   "diwali",
+   "festival voucher",
+   "उपहार"
+  ]
+ },
+ {
+  "id": "employer-loan",
+  "topic": "perquisites",
+  "title": {
+   "en": "Low-interest loan or advance from the employer",
+   "hi": "कंपनी से कम ब्याज का लोन या एडवांस"
+  },
+  "rule": "If all employer loans together are not above ₹2 lakh, a zero or low-interest loan has no taxable value (the old limit was ₹20,000). Above that, the gap between the SBI rate on 1 April and the rate you pay is taxed.",
+  "why": "The benefit is the interest you save, not the loan. Money you must pay back is not income.",
+  "watchOut": "An advance of future salary is different: it is taxed as salary when paid.",
+  "example": "Loan of ₹3,00,000 at 0% for a full year, with an SBI rate of 10% taken only as an example: about ₹30,000 is added to income.",
+  "regime": "both",
+  "oldRef": "Rule 3(7)(i), 1962 Rules",
+  "newRef": "s.17(1), 2025 Act and Rule 15, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Rules, 2026, Rule 15 text (copy on TaxCode)",
+   "url": "https://taxcode.in/rule-15-of-income-tax-rules-2026-valuation-of-perquisites/"
+  },
+  "confidence": "official",
+  "keys": [
+   "salary advance",
+   "employer loan",
+   "interest free loan",
+   "company loan"
+  ]
+ },
+ {
+  "id": "employer-contribution-cap",
+  "topic": "perquisites",
+  "title": {
+   "en": "Employer PF plus NPS above ₹7.5 lakh is taxed",
+   "hi": "कंपनी का PF और NPS ₹7.5 लाख से ऊपर हो तो टैक्स"
+  },
+  "rule": "The employer's yearly payment to PF, NPS and superannuation together is tax-free only up to ₹7.5 lakh. The extra, and the growth on that extra, is taxed as salary.",
+  "why": "This stops very high earners from taking large pay fully tax-free. Most salaried people are far below the limit.",
+  "watchOut": "All employers in the year count together, so check it when you change jobs.",
+  "example": "Basic ₹30 lakh: 12% PF ₹3,60,000 + 14% NPS ₹4,20,000 = ₹7,80,000. ₹30,000 is taxable.",
+  "regime": "both",
+  "oldRef": "s.17(2)(vii) and (viia), 1961 Act",
+  "newRef": "s.17(1)(h) and (i), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "7.5 lakh",
+   "superannuation"
+  ]
+ },
+ {
+  "id": "esop-rsu",
+  "topic": "perquisites",
+  "title": {
+   "en": "ESOPs and RSUs are taxed twice, at two points",
+   "hi": "ESOP और RSU पर दो बार टैक्स"
+  },
+  "rule": "When you exercise an option or shares are given to you, market value minus what you paid is taxed as salary. When you sell, the gain above that market value is taxed as a capital gain.",
+  "why": "The first step is pay in the form of shares, the second is an investment result. You may owe tax before you receive any cash, so plan for it.",
+  "watchOut": "Only staff of eligible start-ups can delay the first tax; foreign shares also mean ITR-2 and foreign asset reporting.",
+  "example": "200 shares at ₹100 when the market value is ₹500: (500 - 100) x 200 = ₹80,000 is added to salary.",
+  "regime": "both",
+  "oldRef": "s.17(2)(vi), 1961 Act",
+  "newRef": "s.17(1)(d), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "esop",
+   "rsu",
+   "stock option",
+   "vesting"
+  ]
+ },
+ {
+  "id": "company-house",
+  "topic": "perquisites",
+  "title": {
+   "en": "Company house: a set share of salary is taxed",
+   "hi": "कंपनी का घर: सैलरी के एक हिस्से पर टैक्स"
+  },
+  "rule": "For an employer-owned house the taxable value is 10% of salary in cities above 40 lakh people, 7.5% from 15 to 40 lakh, and 5% elsewhere, less rent you pay. For a house the employer rents, it is the lower of the actual rent and 10% of salary.",
+  "why": "You get a place to live in place of cash, so a fair value is taxed. It is often much less than the real rent, so it can beat HRA in the new regime.",
+  "watchOut": "Furniture adds 10% of its cost a year, and you cannot also claim HRA for that house.",
+  "example": "Salary for this rule ₹10,00,000, employer pays rent of ₹3,00,000: taxable value is the lower figure, ₹1,00,000.",
+  "regime": "both",
+  "oldRef": "Rule 3(1), 1962 Rules",
+  "newRef": "s.17(1), 2025 Act and Rule 15, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Rules, 2026, Rule 15 text (copy on TaxCode)",
+   "url": "https://taxcode.in/rule-15-of-income-tax-rules-2026-valuation-of-perquisites/"
+  },
+  "confidence": "official",
+  "keys": [
+   "company house",
+   "company accommodation",
+   "rent free"
+  ]
+ },
+ {
+  "id": "medical-gym-books",
+  "topic": "perquisites",
+  "title": {
+   "en": "Medical, gym and books allowances are taxed",
+   "hi": "मेडिकल, जिम और किताब भत्तों पर टैक्स"
+  },
+  "rule": "A monthly medical or fitness allowance is taxed as salary. What stays tax-free is health insurance premium paid by the employer and treatment in the employer's own, government or approved hospitals; the law read here names no exemption for gym or books.",
+  "why": "These are personal living costs, so paying them through payroll does not make them tax-free. The flat standard deduction is the only relief for everyday costs like these.",
+  "watchOut": "A payroll plan that shows gym or medicine bills as tax-free can lead to a tax demand on you later.",
+  "example": "₹2,000 a month medical allowance is ₹24,000 of taxable pay. In the 20% slab the tax is ₹4,992.",
+  "regime": "both",
+  "oldRef": "s.17(2) proviso and Rule 3(7), 1961 Act",
+  "newRef": "s.17(1) and (2), 2025 Act and Rule 15, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "medical allowance",
+   "gym",
+   "fitness",
+   "books",
+   "medical"
+  ]
+ },
+ {
+  "id": "tds-average-rate",
+  "topic": "tds",
+  "title": {
+   "en": "How your employer works out monthly TDS",
+   "hi": "कंपनी हर महीने का TDS कैसे निकालती है"
+  },
+  "rule": "The employer estimates your salary for the whole tax year, works out the tax, and cuts it at the average rate each month. It can raise or lower later months to fix a shortfall or excess.",
+  "why": "TDS is an estimate that keeps getting corrected, so a jump in one month usually follows a bonus, a raise or a rejected proof. It is not a new tax.",
+  "watchOut": "If proofs are missed, the correction falls on the last few months and take-home drops sharply.",
+  "example": "Yearly tax ₹97,500: about 97,500 / 12 = ₹8,125 a month. If only ₹60,000 is cut by December, the other ₹37,500 comes from 3 months at ₹12,500 each.",
+  "regime": "both",
+  "oldRef": "s.192(1) and (3), 1961 Act",
+  "newRef": "s.392(1) and s.392(5)(c), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "tds",
+   "monthly tax",
+   "tax cut",
+   "tax deducted",
+   "why is my tax",
+   "टीडीएस",
+   "टैक्स कट"
+  ]
+ },
+ {
+  "id": "previous-employer-income",
+  "topic": "job-change",
+  "title": {
+   "en": "New job: give your old salary details to HR",
+   "hi": "नई नौकरी: पुरानी सैलरी HR को बताएँ"
+  },
+  "rule": "Give the new employer your earlier salary and TDS for the same tax year in Form 122, which replaces Form 12B. It is optional, but then the new employer cuts tax on the full year's income.",
+  "why": "Each employer alone sees only part of your income, so each gives you the full standard deduction, low slabs and even the rebate. The tax gap then lands on you at filing, with interest.",
+  "watchOut": "The old name Form 12B is still common in HR portals; for salary from 1 April 2026 the new form is 122.",
+  "example": "Two jobs, ₹7,50,000 each. Each employer sees taxable pay of ₹6,75,000 and cuts ₹0. True tax on ₹15,00,000 is ₹97,500, all due when you file.",
+  "regime": "both",
+  "oldRef": "s.192(2) and Rule 26A, Form 12B",
+  "newRef": "s.392(4)(a), 2025 Act and Rule 204, 2026 Rules",
+  "forms": "Form 122 (was 12B and 12BAA)",
+  "source": {
+   "name": "TaxGuru, Form 122",
+   "url": "https://taxguru.in/?p=1033704"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "form 12b",
+   "form 122",
+   "previous employer",
+   "changed job",
+   "changed jobs",
+   "switched job",
+   "new job",
+   "old employer",
+   "नौकरी बदल"
+  ]
+ },
+ {
+  "id": "declare-investments-other-income",
+  "topic": "tds",
+  "title": {
+   "en": "Declare claims and other income to payroll",
+   "hi": "छूट और दूसरी आमदनी पेरोल को बताएँ"
+  },
+  "rule": "Old-regime claims such as HRA, 80C and home loan interest go to the employer in Form 124. You can also report other income and other TDS or TCS in Form 122, so payroll can adjust your monthly tax.",
+  "why": "The employer can give a benefit only when it has evidence. Reporting bank interest or rent means the tax is spread over the year and you avoid interest.",
+  "watchOut": "The proof deadline is set by your employer, not by law, and is often in January or February (unverified); a missed claim can still be made in the return.",
+  "example": "",
+  "regime": "both",
+  "oldRef": "s.192(2B), s.192(2D) and Rule 26C, Form 12BB",
+  "newRef": "s.392(4) and (5), 2025 Act",
+  "forms": "Form 124 (was 12BB), Form 122 (was 12BAA)",
+  "source": {
+   "name": "Taxmann, TDS on salary under section 392",
+   "url": "https://www.taxmann.com/post/blog/tds-on-salary-section-392-income-tax-act-2025"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "12bb",
+   "form 124",
+   "investment declaration",
+   "investment proof",
+   "proofs",
+   "other income"
+  ]
+ },
+ {
+  "id": "tds-no-pan-default",
+  "topic": "tds",
+  "title": {
+   "en": "No PAN, or an employer that does not pay TDS",
+   "hi": "PAN न हो, या कंपनी TDS जमा न करे"
+  },
+  "rule": "Without a PAN, tax is cut at 20% or your normal rate, whichever is higher. An employer that fails to cut tax pays 1% interest a month, or 1.5% a month if it cut tax but did not deposit it, and can face a penalty equal to the tax.",
+  "why": "The PAN links the tax to you. The interest and penalty exist because TDS is your money held for the government.",
+  "watchOut": "Check your tax statement each quarter; do not wait until July to find that tax cut from your salary was never deposited.",
+  "example": "Tax of ₹10,000 cut but deposited 3 months late: 10,000 x 1.5% x 3 = ₹450 interest, paid by the employer.",
+  "regime": "both",
+  "oldRef": "s.206AA, s.201(1A) and s.271C, 1961 Act",
+  "newRef": "s.397(2), s.398(3) and s.448, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "no pan",
+   "not deposited",
+   "did not deposit"
+  ]
+ },
+ {
+  "id": "form-130-and-168",
+  "topic": "tds",
+  "title": {
+   "en": "Form 16 is now Form 130, and 26AS is now 168",
+   "hi": "Form 16 अब Form 130 है, और 26AS अब 168"
+  },
+  "rule": "For tax year 2026-27 the employer's yearly certificate is Form 130, due by 15 June 2027, and the tax credit statement is Form 168. For FY 2025-26 the old Form 16 and Form 26AS still apply.",
+  "why": "Form 130 shows what the employer says it cut; Form 168 shows what the government received. The two should match before you file.",
+  "watchOut": "If you changed jobs, collect Form 130 from each employer and add the salaries together.",
+  "example": "",
+  "regime": "both",
+  "oldRef": "s.203, Form 16 and Form 26AS",
+  "newRef": "s.395(4), 2025 Act",
+  "forms": "Form 130 (was 16), Form 168 (was 26AS), Form 123 (was 12BA)",
+  "source": {
+   "name": "Legal500, Income-tax Rules 2026 form changes",
+   "url": "https://www.legal500.com/intelligence/india/tax/income-tax-rules-2026-notified-hra-allowance-and-form-changes-that-salary-earners-and-corporates-must-prepare-for"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "form 16",
+   "form 130",
+   "26as",
+   "form 168",
+   "फ़ॉर्म 16"
+  ]
+ },
+ {
+  "id": "pf-contribution-ceiling",
+  "topic": "pf-esic-pt",
+  "title": {
+   "en": "PF limit is now ₹25,000 of wages, not ₹15,000",
+   "hi": "PF की सीमा अब ₹15,000 नहीं, ₹25,000 वेतन"
+  },
+  "rule": "You and your employer each pay 12% of PF wages. From 17 September 2026 the wage limit rose from ₹15,000 to ₹25,000, so a contribution held to the limit goes from ₹1,800 to ₹3,000 a month.",
+  "why": "Lower take-home here is not a tax; the money and the employer's share go to your own retirement account. Out of the employer's 12%, 8.33% of wages up to the limit goes to the pension scheme (EPS).",
+  "watchOut": "If your company already paid PF on full basic nothing changes, and September 2026 is split: old limit to the 16th, new limit from the 17th.",
+  "example": "Basic ₹40,000 with capped PF: 12% x 15,000 = ₹1,800 before, 12% x 25,000 = ₹3,000 now. Take-home falls by ₹1,200 a month.",
+  "regime": "both",
+  "oldRef": "EPF Act 1952 and EPF Scheme 1952",
+  "newRef": "Code on Social Security, 2020, EPF Scheme 2026 and S.O. 5109(E)",
+  "forms": "",
+  "source": {
+   "name": "EPFO FAQ on the wage ceiling (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2026/10/EPFO_Wage_Ceiling_FAQs.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "pf",
+   "epf",
+   "provident fund",
+   "1800",
+   "1,800",
+   "3000",
+   "3,000",
+   "take-home fell",
+   "भविष्य निधि",
+   "पीएफ"
+  ]
+ },
+ {
+  "id": "pf-interest-tax",
+  "topic": "pf-esic-pt",
+  "title": {
+   "en": "Interest on PF above ₹2.5 lakh a year is taxed",
+   "hi": "साल में ₹2.5 लाख से ज़्यादा PF के ब्याज पर टैक्स"
+  },
+  "rule": "Interest is taxable on your own PF and VPF deposits above ₹2.5 lakh in a year. The limit is ₹5 lakh where the employer pays nothing into the fund.",
+  "why": "PF is meant for normal retirement saving, not for parking large tax-free sums. VPF is still good up to the limit.",
+  "watchOut": "The employer's share does not count for this limit, and only interest on the extra part is taxed, not the deposit.",
+  "example": "Own PF plus VPF ₹3,50,000: extra is ₹1,00,000. At 8.25% for a full year, about ₹8,250 of interest is taxable.",
+  "regime": "both",
+  "oldRef": "s.10(11), s.10(12) and Rule 9D",
+  "newRef": "Schedule II Table Sl. 3 and 4, 2025 Act and Rule 277, 2026 Rules",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "vpf",
+   "pf interest"
+  ]
+ },
+ {
+  "id": "pf-withdrawal",
+  "topic": "pf-esic-pt",
+  "title": {
+   "en": "Taking out PF: how much, and when it is taxed",
+   "hi": "PF निकालना: कितना, और कब टैक्स"
+  },
+  "rule": "After 12 months' service up to 75% can be taken out now, and full withdrawal needs 12 months without a job. A withdrawal after 5 years of service is tax-free; before that it is generally taxed, with 10% TDS if it is ₹50,000 or more.",
+  "why": "The tax break is given for long-term saving, so an early exit takes it back. Transferring PF to the new job keeps your years of service.",
+  "watchOut": "The EPFO board approved a lower 10% minimum balance and a 2-month wait on 19 November 2026, but no notification was found, so plan on the present rule.",
+  "example": "PF balance ₹2,00,000: up to ₹1,50,000 (75%) can be taken now. If taken as taxable before 5 years, TDS is 10% = ₹15,000.",
+  "regime": "both",
+  "oldRef": "Fourth Schedule and s.192A, 1961 Act",
+  "newRef": "Schedule XI Part A para 8 and s.392(7), 2025 Act",
+  "forms": "Form 121 (was 15G and 15H)",
+  "source": {
+   "name": "Business Today, EPF withdrawal rules",
+   "url": "https://www.businesstoday.in/personal-finance/story/epf-withdrawal-rules-change-how-much-more-can-you-withdraw-after-minimum-balance-falls-to-10-568572-2026-11-19"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "withdraw pf",
+   "pf withdrawal",
+   "take out pf",
+   "pf निकाल"
+  ]
+ },
+ {
+  "id": "esic",
+  "topic": "pf-esic-pt",
+  "title": {
+   "en": "ESIC: 0.75% of wages up to ₹21,000",
+   "hi": "ESIC: ₹21,000 तक के वेतन का 0.75%"
+  },
+  "rule": "Employees with wages up to ₹21,000 a month (₹25,000 for a person with disability) pay 0.75% and the employer pays 3.25%. The ₹21,000 limit was notified again under the new Code from 21 November 2026.",
+  "why": "It buys medical care and sick pay for the family at a very low cost. It is insurance, not a tax.",
+  "watchOut": "If your pay crosses the limit in the middle of a contribution period, ESIC continues until that period ends.",
+  "example": "Wages ₹18,000: you pay 18,000 x 0.75% = ₹135 and the employer pays ₹585.",
+  "regime": "both",
+  "oldRef": "ESI Act 1948",
+  "newRef": "Code on Social Security, 2020 and S.O. 6339(E)",
+  "forms": "",
+  "source": {
+   "name": "SCC Online, ESI wage ceiling under the Social Security Code",
+   "url": "https://www.scconline.com/blog/post/2026/11/23/esi-wage-ceiling-social-security-code-2026/"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "esi",
+   "esic",
+   "ईएसआईसी"
+  ]
+ },
+ {
+  "id": "professional-tax",
+  "topic": "pf-esic-pt",
+  "title": {
+   "en": "Professional tax: a state tax, at most ₹2,500",
+   "hi": "प्रोफेशनल टैक्स: राज्य का टैक्स, ज़्यादा से ज़्यादा ₹2,500"
+  },
+  "rule": "States can charge at most ₹2,500 a year. Common rates are ₹200 a month in Maharashtra and Karnataka (₹300 in February), ₹200 in Telangana above ₹20,000 and in Gujarat above ₹12,000; Delhi, Haryana and Uttar Pradesh charge none.",
+  "why": "It goes to the state where you work, not to income tax. The amount is small and there is nothing to plan.",
+  "watchOut": "It is deductible only in the old regime, and state slabs change often, so check your own state's current table.",
+  "example": "Karnataka, pay above ₹25,000: 200 x 11 + 300 = ₹2,500 a year.",
+  "regime": "both",
+  "oldRef": "s.16(iii), 1961 Act and Art. 276(2)",
+  "newRef": "s.19(1) Table Sl. 1, 2025 Act and Art. 276(2)",
+  "forms": "",
+  "source": {
+   "name": "The People's Board, professional tax in India",
+   "url": "https://www.thepeoplesboard.com/hr-compliance/professional-tax-in-india/"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "professional tax",
+   "p tax",
+   "ptax",
+   "प्रोफेशनल टैक्स"
+  ]
+ },
+ {
+  "id": "wage-definition-50",
+  "topic": "labour-codes",
+  "title": {
+   "en": "The 50% wage rule in the labour codes",
+   "hi": "लेबर कोड का 50% वेतन नियम"
+  },
+  "rule": "From 21 November 2025, if allowances and other excluded items are more than 50% of total pay, the extra is added back to 'wages' for PF, gratuity and ESIC. Yearly performance pay, ESOPs and reimbursements are left out.",
+  "why": "A very low basic used to shrink PF and gratuity. The rule protects your long-term benefits, sometimes at the cost of a little take-home.",
+  "watchOut": "It does not force the company to raise your basic or change income tax, and PF held to the ₹25,000 limit may not change at all.",
+  "example": "Total pay ₹76,000: basic 20,000, allowances 40,000, gratuity and retrenchment items 16,000. Half of the total is 38,000, so allowances are 2,000 over. Wages become 20,000 + 2,000 = ₹22,000.",
+  "regime": "both",
+  "oldRef": "Payment of Wages, EPF, ESI and Gratuity Acts",
+  "newRef": "s.2(y), Code on Wages, 2019 and s.2(88), Code on Social Security, 2020",
+  "forms": "",
+  "source": {
+   "name": "Ministry of Labour FAQ on the labour codes (copy on StaffNews)",
+   "url": "https://www.staffnews.in/2026/03/labour-code-implementation-faq.html"
+  },
+  "confidence": "official",
+  "keys": [
+   "labour code",
+   "labor code",
+   "50% wage",
+   "wage code",
+   "50 percent basic"
+  ]
+ },
+ {
+  "id": "gratuity-eligibility",
+  "topic": "labour-codes",
+  "title": {
+   "en": "Gratuity: 5 years, or 1 year on a fixed-term contract",
+   "hi": "ग्रेच्युटी: 5 साल, या तय अवधि के कॉन्ट्रैक्ट पर 1 साल"
+  },
+  "rule": "Gratuity is 15 days' wages for each year of service, using 26 days as a month, up to ₹20 lakh. A permanent employee needs 5 years; a fixed-term employee gets it for a contract of one year or more.",
+  "why": "It is a reward for staying, paid by the employer. Fixed-term staff could not reach 5 years, so the Code gives them a share by time worked.",
+  "watchOut": "Leaving a few months before 5 years can cost the whole amount, so check the date first; in the formula a part year above 6 months counts as a full year.",
+  "example": "Wages ₹60,000, 6 years: 60,000 x 15 / 26 x 6 = ₹2,07,692.",
+  "regime": "both",
+  "oldRef": "s.4, Payment of Gratuity Act 1972",
+  "newRef": "s.53, Code on Social Security, 2020",
+  "forms": "",
+  "source": {
+   "name": "Ministry of Labour FAQ on the labour codes (copy on StaffNews)",
+   "url": "https://www.staffnews.in/2026/03/labour-code-implementation-faq.html"
+  },
+  "confidence": "official",
+  "keys": [
+   "gratuity",
+   "ग्रेच्युटी"
+  ]
+ },
+ {
+  "id": "fnf-timing",
+  "topic": "leaving",
+  "title": {
+   "en": "Final salary is due in two working days",
+   "hi": "आख़िरी सैलरी दो कामकाजी दिनों में"
+  },
+  "rule": "Wages must be paid within two working days of resignation, removal or closure. Gratuity has its own limit of 30 days.",
+  "why": "You need money when income stops, so the law sets a short clock. It covers wages, not every item in the settlement.",
+  "watchOut": "Leave encashment and reimbursements have no clear legal date in the sources read, and many companies still take 30 to 60 days (unverified), so ask for dates in writing.",
+  "example": "",
+  "regime": "both",
+  "oldRef": "s.5, Payment of Wages Act 1936",
+  "newRef": "s.17(2), Code on Wages, 2019",
+  "forms": "",
+  "source": {
+   "name": "TaxGuru, final wages within two working days",
+   "url": "https://taxguru.in/corporate-law/final-wages-working-days-full-final-settlement-code-wages.html"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "final settlement",
+   "full and final",
+   "fnf",
+   "resign",
+   "last salary",
+   "इस्तीफ"
+  ]
+ },
+ {
+  "id": "gratuity-tax",
+  "topic": "leaving",
+  "title": {
+   "en": "Gratuity is tax-free up to ₹20 lakh, with a catch",
+   "hi": "ग्रेच्युटी ₹20 लाख तक टैक्स-फ़्री, एक शर्त के साथ"
+  },
+  "rule": "For private staff, gratuity is tax-free up to the lowest of ₹20 lakh, the amount received, and the formula amount in the tax law. It applies in both regimes, and ₹20 lakh is a lifetime limit across employers.",
+  "why": "It is long-service money, so it is protected. But the tax formula uses basic plus DA, while the labour code may use higher wages, so a part can become taxable.",
+  "watchOut": "Do not assume all gratuity under ₹20 lakh is tax-free if your basic is less than half your pay; the tax department has not clarified this.",
+  "example": "Basic ₹40,000, wages under the Code ₹50,000, 10 years. Paid: 50,000 x 15 / 26 x 10 = ₹2,88,462. Tax formula on basic: ₹2,30,769. About ₹57,693 may be taxed.",
+  "regime": "both",
+  "oldRef": "s.10(10), 1961 Act",
+  "newRef": "s.19(1) Table Sl. 3 to 6, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "TaxGuru, gratuity tax exemption 2026-27",
+   "url": "https://taxguru.in/income-tax/gratuity-tax-exemption-2026-27-income-tax-labour-laws.html"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "gratuity tax",
+   "tax on gratuity",
+   "gratuity taxed",
+   "gratuity tax free",
+   "gratuity"
+  ]
+ },
+ {
+  "id": "leave-encashment-vrs",
+  "topic": "leaving",
+  "title": {
+   "en": "Leave encashment and voluntary retirement money",
+   "hi": "छुट्टी नकदीकरण और स्वैच्छिक रिटायरमेंट का पैसा"
+  },
+  "rule": "Leave encashed when you leave is tax-free for private staff up to the lowest of ₹25 lakh, 10 months' average salary, the amount received, and leave of up to 30 days per year of service. Approved voluntary retirement money is tax-free up to ₹5 lakh, once in life.",
+  "why": "Both are paid when regular income stops, so the law softens the tax. They work in both regimes.",
+  "watchOut": "Leave encashed while you are still in the job is fully taxed.",
+  "example": "Basic ₹50,000, 40 days of leave after 5 years: 50,000 / 30 x 40 = ₹66,667. It is below 10 months' salary (5,00,000), so all of it is tax-free.",
+  "regime": "both",
+  "oldRef": "s.10(10AA) and s.10(10C), 1961 Act",
+  "newRef": "s.19(1) Table Sl. 12 to 14, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "leave encashment",
+   "encash",
+   "vrs"
+  ]
+ },
+ {
+  "id": "notice-bonus-recovery",
+  "topic": "leaving",
+  "title": {
+   "en": "Notice pay recovery and joining bonus clawback",
+   "hi": "नोटिस पे की कटौती और जॉइनिंग बोनस की वापसी"
+  },
+  "rule": "The law has no clear deduction for notice pay or joining bonus you pay back. A tax tribunal (ITAT Ahmedabad, 2017) held that only the salary actually received is taxed when the employer keeps back notice pay.",
+  "why": "Taxing money you never kept feels unfair, and that was the tribunal's view. It is not a Supreme Court ruling, so payroll often taxes the full salary.",
+  "watchOut": "No ruling was found for a joining bonus paid in one year and returned in the next; take a CA's advice if the amount is large.",
+  "example": "Salary ₹1,00,000, notice recovery ₹40,000. Payroll may tax ₹1,00,000; under the tribunal's view it is ₹60,000.",
+  "regime": "both",
+  "oldRef": "s.15 and s.16, 1961 Act",
+  "newRef": "s.15 to s.19, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "TaxGuru, amount deducted for notice period (ITAT Ahmedabad)",
+   "url": "https://taxguru.in/income-tax/amount-deducted-for-notice-period-is-not-taxable-as-salary.html"
+  },
+  "confidence": "secondary",
+  "keys": [
+   "notice pay",
+   "notice period",
+   "joining bonus",
+   "clawback"
+  ]
+ },
+ {
+  "id": "arrears-relief",
+  "topic": "job-change",
+  "title": {
+   "en": "Salary arrears: claim relief so you do not overpay",
+   "hi": "सैलरी बकाया: राहत लें ताकि ज़्यादा टैक्स न दें"
+  },
+  "rule": "Arrears and advance salary are taxed in the year paid. If that pushes up your tax, you can claim relief by filing Form 39 online; for FY 2025-26 income the old Form 10E still applies.",
+  "why": "Late pay should not cost more tax than pay on time. The relief compares the extra tax this year with what it would have been in the years the money belongs to.",
+  "watchOut": "File the form before you file the return; a claim without the form is likely to be refused.",
+  "example": "Arrears of ₹1,00,000 add ₹20,800 of tax this year but would have added ₹5,200 in the earlier year. Relief is ₹15,600.",
+  "regime": "both",
+  "oldRef": "s.89(1), Rule 21A and Form 10E",
+  "newRef": "s.157, 2025 Act",
+  "forms": "Form 39 (was 10E)",
+  "source": {
+   "name": "Income Tax e-filing portal, Income Tax Forms FAQ",
+   "url": "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/income-tax-forms"
+  },
+  "confidence": "official",
+  "keys": [
+   "arrears",
+   "form 10e",
+   "form 39",
+   "89(1)",
+   "बकाया"
+  ]
+ },
+ {
+  "id": "itr-form-due-date",
+  "topic": "filing",
+  "title": {
+   "en": "Which return to file, and by when",
+   "hi": "कौन सा रिटर्न, और कब तक"
+  },
+  "rule": "The return for tax year 2026-27 is due by 31 July 2027 for salaried people. ITR-1 fits income up to ₹50 lakh from salary, up to two houses, interest, and long-term share gains up to ₹1.25 lakh; most other salaried cases use ITR-2.",
+  "why": "Filing on time keeps your right to the old regime, to carry losses forward and to full refund interest.",
+  "watchOut": "Short-term share gains, foreign assets, unlisted shares or being a director rule out ITR-1, and a return must be verified within 30 days of filing (time limit from Taxmann, not the portal page).",
+  "example": "",
+  "regime": "both",
+  "oldRef": "s.139(1), 1961 Act",
+  "newRef": "s.263(1), 2025 Act",
+  "forms": "ITR-1, ITR-2",
+  "source": {
+   "name": "Income Tax e-filing portal, ITR-1 guide",
+   "url": "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/file-itr-1-sahaj-online"
+  },
+  "confidence": "official",
+  "keys": [
+   "itr",
+   "file return",
+   "file my return",
+   "due date",
+   "last date",
+   "रिटर्न"
+  ]
+ },
+ {
+  "id": "late-revised-updated",
+  "topic": "filing",
+  "title": {
+   "en": "Late, revised and updated returns",
+   "hi": "देर से, सुधारा हुआ और अपडेटेड रिटर्न"
+  },
+  "rule": "For tax year 2026-27 a late return is allowed until 31 December 2027 with a fee of ₹5,000 (₹1,000 if income is up to ₹5 lakh). A return can be revised until 31 March 2028, with the same fee after 31 December, and an updated return with 25% to 70% extra tax is possible for 48 months.",
+  "why": "The law gives several chances to fix a mistake, but each later one costs more. Correcting early is cheapest.",
+  "watchOut": "For FY 2025-26 the last date for a late return is 31 December 2026, and an updated return cannot be used to get or increase a refund.",
+  "example": "Income ₹9 lakh, filed in October 2027: late fee ₹5,000, plus 1% interest a month on any unpaid tax.",
+  "regime": "both",
+  "oldRef": "s.139(4), (5), (8A), s.234F and s.234-I, 1961 Act",
+  "newRef": "s.263(4), (5), (6), s.267 and s.428, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Finance Act, 2026, full text (copy on TaxGuru)",
+   "url": "https://taxguru.in/?p=1035138"
+  },
+  "confidence": "official",
+  "keys": [
+   "late return",
+   "belated",
+   "revised return",
+   "missed the deadline",
+   "updated return",
+   "late",
+   "late fee",
+   "penalty for filing",
+   "missed filing",
+   "देर"
+  ]
+ },
+ {
+  "id": "advance-tax-interest",
+  "topic": "filing",
+  "title": {
+   "en": "Advance tax and interest on unpaid tax",
+   "hi": "एडवांस टैक्स और बकाया टैक्स पर ब्याज"
+  },
+  "rule": "If tax left after TDS is ₹10,000 or more, pay it in the year: 15% by 15 June, 45% by 15 September, 75% by 15 December and 100% by 15 March. Missing this costs 1% a month, and so does paying after the return's due date.",
+  "why": "Tax is due as income is earned, not at filing. Salary is covered by TDS, so this mainly hits people with interest, rent, share gains or two jobs.",
+  "watchOut": "Resident senior citizens without business income do not have to pay advance tax.",
+  "example": "₹97,500 unpaid until July: instalment interest is about ₹4,900 and 1% x 4 months is ₹3,900. Total about ₹8,800.",
+  "regime": "both",
+  "oldRef": "s.208, s.234A, s.234B and s.234C, 1961 Act",
+  "newRef": "s.404, s.423, s.424 and s.425, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "advance tax",
+   "234b",
+   "234c",
+   "interest on tax"
+  ]
+ },
+ {
+  "id": "refund-and-notices",
+  "topic": "filing",
+  "title": {
+   "en": "Refunds, processing and mismatch notices",
+   "hi": "रिफंड, जाँच और नोटिस"
+  },
+  "rule": "The return is first checked by computer and a notice of the result must be sent within 9 months of the end of the financial year of filing; if a change is proposed, you get 30 days to reply. Refunds earn 0.5% a month, but not if the refund is below 10% of the tax.",
+  "why": "Most notices are only a mismatch between your return and the tax statement. Reply with proof on time and it usually ends there.",
+  "watchOut": "If you do not reply in 30 days the change is made without you.",
+  "example": "Refund ₹20,000 paid 4 months after 1 April, with a return filed on time: 20,000 x 0.5% x 4 = ₹400 interest.",
+  "regime": "both",
+  "oldRef": "s.143(1) and s.244A, 1961 Act",
+  "newRef": "s.270(1) and s.437, 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "refund",
+   "notice",
+   "143(1)",
+   "रिफंड",
+   "नोटिस"
+  ]
+ },
+ {
+  "id": "share-gains",
+  "topic": "other-income",
+  "title": {
+   "en": "Tax on listed shares and equity funds",
+   "hi": "शेयर और इक्विटी फ़ंड पर टैक्स"
+  },
+  "rule": "Gains on listed shares and equity funds held up to 12 months are taxed at 20%. Held longer, gains above ₹1.25 lakh a year are taxed at 12.5%, in both regimes.",
+  "why": "The lower rate rewards holding for longer. The first ₹1.25 lakh of long-term gain each year is free, so spreading sales over two tax years can help.",
+  "watchOut": "Your employer does not cut this tax, so it may need advance tax, and the new-regime rebate does not remove it.",
+  "example": "Long-term gain ₹1,75,000: (1,75,000 - 1,25,000) x 12.5% = 6,250 + cess 250 = ₹6,500.",
+  "regime": "both",
+  "oldRef": "s.111A and s.112A, 1961 Act",
+  "newRef": "s.196 and s.198, 2025 Act",
+  "forms": "ITR-2 if short-term, or long-term above ₹1.25 lakh",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "capital gain",
+   "capital gains",
+   "shares",
+   "stocks",
+   "mutual fund tax",
+   "ltcg",
+   "stcg",
+   "शेयर"
+  ]
+ },
+ {
+  "id": "bank-interest",
+  "topic": "other-income",
+  "title": {
+   "en": "Bank and FD interest is added to your income",
+   "hi": "बैंक और FD का ब्याज आपकी आमदनी में जुड़ता है"
+  },
+  "rule": "Savings and FD interest is taxed at your slab rate, and banks cut 10% TDS when interest is above ₹50,000 a year (₹1 lakh for seniors). The old regime allows ₹10,000 off savings interest, or ₹50,000 off all interest for seniors.",
+  "why": "TDS of 10% is only a part payment; if you are in a higher slab you owe the rest. The bank reports the interest, so leaving it out leads to a notice.",
+  "watchOut": "The new regime gives no deduction, and interest below the TDS limit is still taxable.",
+  "example": "FD interest ₹40,000 in the 20% slab: no TDS, but tax is 40,000 x 20.8% = ₹8,320.",
+  "regime": "both",
+  "oldRef": "s.56, s.80TTA, s.80TTB and s.194A, 1961 Act",
+  "newRef": "s.153 and s.393(1) Table Sl. 5, 2025 Act",
+  "forms": "Form 121 (was 15G and 15H)",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "fd",
+   "fixed deposit",
+   "savings interest",
+   "bank interest",
+   "15g",
+   "ब्याज"
+  ]
+ },
+ {
+  "id": "rent-income",
+  "topic": "other-income",
+  "title": {
+   "en": "Rent you receive: 30% off, then taxed",
+   "hi": "मिला हुआ किराया: 30% घटाकर टैक्स"
+  },
+  "rule": "From rent received, take off municipal tax you paid, then a flat 30% for repairs. The rest, less interest on a loan for that house, is added to your income in both regimes.",
+  "why": "The flat 30% saves you from keeping repair bills. You get it even if you spend nothing.",
+  "watchOut": "You cannot claim actual repairs, painting or society charges on top of the 30%.",
+  "example": "Rent ₹20,000 a month = ₹2,40,000. Less 30% (72,000) = ₹1,68,000 taxable.",
+  "regime": "both",
+  "oldRef": "s.23 and s.24(a), 1961 Act",
+  "newRef": "s.21 and s.22(1)(a), 2025 Act",
+  "forms": "",
+  "source": {
+   "name": "Income-tax Act, 2025, gazette text (copy on StaffNews)",
+   "url": "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf"
+  },
+  "confidence": "official",
+  "keys": [
+   "rental income",
+   "rent i receive",
+   "rent received",
+   "tenant"
+  ]
+ },
+ {
+  "id": "when-to-see-ca",
+  "topic": "when-ca",
+  "title": {
+   "en": "When to pay for a chartered accountant",
+   "hi": "CA की ज़रूरत कब है"
+  },
+  "rule": "A plain salary, interest and one house usually needs no CA. Take advice for ESOPs or foreign shares, foreign income or moving abroad, sale of property, business or F&O income, a large clawback, tax notices beyond a simple mismatch, or past income you left out.",
+  "why": "These cases need judgement, extra forms or facts an app cannot see. This is general advice, not a rule of law.",
+  "watchOut": "The return is still your responsibility even if a CA files it, so read it before it goes.",
+  "example": "",
+  "regime": "both",
+  "oldRef": "",
+  "newRef": "",
+  "forms": "",
+  "source": {
+   "name": "Income Tax e-filing portal, ITR-1 guide",
+   "url": "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/file-itr-1-sahaj-online"
+  },
+  "confidence": "unverified",
+  "keys": [
+   "need a ca",
+   "chartered accountant",
+   "do i need a ca"
+  ]
+ }
+]

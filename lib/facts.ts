@@ -207,19 +207,24 @@ export function buildFacts(p: Persona): string {
   f.push(
     "ABOUT APRILSE (for questions about the app itself): AprilSe is a pay and tax coach inside the SalarySe app. It reads the employee's payslip (PDF, Word or photo), explains each line in simple words, checks whether the right income tax (TDS) is being cut, shows one step that could cut tax (SmartPerks first, then employer NPS), shows what a raise or bonus would do to tax and take-home, answers questions in English, Hindi and eight more Indian languages (checking general tax rules with Google Search and showing the sources), can read a screenshot, photo or PDF the employee attaches to a question, and books a call with a CA (a demo for now) only if the employee says yes, with a one-page case brief for the CA. It suggests; the employee or employer decides. It never moves money, changes payroll or files returns.",
     "HOW SMARTPERKS WORKS (from SalarySe's own pages): there is no wallet, prepaid card or claim form, and no bills to upload. The employee pays as usual by UPI in the SalarySe app, with their own money. SmartPerks spots eligible spends (such as food, fuel and phone), and that month's payroll pays the same amount of the employee's salary as a tax-free allowance instead of taxed salary. So pay does not go up; less of it goes in tax. The employer's plan sets a limit for each kind of spend; spends above it stay taxed. The employer must offer SmartPerks. It works in both tax regimes.",
-    "NOT IN THIS DEMO YET: AprilSe does not see the employee's real spends. Save tax and Home show allowance buckets made from the payslip, with made-up spends and a demo of the nudge at payment and the over-limit warning. Real balances, a reminder when the employee pays by UPI in the SalarySe app, a reminder of unused allowance before the month ends, and a warning before a limit is crossed are planned for Phase 2, with SalarySe's payment data. They would only see payments made in the SalarySe app, not other UPI apps, cards or cash.",
+    "NOT IN THIS DEMO YET: AprilSe does not see the employee's real spends. Save, under Cut tax, shows allowance buckets made from the payslip, with made-up spends and a demo of the nudge at payment and the over-limit warning. Real balances, a reminder when the employee pays by UPI in the SalarySe app, a reminder of unused allowance before the month ends, and a warning before a limit is crossed are planned for Phase 2, with SalarySe's payment data. They would only see payments made in the SalarySe app, not other UPI apps, cards or cash.",
   );
+  const capped = p.deductions.some((d) => d.key === "pf" && d.amount === 1_800);
+  if (capped)
+    f.push(
+      "PF LIMIT CHANGED: this payslip cuts ₹1,800 of PF, which was the limit until 16 September 2026. From 17 September 2026 the limit is ₹3,000 a month for wages of ₹25,000 or more, so later payslips may cut up to ₹1,200 more. It goes into the employee's own PF, and the employer adds the same.",
+    );
   f.push(bucketFacts(p));
   f.push(regimeFacts(p));
   return f.join("\n");
 }
 
-/** Old versus new from the payslip alone, the same numbers the "Old or new regime" card in Save tax shows. */
+/** Old versus new from the payslip alone, the same numbers the "Old or new" screen shows. */
 function regimeFacts(p: Persona): string {
   const c = compareRegimes(p);
   if (c.newTax === 0)
     return `REGIME COMPARISON: on ${lakhs(c.salary)} the new regime's tax is ₹0, so the old regime can't do better; stay on the new regime.`;
-  return `REGIME COMPARISON (AprilSe rules engine, old and new regimes 2026-27, from the payslip alone; the "Old or new regime" card in Save tax lets the employee add rent, 80C savings, health insurance, home-loan interest and own NPS): new regime tax ${rupees(
+  return `REGIME COMPARISON (AprilSe rules engine, old and new regimes 2026-27, from the payslip alone; the "Old or new regime" screen in the Save tab lets the employee add rent, 80C savings, health insurance, home-loan interest and own NPS): new regime tax ${rupees(
     c.newTax,
   )} a year. The old regime only wins if total old-regime deductions (with the ₹50,000 standard deduction) pass ${rupees(c.breakEven)}. The payslip shows ${rupees(
     c.fromPayslip,
@@ -242,7 +247,7 @@ function bucketFacts(p: Persona): string {
       : b.kind === "raise"
         ? `planned for the raise from ${b.from}, at ${lakhs(b.salary)} a year`
         : "suggested from the special allowance; AprilSe's split, the employer's SmartPerks plan sets the real limits";
-  return `ALLOWANCE BUCKETS (shown in Save tax and on Home, ${where}): ${list}; ${rupees(b.monthly)} a month in all. Spent through SmartPerks, used fully, tax goes from ${rupees(
+  return `ALLOWANCE BUCKETS (shown in the Save tab, ${where}): ${list}; ${rupees(b.monthly)} a month in all. Spent through SmartPerks, used fully, tax goes from ${rupees(
     b.taxBefore,
   )} to ${rupees(b.taxAfter)} a year. The spends shown in the app are made up for the demo.`;
 }
@@ -420,6 +425,7 @@ export const STATUTORY_AMOUNTS: readonly number[] = [
       OLD_RULES.cap80C,
       OLD_RULES.capOwnNps,
       OLD_RULES.capHealth,
+      OLD_RULES.capHealthSenior,
       OLD_RULES.capHomeLoan,
       OLD_RULES.capProfessionalTax,
     ].filter((n) => Number.isFinite(n)),

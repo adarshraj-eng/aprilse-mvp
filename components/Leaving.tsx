@@ -5,8 +5,8 @@ import { rupees } from "@/lib/format";
 import { monthOrder } from "@/lib/payslip";
 import { regularEarnings, type Lang, type Persona } from "@/lib/personas";
 import { Icon } from "./Icon";
-import { useCountUp } from "./motion";
-import { AskAbout, Notice, pick } from "./ui";
+import { fill, useCountUp } from "./motion";
+import { AskAbout, Notice, RuleLink, pick } from "./ui";
 
 const LINE: Record<FnfLine["key"], { en: string; hi: string }> = {
   salary: { en: "Salary for days worked", hi: "काम के दिनों की सैलरी" },
@@ -123,7 +123,7 @@ export function Leaving({ persona, lang, onAsk, initial = {} }: { persona: Perso
   const plus = f ? f.lines.filter((l) => l.kind !== "minus") : [];
   const minus = f ? f.lines.filter((l) => l.kind === "minus") : [];
   const top = f ? Math.max(1, f.earned + f.policy) : 1;
-  const w = (n: number) => `${Math.max(1.5, (n / top) * 100)}%`;
+  const w = (n: number) => Math.max(1.5, (n / top) * 100);
   const g = f?.gratuity;
 
   const lowered = {
@@ -276,7 +276,7 @@ export function Leaving({ persona, lang, onAsk, initial = {} }: { persona: Perso
                     )}
                   </span>
                   <span className="fnf-track">
-                    <i className={l.kind === "earned" ? "fnf-earned" : "fnf-policy"} style={{ width: w(l.amount) }} />
+                    <i className={l.kind === "earned" ? "fnf-earned" : "fnf-policy"} style={fill(w(l.amount))} />
                   </span>
                   <b>+{rupees(l.amount)}</b>
                 </div>
@@ -285,7 +285,7 @@ export function Leaving({ persona, lang, onAsk, initial = {} }: { persona: Perso
                 <div key={l.key} className="fnf-bar">
                   <span className="fnf-label">{LINE[l.key][lang]}</span>
                   <span className="fnf-track">
-                    <i className="fnf-minus" style={{ width: w(l.amount) }} />
+                    <i className="fnf-minus" style={fill(w(l.amount))} />
                   </span>
                   <b className="red-text">−{rupees(l.amount)}</b>
                 </div>
@@ -339,6 +339,7 @@ export function Leaving({ persona, lang, onAsk, initial = {} }: { persona: Perso
             <h2 id="lv-when" className="section-title">
               {t("When it's due", "कब तक मिलना चाहिए")}
             </h2>
+            <RuleLink id="fnf-timing" lang={lang} />
             <div className="lv-due">
               <div>
                 <Icon name="calendar" size={20} />
@@ -370,7 +371,7 @@ export function Leaving({ persona, lang, onAsk, initial = {} }: { persona: Perso
                     {t(`Get ${rupees(f.advance.amount)} now`, `अभी ${rupees(f.advance.amount)} पाएँ`)}
                   </h2>
                   <div className="adv-meter" role="img" aria-label={t(`${Math.round(f.advance.share * 100)}% of your settlement`, `सेटलमेंट का ${Math.round(f.advance.share * 100)}%`)}>
-                    <span className="adv-fill" style={{ width: `${(f.advance.amount / Math.max(1, f.net)) * 100}%` }} />
+                    <span className="adv-fill" style={{ clipPath: `inset(0 ${100 - Math.min(1, f.advance.amount / Math.max(1, f.net)) * 100}% 0 0 round 7px)` }} />
                     <span className="adv-cap" style={{ left: "80%" }} />
                   </div>
                   <p className="small">

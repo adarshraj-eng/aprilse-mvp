@@ -23,10 +23,12 @@ export const OLD_RULES = {
   cess: 0.04,
   cap80C: 1_50_000, // PF, PPF, ELSS, life insurance, tuition, home-loan principal
   capOwnNps: 50_000, // 80CCD(1B), on top of 80C
-  capHealth: 25_000, // 80D for you and your family (under 60)
+  capHealth: 25_000, // 80D for you, your spouse and children (under 60)
+  capHealthParents: 25_000, // on top, for parents under 60
+  capHealthSenior: 50_000, // the parents' limit when one is 60 or older
   capHomeLoan: 2_00_000, // interest on a self-occupied home
   capProfessionalTax: 2_500,
-  hraMetroShare: 0.5, // Delhi, Mumbai, Kolkata, Chennai
+  hraMetroShare: 0.5, // Delhi, Mumbai, Kolkata, Chennai and, from 1 April 2026, Bengaluru, Hyderabad, Pune, Ahmedabad
   hraOtherShare: 0.4,
 } as const;
 
@@ -84,6 +86,9 @@ export type OldRegimeInput = {
   other80C?: number;
   ownNps?: number;
   health?: number;
+  /** Parents' health insurance, and whether a parent is 60 or older. */
+  healthParents?: number;
+  parents60?: boolean;
   homeLoanInterest?: number;
 };
 
@@ -105,7 +110,9 @@ export function oldRegimeTax(i: OldRegimeInput): OldRegimeResult {
   const pt = Math.min(OLD_RULES.capProfessionalTax, Math.max(0, i.professionalTax));
   const c80 = Math.min(OLD_RULES.cap80C, Math.max(0, i.employeePf) + Math.max(0, i.other80C ?? 0));
   const nps = Math.min(OLD_RULES.capOwnNps, Math.max(0, i.ownNps ?? 0));
-  const health = Math.min(OLD_RULES.capHealth, Math.max(0, i.health ?? 0));
+  const health =
+    Math.min(OLD_RULES.capHealth, Math.max(0, i.health ?? 0)) +
+    Math.min(i.parents60 ? OLD_RULES.capHealthSenior : OLD_RULES.capHealthParents, Math.max(0, i.healthParents ?? 0));
   const loan = Math.min(OLD_RULES.capHomeLoan, Math.max(0, i.homeLoanInterest ?? 0));
   const deductions = hra + std + pt + c80 + nps + health + loan;
   const b = oldTaxOnIncome(gross - deductions);
@@ -152,9 +159,11 @@ export type RegimeAnswers = {
   other80C: number;
   ownNps: number;
   health: number;
+  healthParents: number;
+  parents60: boolean;
   homeLoanInterest: number;
 };
-export const NO_ANSWERS: RegimeAnswers = { rentMonthly: 0, metro: false, other80C: 0, ownNps: 0, health: 0, homeLoanInterest: 0 };
+export const NO_ANSWERS: RegimeAnswers = { rentMonthly: 0, metro: false, other80C: 0, ownNps: 0, health: 0, healthParents: 0, parents60: false, homeLoanInterest: 0 };
 
 export type RegimeComparison = {
   salary: number;
@@ -189,7 +198,7 @@ export function regimeInputs(p: Persona): Omit<OldRegimeInput, keyof RegimeAnswe
 export function compareRegimes(p: Persona, a: RegimeAnswers = NO_ANSWERS): RegimeComparison {
   const base = regimeInputs(p);
   const newTax = salaryTax({ grossSalary: p.annualGross }).total;
-  const old = oldRegimeTax({ ...base, rentPaid: a.rentMonthly * 12, metro: a.metro, other80C: a.other80C, ownNps: a.ownNps, health: a.health, homeLoanInterest: a.homeLoanInterest });
+  const old = oldRegimeTax({ ...base, rentPaid: a.rentMonthly * 12, metro: a.metro, other80C: a.other80C, ownNps: a.ownNps, health: a.health, healthParents: a.healthParents, parents60: a.parents60, homeLoanInterest: a.homeLoanInterest });
   const fromPayslip = oldRegimeTax(base).deductions;
   const breakEven = breakEvenDeductions(p.annualGross, newTax);
   const better = old.total < newTax ? "old" : old.total > newTax ? "new" : "same";

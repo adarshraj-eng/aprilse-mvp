@@ -165,14 +165,14 @@ describe("the chat's number check", () => {
 
 describe("chat route: search, sources, attachments and languages", () => {
   it("returns the web sources with a grounded answer, and amounts the sources support pass the check", async () => {
-    const text = "File your return by 31 July. Filing late costs a fee of ₹5,000.";
+    const text = "A new PAN card takes about two weeks. It costs ₹107.";
     generateContent.mockResolvedValueOnce(
       reply(text, {
         groundingChunks: [{ web: { uri: "https://www.incometax.gov.in/due-dates", title: "incometax.gov.in" } }],
-        groundingSupports: [{ segment: { text: "Filing late costs a fee of ₹5,000." }, groundingChunkIndices: [0] }],
+        groundingSupports: [{ segment: { text: "It costs ₹107." }, groundingChunkIndices: [0] }],
       }),
     );
-    const j = await (await chat(ask("When is the ITR due and what if I'm late?"))).json();
+    const j = await (await chat(ask("What does a new PAN card cost?"))).json();
     expect(j).toEqual({ reply: text, source: "ai", sources: [{ title: "incometax.gov.in", url: "https://www.incometax.gov.in/due-dates" }] });
     const sys = String(calls()[0].config.systemInstruction);
     expect(sys).toContain("check it with Google Search");
@@ -180,10 +180,20 @@ describe("chat route: search, sources, attachments and languages", () => {
   });
 
   it("the same amount with no web support falls back to the pre-written answer", async () => {
-    generateContent.mockResolvedValueOnce(reply("Filing late costs a fee of ₹5,000."));
-    const j = await (await chat(ask("When is the ITR due and what if I'm late?"))).json();
+    generateContent.mockResolvedValueOnce(reply("It costs ₹107."));
+    const j = await (await chat(ask("What does a new PAN card cost?"))).json();
     expect(j.source).toBe("fallback");
     expect(j.reason).toBe("number-check");
+  });
+
+  it("a question the rulebook covers is answered from it, without a web search", async () => {
+    generateContent.mockResolvedValueOnce(reply("File by 31 July. Filing late costs a fee of ₹5,000.\nNEXT: How do I file? | Talk to a CA\nSHOW: none\nRULES: late-revised-updated"));
+    const j = await (await chat(ask("When is the ITR due and what if I'm late?"))).json();
+    expect(j).toMatchObject({ source: "ai", reply: "File by 31 July. Filing late costs a fee of ₹5,000.", options: ["How do I file?", "Talk to a CA"] });
+    expect(j.rules.map((r: { id: string }) => r.id)).toEqual(["late-revised-updated"]);
+    const sys = String(calls()[0].config.systemInstruction);
+    expect(sys).toContain("[late-revised-updated]");
+    expect(sys).not.toContain("check it with Google Search");
   });
 
   it("sends attachments to Gemini as inline data, just before the question", async () => {
@@ -328,8 +338,8 @@ describe("Talk to a CA: topics, times and the case brief", () => {
     const base = { description: "x".repeat(30), attachments: [], chatQuestions: [], lang: "en" as const };
     const first = (topic: "notice" | "filing" | "job-change") => caBrief(riya, paydaySummary(riya), { ...base, topic }).lookFirst.join(" ");
     expect(first("notice")).toContain("A notice from the tax department");
-    expect(first("filing")).toContain("Form 16 with AIS");
-    expect(first("job-change")).toContain("both employers' Form 16");
+    expect(first("filing")).toContain("Form 130 (earlier 16) with AIS");
+    expect(first("job-change")).toContain("both employers' Form 130");
   });
 
   it.each(SAMPLE_SLIPS.flatMap((s) => (["en", "hi"] as const).map((l) => [s.id, l] as const)))(

@@ -5,6 +5,7 @@ import { annualBills, monthlyPay } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
 import { salaryTax } from "@/lib/tax";
 import type { SentRequest } from "./Home";
+import { fill } from "./motion";
 import { Notice, Row, Working, pick } from "./ui";
 
 const LABEL_HI: Record<string, string> = { Fuel: "ईंधन", Phone: "फ़ोन" };
@@ -86,6 +87,27 @@ export function Perks({
         )}
       </Notice>
 
+      <div className="mini-bars">
+        <span>{t("Tax now", "अभी टैक्स")}</span>
+        <span className="mini-track">
+          <i className="was" style={fill(100)} />
+        </span>
+        <b>{rupees(before.total)}</b>
+        <span>SmartPerks</span>
+        <span className="mini-track">
+          <i style={fill((after.total / Math.max(1, before.total)) * 100)} />
+        </span>
+        <b className="lime">{rupees(after.total)}</b>
+      </div>
+      <p className="small strong">
+          {t(
+            `You keep ${rupees(nextTotal - nowTotal)} more a month, ${rupees(before.total - after.total)} a year.`,
+            `हर महीने ${rupees(nextTotal - nowTotal)} ज़्यादा, साल में ${rupees(before.total - after.total)}।`,
+          )}
+      </p>
+
+      <details className="more">
+        <summary>{t("How it works, and the numbers", "यह कैसे काम करता है, और पूरा हिसाब")}</summary>
       <section className="card">
         <p className="eyebrow">{t("Paid as taxable salary", "टैक्स वाली सैलरी में")}</p>
         {allowances.map((a) => (
@@ -125,12 +147,6 @@ export function Perks({
             </div>
           ))}
         </div>
-        <p className="small strong">
-          {t(
-            `You keep ${rupees(nextTotal - nowTotal)} more a month, ${rupees(before.total - after.total)} a year.`,
-            `हर महीने ${rupees(nextTotal - nowTotal)} ज़्यादा, साल में ${rupees(before.total - after.total)}।`,
-          )}
-        </p>
         <p className="muted small">
           {t(
             "Tax-free only if your employer's plan includes it and the spending is real and for work (fuel for a vehicle you own). A CA can confirm.",
@@ -139,6 +155,7 @@ export function Perks({
         </p>
         <Working lines={after.working} lang={lang} />
       </section>
+      </details>
 
       <button
         type="button"

@@ -62,7 +62,7 @@ import { monthlyPay, paydaySummary } from "@/lib/payday";
 import { forYou } from "@/lib/foryou";
 import { personaFromSlip } from "@/lib/personas";
 import { parseSlip } from "@/lib/api-types";
-import { yearSoFar } from "@/lib/year";
+import { monthsSoFar, yearSoFar } from "@/lib/year";
 import { ForYou } from "@/components/ForYou";
 import { Home } from "@/components/Home";
 import { Leaving } from "@/components/Leaving";
@@ -73,7 +73,9 @@ import { Perks } from "@/components/Perks";
 import { Raise } from "@/components/Raise";
 import { Review } from "@/components/Review";
 import { Save } from "@/components/Save";
-import { LifeCard, Switch, SwitchBanner } from "@/components/Switch";
+import { Switch, SwitchBanner } from "@/components/Switch";
+import { RegimeScreen } from "@/components/Regime";
+import { Year } from "@/components/Year";
 
 const noop = () => {};
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
@@ -97,7 +99,9 @@ describe("every screen works on the hardest payslips", () => {
         const screens: [string, ReactElement][] = [
           ["review", createElement(Review, { persona, slips, year, lang, onConfirm: noop, onRetry: noop })],
           ["payslip", createElement(Payday, { persona, summary, lang, go: noop })],
-          ["home", createElement(Home, { persona, summary, lang, go: noop, seenPayslip: true, sent: null, year, buckets, spent, soFar, onChangeSlip: noop, onAsk: noop, life: createElement(LifeCard, { lang, go: noop }), banner: createElement(SwitchBanner, { persona, lang, go: noop }) })],
+          ["home", createElement(Home, { persona, summary, lang, go: noop, sent: null, banner: createElement(SwitchBanner, { persona, lang, go: noop }) })],
+          ["year", createElement(Year, { persona, summary, months: monthsSoFar(slips, slip), year, lang, go: noop, add: null })],
+          ["regime", createElement(RegimeScreen, { persona, lang, onAsk: noop })],
           ["foryou", createElement(ForYou, { persona, lang, go: noop })],
           ["save", createElement(Save, { persona, summary, lang, salary: persona.annualGross, setSalary: noop, sent: null, onSent: noop, go: noop, onAsk: noop, buckets, spent, soFar, onSpent: noop })],
           ["nps", createElement(Nps, { persona, lang, salary: persona.annualGross })],

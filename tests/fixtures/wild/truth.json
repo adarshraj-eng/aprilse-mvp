@@ -1,0 +1,265 @@
+{
+ "w01-tax-only.pdf": {
+  "name": "Aarav Kapoor",
+  "month": "October 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Tax"
+ },
+ "w02-i-tax.pdf": {
+  "name": "Divya Menon",
+  "month": "November 2026",
+  "gross": 140000,
+  "ded": 8600,
+  "tds": 11250,
+  "net": 120150,
+  "taxLabel": "I.Tax"
+ },
+ "w03-tds-us192.pdf": {
+  "name": "Kabir Anand",
+  "month": "September 2026",
+  "gross": 170000,
+  "ded": 2000,
+  "tds": 18900,
+  "net": 149100,
+  "taxLabel": "TDS u/s 192"
+ },
+ "w04-tax-ded-at-source.pdf": {
+  "name": "Ishita Roy",
+  "month": "August 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Tax Deduction at Source"
+ },
+ "w05-income-tax-payable.pdf": {
+  "name": "Rohit Shinde",
+  "month": "December 2026",
+  "gross": 150000,
+  "ded": 11000,
+  "tds": 14200,
+  "net": 124800,
+  "taxLabel": "Income Tax Payable"
+ },
+ "w06-withholding.pdf": {
+  "name": "Neil D'Souza",
+  "month": "October 2026",
+  "gross": 215000,
+  "ded": 3250,
+  "tds": 38750,
+  "net": 173000,
+  "taxLabel": "Withholding Tax"
+ },
+ "w07-salary-tax-units.pdf": {
+  "name": "Pooja Hegde Rao",
+  "month": "July 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Salary Tax"
+ },
+ "w08-nil-tax.pdf": {
+  "name": "Manoj Yadav",
+  "month": "December 2026",
+  "gross": 26800,
+  "ded": 2361,
+  "tds": 0,
+  "net": 24439,
+  "taxLabel": "Income Tax"
+ },
+ "w09-consolidated.pdf": {
+  "name": "Sneha Pillai",
+  "month": "November 2026",
+  "gross": 48000,
+  "ded": 208,
+  "tds": 0,
+  "net": 47792,
+  "taxLabel": null
+ },
+ "w10-gross-only.pdf": {
+  "name": "Harish Gowda",
+  "month": "October 2026",
+  "gross": 52000,
+  "ded": 2000,
+  "tds": 0,
+  "net": 50000,
+  "taxLabel": "TDS"
+ },
+ "w11-no-commas.pdf": {
+  "name": "Tanvi Shah",
+  "month": "December 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "IT"
+ },
+ "w12-rs-prefix.pdf": {
+  "name": "Yusuf Khan",
+  "month": "September 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Inc. Tax"
+ },
+ "w13-taxes-table.pdf": {
+  "name": "Ritu Bansal",
+  "month": "November 2026",
+  "gross": 200000,
+  "ded": 12000,
+  "tds": 31250,
+  "net": 156750,
+  "taxLabel": "Income Tax (New Regime)"
+ },
+ "w14-tax-on-salary.pdf": {
+  "name": "George Mathew",
+  "month": "August 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Tax on Salary"
+ },
+ "w15-staggered.pdf": {
+  "name": "Priyanka Das",
+  "month": "October 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "ITDS"
+ },
+ "w16-in-hand.pdf": {
+  "name": "Aditya Joshi",
+  "month": "December 2026",
+  "gross": 132000,
+  "ded": 2000,
+  "tds": 21400,
+  "net": 108600,
+  "taxLabel": "Tax Recovered"
+ },
+ "w17-ytd-first.pdf": {
+  "name": "Meghna Iyer",
+  "month": "November 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Tax Deducted at Source"
+ },
+ "w18-one-cell.pdf": {
+  "name": "Sameer Kulkarni",
+  "month": "July 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "TDS Amount"
+ },
+ "w19-dark-header.pdf": {
+  "name": "Nandini Reddy",
+  "month": "December 2026",
+  "gross": 95000,
+  "ded": 6060,
+  "tds": 3100,
+  "net": 85840,
+  "taxLabel": "Income-tax & Cess"
+ },
+ "w20-net-below.pdf": {
+  "name": "Arvind Swamy",
+  "month": "September 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Monthly Tax"
+ },
+ "w21-tax-payable-side.pdf": {
+  "name": "Leela Krishnan",
+  "month": "October 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Net Tax"
+ },
+ "w22-small-type.pdf": {
+  "name": "Vivek Oberoi Singh",
+  "month": "November 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Tax for the month"
+ },
+ "w23-odd-tax-name.pdf": {
+  "name": "Farah Siddiqui",
+  "month": "December 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Govt. Levy"
+ },
+ "w24-spaced.pdf": {
+  "name": "Gaurav Thapa",
+  "month": "August 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "T D S"
+ },
+ "x01-photo-clear.png": {
+  "name": "Aarav Kapoor",
+  "month": "October 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "photo": true
+ },
+ "x02-photo-tilted-dim.png": {
+  "name": "Kabir Anand",
+  "month": "September 2026",
+  "gross": 170000,
+  "ded": 2000,
+  "tds": 18900,
+  "net": 149100,
+  "photo": true
+ },
+ "x03-photo-small.png": {
+  "name": "Nandini Reddy",
+  "month": "December 2026",
+  "gross": 95000,
+  "ded": 6060,
+  "tds": 3100,
+  "net": 85840,
+  "photo": true
+ },
+ "x04-scan-watermark.pdf": {
+  "name": "Aarav Kapoor",
+  "month": "October 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Tax",
+  "photo": true
+ },
+ "x05-locked.pdf": {
+  "name": "Aarav Kapoor",
+  "month": "October 2026",
+  "gross": 120000,
+  "ded": 7400,
+  "tds": 6500,
+  "net": 106100,
+  "taxLabel": "Tax",
+  "password": "ABCPX1234Q"
+ }
+}

@@ -4,6 +4,7 @@ import { DEMO_PAYMENTS, leftIn, pay, type Bucket, type BucketPlan, type Spent } 
 import { rupees } from "@/lib/format";
 import type { Lang } from "@/lib/personas";
 import { Notice, pick } from "./ui";
+import { fill } from "./motion";
 
 type Words = { en: string; hi: string };
 type HasBuckets = Exclude<BucketPlan, { kind: "none" }>;
@@ -71,61 +72,9 @@ function Bar({ b, spent, lang, compact }: { b: Bucket; spent?: number; lang: Lan
         aria-valuenow={Math.min(spent, b.monthly)}
         aria-valuetext={status}
       >
-        <span style={{ width: `${Math.min(100, (spent / b.monthly) * 100)}%` }} data-over={over > 0 || undefined} />
+        <span style={fill(Math.min(100, (spent / b.monthly) * 100))} data-over={over > 0 || undefined} />
       </div>
     </div>
-  );
-}
-
-/** Home: what's left to spend tax-free this month, made from the payslip. Nothing when there's nothing to save. */
-export function BucketsCard({
-  plan,
-  spent,
-  month,
-  soFar,
-  lang,
-  onOpen,
-}: {
-  plan: BucketPlan;
-  spent: Spent;
-  month: string;
-  soFar: SoFar;
-  lang: Lang;
-  onOpen: () => void;
-}) {
-  const t = pick(lang);
-  if (plan.kind === "none") return null;
-  const live = plan.kind !== "raise";
-  const left = leftIn(plan.buckets, spent).total;
-  return (
-    <section className="card buckets-card" aria-labelledby="buckets-card-title">
-      <div>
-        <h2 id="buckets-card-title" className="section-title">
-          {t("Allowance buckets", "भत्ता बकेट")}
-        </h2>
-        <p className="muted small">{whereFrom(plan, month, lang)}</p>
-      </div>
-      {live ? (
-        <p className="buckets-left">
-          <span className="lime">{rupees(left)}</span> <span className="muted small">{t("left to spend tax-free this month", "इस महीने टैक्स-फ़्री खर्च के लिए बचे")}</span>
-        </p>
-      ) : (
-        <p className="small">
-          {t(`${rupees(plan.monthly)} a month in buckets after your raise.`, `बढ़ोतरी के बाद हर महीने ${rupees(plan.monthly)} बकेट में।`)}
-        </p>
-      )}
-      <div className="bucket-grid">
-        {plan.buckets.map((b) => (
-          <Bar key={b.key} b={b} spent={live ? (spent[b.key] ?? 0) : undefined} lang={lang} compact />
-        ))}
-      </div>
-      <p className="muted small">
-        {[soFarLine(soFar, lang), taxLine(plan, lang)].filter(Boolean).join(" ")}
-      </p>
-      <button type="button" className="link-button" onClick={onOpen}>
-        {t("See buckets", "बकेट देखें")}
-      </button>
-    </section>
   );
 }
 
@@ -152,7 +101,7 @@ export function Buckets({
 
   if (plan.kind === "none")
     return (
-      <section id="buckets" className="card" aria-labelledby="buckets-title">
+      <section className="card" aria-labelledby="buckets-title">
         <h2 id="buckets-title" className="section-title">
           {t("Allowance buckets", "भत्ता बकेट")}
         </h2>
@@ -168,7 +117,7 @@ export function Buckets({
   const left = leftIn(plan.buckets, spent).total;
   const days = daysLeft();
   return (
-    <section id="buckets" className="card stack" aria-labelledby="buckets-title">
+    <section className="card stack" aria-labelledby="buckets-title">
       <div>
         <h2 id="buckets-title" className="section-title">
           {t("Allowance buckets", "भत्ता बकेट")}

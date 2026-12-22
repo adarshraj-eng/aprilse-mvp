@@ -35,11 +35,13 @@ const SUGGESTED_LABEL: Record<BucketKey, Words> = {
   fuel: { en: "Fuel and travel", hi: "ईंधन और सफ़र" },
   meals: { en: "Meals", hi: "खाना" },
 };
+/** The most meals can be tax-free in a month: ₹200 a meal, two meals a working day, 22 days (Rule 15, 2026). */
+export const MEALS_MAX = 200 * 2 * 22;
 /** Split for suggested buckets: phone and internet first, then fuel and travel, the rest meals. AprilSe's assumption, not SalarySe's defaults. */
 const SUGGESTED_SPLIT: [BucketKey, number][] = [
   ["phone", 1_000],
   ["fuel", 2_000],
-  ["meals", Infinity],
+  ["meals", MEALS_MAX],
 ];
 
 const sum = (bs: Bucket[]) => bs.reduce((t, b) => t + b.monthly, 0);

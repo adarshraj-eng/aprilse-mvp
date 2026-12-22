@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { WORKING_HI, WORKING_NOTE_HI } from "@/lib/explain";
 import { rupees } from "@/lib/format";
 import type { CheckColour } from "@/lib/payday";
@@ -78,6 +78,7 @@ export function Working({ lines, lang, extra }: { lines: WorkingLine[]; lang: La
             />
           ))}
           {extra}
+          <RuleLink id="new-regime-slabs" lang={lang} />
           <p className="row-note">
             {t(
               "Rules engine, new tax regime 2026-27. Our estimate; a CA should confirm.",
@@ -87,6 +88,37 @@ export function Working({ lines, lang, extra }: { lines: WorkingLine[]; lang: La
         </div>
       )}
     </div>
+  );
+}
+
+/** Opens the rulebook at a rule. Set once in App; screens and the chat use it through RuleLink. */
+export const RuleContext = createContext<((id: string) => void) | null>(null);
+
+/** "The rule behind this": the law a number on screen comes from. */
+export function RuleLink({ id, lang }: { id: string; lang: Lang }) {
+  const open = useContext(RuleContext);
+  const t = pick(lang);
+  if (!open) return null;
+  return (
+    <button type="button" className="rule-link" onClick={() => open(id)}>
+      <Icon name="doc" size={16} />
+      {t("The rule behind this", "इसके पीछे का नियम")}
+    </button>
+  );
+}
+
+/** The parts of one tab, as a switcher whose highlight slides to the chosen part. */
+export function Segments<T extends string>({ label, items, value, onPick }: { label: string; items: { id: T; name: string }[]; value: T; onPick: (id: T) => void }) {
+  const at = Math.max(0, items.findIndex((i) => i.id === value));
+  return (
+    <nav className="segments" aria-label={label} style={{ "--n": items.length, "--at": at } as CSSProperties}>
+      <span className="segments-thumb" aria-hidden="true" />
+      {items.map((i) => (
+        <button key={i.id} type="button" aria-current={i.id === value ? "page" : undefined} onClick={() => onPick(i.id)}>
+          {i.name}
+        </button>
+      ))}
+    </nav>
   );
 }
 

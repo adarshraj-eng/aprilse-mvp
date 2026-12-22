@@ -1,4 +1,4 @@
-import { earningKind } from "./allowances";
+import { deductionKind, earningKind } from "./allowances";
 // Payslip reader: turns the text of a payslip PDF into pay lines the tax engine can use.
 // It works on positioned text (label and amount side by side on a row), so it handles the
 // usual Indian layout with earnings and deductions in two columns, or one column.
@@ -55,6 +55,17 @@ export type PayslipRead = {
   previous?: { employer: string | null; gross: number; tds: number; pt: number } | null;
   /** Date of joining, "2026-10-01", when the slip prints it: a joining date this tax year means a job switch. */
   joined?: string | null;
+  /** How sure the read is, against the slip's own totals. Doubtful reads get a second look by the AI. */
+  check?: SlipCheck;
+};
+
+export type SlipCheck = {
+  /** An income tax line was found (even if it says zero). */
+  taxLine: boolean;
+  /** The net pay printed on the slip, when there is one. */
+  netPrinted: number | null;
+  /** The lines add up to the printed net pay, with nothing left over that wasn't recognised. */
+  ok: boolean;
 };
 
 export class PayslipError extends Error {}
@@ -93,6 +104,9 @@ const MERGED = new RegExp(String.raw`^(.*[a-z)].*?)\s+(${MONEY})$`, "i");
 /** "Prof. Tax : 200" in one piece: with a colon, any number is the amount. */
 const LABEL_COLON = /^(.*[a-z)ऀ-ॿ].*?)\s*:\s*((?:₹|rs\.?|inr)?\s*\d[\d,]*(?:\.\d{1,2})?(?:\/-)?)$/i;
 
+/** "Net Salary 106100" in one piece: a total's amount, even without commas or paise. */
+const TOTAL_PLAIN = /^((?:net|gross|total)\b[a-z ()&/.\-]*?)\s*:?\s+(\d{4,8})$/i;
+
 /** Groups text items into rows (top to bottom) of cells (left to right). */
 export function toRows(items: TextItem[]): Cell[][] {
   const kept = items
@@ -105,7 +119,7 @@ export function toRows(items: TextItem[]): Cell[][] {
     const size = i.fontSize ?? 10;
     // Width from the PDF when known, otherwise a rough estimate from the text length.
     const end = i.x + (i.width ?? str.length * size * 0.5);
-    const m = str.match(MERGED) ?? str.match(LABEL_COLON);
+    const m = str.match(MERGED) ?? str.match(LABEL_COLON) ?? str.match(TOTAL_PLAIN);
     // "Rs. 12,000" is an amount, not a label "Rs." and an amount.
     const cells =
       m && !/^(₹|rs\.?|inr)$/i.test(m[1].trim())
@@ -118,7 +132,26 @@ export function toRows(items: TextItem[]): Cell[][] {
     if (row) row.cells.push(...cells);
     else rows.push({ y: i.y, cells });
   }
-  return rows.map((r) => joinWords(r.cells.sort((a, b) => a.x - b.x)));
+  return joinStaggered(rows).map((r) => joinWords(r.cells.sort((a, b) => a.x - b.x)));
+}
+
+/**
+ * Some layouts print amounts a few points below their labels, so one line of the table arrives as two rows:
+ * names, then numbers. Rows that close, one all text and one all amounts, are one row.
+ */
+function joinStaggered(rows: { y: number; cells: Cell[] }[]): { y: number; cells: Cell[] }[] {
+  const out: { y: number; cells: Cell[] }[] = [];
+  const amounts = (r: { cells: Cell[] }) => r.cells.every((c) => parseAmount(c.str) !== null);
+  const words = (r: { cells: Cell[] }) => r.cells.every((c) => parseAmount(c.str) === null);
+  for (const r of rows) {
+    const prev = out[out.length - 1];
+    const near = prev && prev.y - r.y <= Math.max(...r.cells.map((c) => c.size)) * 0.8;
+    // Every amount must sit to the right of some label, with no label under or over it.
+    const clear = near && r.cells.every((a) => prev.cells.every((b) => a.x >= b.end - 1 || a.end <= b.x + 1));
+    if (clear && ((words(prev) && amounts(r)) || (amounts(prev) && words(r)))) prev.cells.push(...r.cells);
+    else out.push({ y: r.y, cells: [...r.cells] });
+  }
+  return out;
 }
 
 const DEVANAGARI = /[ऀ-ॿ]/;
@@ -154,15 +187,29 @@ type Kind =
   | { type: "skip" };
 
 /** "T.D.S." → "tds", "H.R.A." → "hra": dotted initials become one word. */
-const undot = (l: string) => l.replace(/\b(?:[a-z]\.\s?){2,}(?:[a-z]\b)?/g, (m) => m.replace(/[.\s]/g, "") + " ").replace(/\s+/g, " ").trim();
+const undot = (l: string) => l.replace(/^(?:[a-z] ){1,4}[a-z]$/, (m) => m.replace(/ /g, "")).replace(/\b(?:[a-z]\.\s?){2,}(?:[a-z]\b)?/g, (m) => m.replace(/[.\s]/g, "") + " ").replace(/\s+/g, " ").trim();
 
 /** Lines of a tax worksheet, a Form 12B/16 summary or a projection: annual figures, never this month's pay. */
 const WORKSHEET_LINE =
   /\bu\/s\b|\bsec(tion)?\.?\s*\d|\b80\s?c|\b80\s?d\b|80\s?ccd|10\s*\(\s*13\s*a|\b24\s*\(?b\)?|chapter\s*vi|standard deduction|exemption|taxable (income|salary)|total income|tax payable|tax on (total )?income|balance tax|tax (deducted|paid|recovered) (so far|till|to date|upto|up to)|\bprojected\b|\bprojection\b|income from (house|other)|house property|previous employer|form\s*1[26]|\brebate\b|relief u\/s|net tax|tax (liability|due)|aggregate/;
 
+/** The state's professional tax, however payroll software shortens it. */
+const PT_LINE = /professional\s?tax|\bprof\.? ?tax|^p\.? ?t\.?$|profession tax|^p\.?\s?-?\/?\s?tax\b|\bptax\b|employment tax|^pt (deduction|amount|recovery)|\bprofessional tx\b/;
+/**
+ * Income tax, in the many ways payslips name it: "TDS", "I.Tax", "Inc. Tax", "IT", "Tax Deduction at Source",
+ * "Withholding Tax", "Salary Tax", or just "Tax". Professional tax and worksheet lines are ruled out first.
+ */
+const TAX_LINE =
+  /income.?\s?tax|\binc\.?\s?tax|^i\.?\s?-?tax\b|\bi\.tax|\bt\.?d\.?s\b|\bitds\b|^i\s?\/?\s?t(\s(deduction|recovery|amount|ded\.?))?$|withholding|tax\s?(deducted|deduction|recovered|recovery|withheld|ded\.?)\b|\b(salary|employee|monthly|direct|regular|current) tax\b|\btax on (salary|pay|income)\b|^(less:?\s*)?tax(es)?(\s*(amount|amt|for (the )?month|this month))?$|\bcess\b|surcharge/;
+/** A tax line on its own terms: used inside the deductions column, where "Tax Payable" or "Net Tax" is this month's cut. */
+const DEDUCTED_TAX = /\b(tax|tds)\b/;
+
 /** What a pay line is, from its label. Order matters: "Professional Tax" before "Income Tax". */
 export function classify(label: string): Kind | null {
-  const l = undot(label.toLowerCase());
+  const l = undot(label.toLowerCase())
+    // "TDS u/s 192" (section 392 in the 2025 Act) is this month's tax on salary, not a worksheet line.
+    .replace(/[\s(\-–:]*(?:u\/s|under sec(?:tion)?\.?|sec(?:tion)?\.?)\s*(?:192|392)\b\s*(?:\(1\))?\)?/g, " ")
+    .trim();
   // CTC includes the employer's own share (PF, gratuity), so it isn't taxable salary.
   if (/\bctc\b|cost to (the )?company/.test(l)) return { type: "skip" };
   if (/\b(annual|yearly|per annum|p\.a\.)\b.*\b(gross|salary)\b/.test(l) && !/projection|projected|basic/.test(l)) return { type: "annual" };
@@ -176,9 +223,9 @@ export function classify(label: string): Kind | null {
   if (WORKSHEET_LINE.test(l) || /\((annual|yearly|p\.?a\.?)\)|per annum|annual (projection|total|amount|figure)/.test(l)) return { type: "skip" };
   // Employer's share ("Employer PF", "ER Provident Fund", "ER ESI") is not taken from the employee's pay.
   if (/employer|^er\b|\(er\)|gratuity provision|provision for/.test(l)) return { type: "skip" };
-  if (/\bytd\b|year to date|days|leave balance|\bpan\b|\buan\b|\bpran\b|account|a\/c|\bifsc\b|\bid\b|code|number|\bno\.?$|date|joining date|date of joining|bank|^paid:?$|\bhrs?\b.*\brate\b/.test(l))
+  if (/\bytd\b|year to date|\b(?:working|work)?days\b|leave balance|\bpan\b|\buan\b|\bpran\b|account|a\/c|\bifsc\b|\bid\b|\bcode\b|\bnumber\b|\bno\.?$|\bdate\b|joining date|date of joining|bank|^paid:?$|\bhrs?\b.*\brate\b/.test(l))
     return { type: "skip" };
-  if (/net (pay|salary|amount)|take.?home|net payable|amount payable|net in hand/.test(l)) return { type: "total", which: "net" };
+  if (/\bnet (pay|salary|sal|amount|amt|wages|transfer|credit|paid)|take.?home|net payable|amount payable|\bin.?hand\b|amount credited|credited to (your )?bank|salary credited/.test(l)) return { type: "total", which: "net" };
   // Unpaid leave shown as a deduction lowers this month's salary; it isn't a deduction from pay.
   if (/loss of pay|\blop\b|leave without pay|\blwp\b|unpaid leave|absent/.test(l)) return { type: "lop" };
   if (/total deductions?|gross deductions?|^less:?\s*deductions?$|deductions? total/.test(l)) return { type: "total", which: "deductions" };
@@ -186,8 +233,8 @@ export function classify(label: string): Kind | null {
     return { type: "total", which: "gross" };
   // Any other total ("Total Reimbursements") is a subtotal, not a pay line.
   if (/^(sub.?)?total\b|^grand total/.test(l)) return { type: "skip" };
-  if (/professional tax|prof\.? ?tax|^p\.? ?t\.?$|profession tax/.test(l)) return { type: "deduction", key: "pt" };
-  if (/income.?tax|\btds\b|tax deducted|^it$|^less:?\s*(income\s*)?tax$|\bcess\b|surcharge/.test(l)) return { type: "tds" };
+  if (PT_LINE.test(l)) return { type: "deduction", key: "pt" };
+  if (TAX_LINE.test(l)) return { type: "tds" };
   // Perquisites (RSUs, ESOPs, company car, a cheap loan) are taxable salary; their recovery is a deduction.
   if (/perquisite|\bperqs?\b|17\s*\(2\)|\besops?\b|\brsus?\b|stock (option|award|unit)|sweat equity/.test(l))
     return /recover|deduct|adjust|offset|^less\b/.test(l) ? { type: "deduction", key: "other" } : { type: "earning", key: "other" };
@@ -195,7 +242,7 @@ export function classify(label: string): Kind | null {
   if (/provident|\bepf\b|\bpf\b|\bgpf\b/.test(l)) return { type: "deduction", key: "pf" };
   if (/\besic?\b|state insurance/.test(l)) return { type: "deduction", key: "esic" };
   if (
-    /labour welfare|\blwf\b|loan|advance|recovery|deduction|\bnps\b|canteen|insurance|mediclaim|premium|\bgmc\b|\bgpa\b|\bgtl\b|donation|charity|\bemi\b|\bcghs\b|\bcgegis\b|\bgis\b|licen[cs]e fee|water charges|electricity|\bhba\b|house building|society|union|subscription|\bfine\b|penalty|cafeteria|club/.test(
+    /labour welfare|\blwf\b|loan|advance|recovery|deduction|\bnps\b|canteen|insurance|mediclaim|premium|\bgmc\b|\bgpa\b|\bgtl\b|donation|charity|late (coming|mark|arrival)|\bemi\b|\bcghs\b|\bcgegis\b|\bgis\b|licen[cs]e fee|water charges|electricity|\bhba\b|house building|society|union|subscription|\bfine\b|penalty|cafeteria|club/.test(
       l,
     )
   )
@@ -212,7 +259,7 @@ export function classify(label: string): Kind | null {
   const kind = earningKind(l);
   if (kind) return { type: "earning", key: kind.perk === "fuel" ? "fuel" : kind.perk === "phone" || kind.perk === "internet" ? "phone" : "other" };
   if (
-    /allowance|bonus|incentive|overtime|arrears?|\blta\b|leave travel|variable|commission|reimbursement|award|reward|buyout|encashment|retention|stipend|honorarium|ex.?gratia|gratuity|notice (period )?pay|joining|relocation|referral|shift|\bwages?\b|salary/.test(
+    /allowance|bonus|incentive|overtime|arrears?|\blta\b|leave travel|variable|commission|reimbursement|award|reward|buyout|encashment|retention|stipend|honorarium|ex.?gratia|gratuity|notice (period )?pay|joining|relocation|referral|shift|\bwages?\b|salary|\bother (earnings?|pay)\b|\ballow\b|\bspl\.? ?all\b|\battire\b|\bbase pay\b|\bfixed pay\b|consolidated pay|\bproject pay\b/.test(
       l,
     )
   )
@@ -348,10 +395,12 @@ function findEmployer(rows: Cell[][], labelled: string | undefined): string | nu
 const WORKSHEET_HEADING =
   /(income\s*)?tax\s*(computation|worksheet|calculation|projection|working|details|statement|summary)|computation of (income )?tax|form\s*1[26]\s*b?|previous employer|leave (balance|details|summary|status)|chapter\s*vi|investment (declaration|details|proofs?)|perquisite (details|statement)|annual (projection|summary)|ytd summary|loan (details|summary|balance)|attendance (details|summary)|\bexemptions?\b|deductions? u\/s/i;
 
-type Section = "earn" | "ded" | "reimb" | "any";
+/** "none": the employer's own contributions, which never touch the employee's pay. */
+type Section = "earn" | "ded" | "reimb" | "none" | "any";
 const sectionOf = (s: string): Section | null => {
   const t = tidyLabel(s).toLowerCase();
-  if (/\bdeductions?\b|recover(y|ies)/.test(t)) return "ded";
+  if (/employer/.test(t) && /contribution/.test(t)) return "none";
+  if (/\bdeductions?\b|recover(y|ies)|\bcontributions?\b|^(statutory )?taxes\b/.test(t)) return "ded";
   if (/reimburs/.test(t)) return "reimb";
   if (/\bearnings?\b|\ballowances\b|\bemoluments\b|\bincome\b/.test(t)) return "earn";
   if (/^(description|particulars|components?|pay ?heads?|salary heads?|heads?|items?)\b/.test(t)) return "any";
@@ -439,6 +488,8 @@ export function readPayslip(items: TextItem[]): PayslipRead {
   let header: Header | null = null;
   // Inside a tax worksheet, Form 12B block or leave table, rows are annual or other figures, not pay.
   let worksheet = false;
+  // A deduction whose name we don't know, on a salary that should have tax, may be the tax itself.
+  let unknownDed = false;
 
   rows.forEach((cells, r) => {
     const h = headerOf(cells);
@@ -510,7 +561,17 @@ export function readPayslip(items: TextItem[]): PayslipRead {
         if (parseAmount(cells[j].str) === null) break;
         runCells.push(cells[j]);
       }
-      if (!runCells.length) return;
+      if (!runCells.length) {
+        // "Net Pay" with its amount on the line below.
+        if (totals.net === undefined && classify(tidyLabel(cell.str.replace(/\s*:$/, "")))?.type === "total" && /net|hand|home/i.test(cell.str)) {
+          const below = rows[r + 1]?.find((c) => Math.abs(c.x - cell.x) <= 60 && parseAmount(c.str) !== null);
+          if (below && (rows[r + 1].length === 1 || Math.abs(below.x - cell.x) <= 3)) totals.net = parseAmount(below.str)!;
+        }
+        // "Income Tax  -" or "TDS  Nil": the slip says no tax was cut.
+        const next = cells[cells[i + 1]?.str === ":" ? i + 2 : i + 1]?.str ?? "";
+        if (/^(-+|–|—|nil|n\/?a|zero)$/i.test(next.trim()) && classify(tidyLabel(cell.str.replace(/\s*:$/, "")))?.type === "tds") tds ??= 0;
+        return;
+      }
       const run = runCells.map((c) => parseAmount(c.str)!);
       const hdr = header as Header | null;
       const cols = hdr?.cols.length ? columnsOf(runCells, hdr.cols) : runCells.map(() => null);
@@ -543,9 +604,15 @@ export function readPayslip(items: TextItem[]): PayslipRead {
       let kind = classify(label);
       // The table says which side a line is on: anything in the earnings column is pay, anything in the
       // deductions column is taken off, whatever its name ("Meal Card", "Perquisite - Loan").
+      if (side === "none" && kind?.type !== "employerNps") return;
       if (side === "reimb" && kind?.type !== "total" && kind?.type !== "skip") kind = { type: "earning", key: "other" };
       else if (side === "earn" && (!kind || kind.type === "deduction")) kind = { type: "earning", key: "other" };
-      else if (side === "ded" && (!kind || kind.type === "earning")) kind = { type: "deduction", key: "other" };
+      else if (side === "ded" && (!kind || kind.type === "earning")) {
+        if (!kind && amount > 0) unknownDed = true;
+        kind = { type: "deduction", key: "other" };
+      }
+      // "Tax Payable", "Net Tax" or "Income Tax u/s 115BAC" listed as a deduction is this month's tax, unless it says annual or to date.
+      else if (side === "ded" && kind?.type === "skip" && DEDUCTED_TAX.test(label.toLowerCase()) && !/annual|yearly|ytd|till|to date|so far|project|taxable|total income|employer|balance/i.test(label)) kind = { type: "tds" };
       if (!kind) {
         skipped.push(label);
         return;
@@ -588,12 +655,24 @@ export function readPayslip(items: TextItem[]): PayslipRead {
     });
   });
 
-  if (!earnings.some((e) => e.key === "basic"))
-    throw new PayslipError(
-      "We couldn't find the pay lines (basic pay, allowances, deductions) in this PDF. Is it a monthly payslip?",
-    );
-
   const warnings: string[] = [];
+  if (!earnings.some((e) => e.key === "basic")) {
+    // No line called "basic": a consolidated or fixed salary. Trusted only when the slip's own net pay agrees.
+    const taken = deductions.reduce((t, d) => t + d.amount, 0) + (tds ?? 0) + lop;
+    const paid = earnings.reduce((t, e) => t + e.amount, 0);
+    const agrees = (gross: number) => gross > 0 && totals.net !== undefined && Math.abs(gross - taken - totals.net) <= 2;
+    const regular = earnings.filter((e) => !e.oneOff && !e.taxFree && e.amount > 0);
+    if (regular.length && agrees(paid)) {
+      const biggest = regular.reduce((a, b) => (b.amount > a.amount ? b : a));
+      biggest.key = "basic";
+      warnings.push(`No basic pay line was found, so "${biggest.label}" is taken as basic pay.`);
+    } else if (!earnings.length && totals.gross !== undefined && agrees(totals.gross)) {
+      earnings.push({ key: "basic", label: "Gross salary", amount: totals.gross });
+      warnings.push("The slip shows only a gross salary, so all of it is taken as basic pay.");
+    } else
+      throw new PayslipError("We couldn't find the pay lines (basic pay, allowances, deductions) in this PDF. Is it a monthly payslip?");
+  }
+
   // Days not paid with no full-month column: the full month is this month's pay scaled up by the days.
   // A mid-month joiner's first payslip works the same way.
   if (!earnings.some((e) => e.full) && lop === 0 && days.paid && days.month && days.paid < days.month && days.month >= 28 && days.month <= 31) {
@@ -611,11 +690,13 @@ export function readPayslip(items: TextItem[]): PayslipRead {
     nps > 0 && totals.gross !== undefined && totals.deductions !== undefined && totals.gross - grossMonthly >= nps - 2 && totals.deductions - dedSum() >= nps - 2;
   const grossTotal = totals.gross !== undefined ? totals.gross - (routed ? nps : 0) : undefined;
   const dedTotal = totals.deductions !== undefined ? totals.deductions - (routed ? nps : 0) : undefined;
+  let leftOver = false;
   // Lines we didn't recognise still count if the slip's own total says so.
   const taxedGross = earnings.filter((e) => !e.taxFree).reduce((t, e) => t + e.amount, 0);
   if (grossTotal !== undefined && grossTotal - taxedGross > 1 && grossTotal - grossMonthly > 1) {
     const extra = Math.round((grossTotal - grossMonthly) * 100) / 100;
     earnings.push({ key: "other", label: "Other earnings", amount: extra });
+    leftOver = true;
     warnings.push(`Some earnings lines weren't recognised; we added ${Math.round(extra)} as other taxable pay.`);
     grossMonthly += extra;
   }
@@ -626,10 +707,13 @@ export function readPayslip(items: TextItem[]): PayslipRead {
   if (dedTotal !== undefined && dedTotal - dedSum() > 1) {
     const extra = Math.round((dedTotal - dedSum()) * 100) / 100;
     deductions.push({ key: "other", label: "Other deductions", amount: extra });
+    leftOver = true;
     warnings.push(`Some deduction lines weren't recognised; we added ${Math.round(extra)} as other deductions.`);
   }
-  if (tds === null) warnings.push("No income tax (TDS) line was found, so we took it as ₹0.");
   const net = Math.round((grossMonthly - deductions.reduce((t, d) => t + d.amount, 0) - (tds ?? 0)) * 100) / 100;
+  const ok = totals.net !== undefined && Math.abs(totals.net - net) <= 2 && !leftOver;
+  // When every line adds up to the printed net pay, a missing tax line simply means no tax was cut.
+  if (tds === null && !ok) warnings.push(NO_TAX_LINE);
   if (totals.net !== undefined && Math.abs(totals.net - net) > 2)
     warnings.push(`The slip's net pay (${totals.net}) doesn't match its lines (${Math.round(net)}). Check the numbers below.`);
   if (routed) warnings.push(`Employer NPS of ${nps} a month is paid through salary and back out; it is the employer's contribution, so it is left out of your pay.`);
@@ -669,7 +753,32 @@ export function readPayslip(items: TextItem[]): PayslipRead {
     warnings,
     regime,
     joined,
+    check: { taxLine: tds !== null, netPrinted: totals.net ?? null, ok: ok && !(unknownDed && tds === null && annualGross > TAX_LIKELY) },
   };
+}
+
+/** Above this salary the new regime charges tax, so a payslip with no tax line deserves a second look. */
+const TAX_LIKELY = 12_75_000;
+
+export const NO_TAX_LINE = "No income tax (TDS) line was found, so we took it as ₹0.";
+
+/** True when the read should be checked again: the tax line is missing, or the lines don't add up to the slip's net pay. */
+export function isDoubtful(slip: Pick<PayslipRead, "check">): boolean {
+  return Boolean(slip.check && !slip.check.ok);
+}
+
+/**
+ * The better of two reads of the same payslip. The rules' read stands unless the AI's read agrees with the
+ * slip's printed net pay and the rules' read doesn't, or the AI found a tax line the rules missed.
+ */
+export function betterRead(device: PayslipRead, ai: PayslipRead | undefined): PayslipRead {
+  if (!ai || !isDoubtful(device)) return device;
+  const printed = device.check?.netPrinted ?? ai.check?.netPrinted ?? null;
+  const agrees = (s: PayslipRead) => printed !== null && Math.abs(s.net - printed) <= 2;
+  const foundTax = !device.check?.taxLine && ai.tds > 0 && (printed === null || agrees(ai));
+  if (!foundTax && !(ai.check?.ok && agrees(ai))) return device;
+  // The rules read more of the small print (old employer, joining date); keep what the AI left out.
+  return { ...ai, month: ai.month ?? device.month, name: device.name ?? ai.name, employer: device.employer ?? ai.employer, joined: ai.joined ?? device.joined, previous: device.previous, regime: ai.regime ?? device.regime, location: ai.location ?? device.location, designation: ai.designation ?? device.designation, employerNps: ai.employerNps || device.employerNps };
 }
 
 /**
@@ -757,4 +866,57 @@ export function splitSlips(items: TextItem[]): TextItem[][] {
     const below = starts[k + 1] ?? -Infinity;
     return kept.filter((i) => (k === 0 ? true : i.y <= top + 2) && i.y > below + 2);
   });
+}
+
+/** Numbers the person corrected on the check screen: one per earning and deduction line, and the tax. */
+export type Corrections = { earnings: number[]; deductions: number[]; tds: number };
+
+/** The payslip with the person's own corrections, and everything that follows from them worked out again. */
+export function correctSlip(slip: PayslipRead, c: Corrections): PayslipRead {
+  const money = (n: number | undefined, was: number) => (Number.isFinite(n) && n! >= 0 ? Math.round(n!) : was);
+  const earnings = slip.earnings.map((e, i) => {
+    const amount = money(c.earnings[i], e.amount);
+    // A corrected line is taken as the month's amount, so an old full-month figure no longer applies.
+    return amount === e.amount ? e : { ...e, amount, full: undefined };
+  });
+  const deductions = slip.deductions.map((d, i) => ({ ...d, amount: money(c.deductions[i], d.amount) }));
+  const tds = money(c.tds, slip.tds);
+  const add = (xs: { amount: number }[]) => xs.reduce((t, x) => t + x.amount, 0);
+  const year = yearlyGross(earnings, slip.annualGrossPrinted ? slip.annualGross : null);
+  const grossMonthly = add(earnings);
+  return {
+    ...slip,
+    earnings,
+    deductions,
+    tds,
+    grossMonthly,
+    net: grossMonthly - add(deductions) - tds,
+    annualGross: year.annualGross,
+    annualGrossPrinted: year.printed,
+    // The person has checked it: the reader's own doubts no longer apply.
+    warnings: [],
+    check: undefined,
+  };
+}
+
+/**
+ * The deduction that could be the income tax under a name AprilSe doesn't know: no tax was read, the salary
+ * is high enough that tax is normally cut, and the line isn't a deduction AprilSe recognises. The biggest one,
+ * or -1. The person decides; AprilSe never moves it on its own.
+ */
+export function maybeTax(slip: PayslipRead): number {
+  if (slip.tds > 0 || slip.annualGross <= TAX_LIKELY) return -1;
+  let best = -1;
+  slip.deductions.forEach((d, i) => {
+    if (d.key === "other" && d.amount > 0 && !deductionKind(d.label) && (best < 0 || d.amount > slip.deductions[best].amount)) best = i;
+  });
+  return best;
+}
+
+/** The payslip with one deduction counted as its income tax. Take-home stays the same. */
+export function countAsTax(slip: PayslipRead, i: number): PayslipRead {
+  const line = slip.deductions[i];
+  if (!line) return slip;
+  const deductions = slip.deductions.filter((_, k) => k !== i);
+  return { ...slip, deductions, tds: slip.tds + line.amount, warnings: slip.warnings.filter((w) => w !== NO_TAX_LINE), check: undefined };
 }

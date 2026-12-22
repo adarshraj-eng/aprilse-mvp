@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { Leaving, type LeavingStart } from "@/components/Leaving";
 import { Passport } from "@/components/Passport";
-import { LifeCard, Switch, SwitchBanner } from "@/components/Switch";
+import { Switch, SwitchBanner } from "@/components/Switch";
 import { KARAN_OLD, KARAN_OLD_MONTHS } from "@/lib/samples";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it } from "vitest";
@@ -16,10 +16,11 @@ import { Nps } from "@/components/Nps";
 import { Payday } from "@/components/Payday";
 import { Perks } from "@/components/Perks";
 import { Raise } from "@/components/Raise";
-import { Regime } from "@/components/Regime";
+import { Regime, RegimeScreen } from "@/components/Regime";
 import { Review, YearCard } from "@/components/Review";
 import { Save } from "@/components/Save";
 import { DashboardCard, Start } from "@/components/Start";
+import { Year } from "@/components/Year";
 import { bucketsFor, demoSpent } from "@/lib/buckets";
 import { hookFor } from "@/lib/hook";
 import { hasWords, keyOf, MONTHS } from "@/lib/i18n";
@@ -52,8 +53,10 @@ describe.runIf(run)("harvest i18n keys", () => {
       const spent = plan.kind === "slip" || plan.kind === "suggested" ? demoSpent(plan.buckets) : {};
       const year = yearSoFar([p.slip], p.slip);
       harvest(<ForYou persona={p} lang="en" go={noop} />);
-      harvest(<Home persona={p} summary={summary} lang="en" go={noop} buckets={plan} spent={spent} soFar={{ months: 6, amount: 21000 }} year={year} />);
-      harvest(<Home persona={p} summary={summary} lang="en" go={noop} seenPayslip sent={{ text: { en: "Asked HR", hi: "" }, ref: "APR-1042" }} />);
+      harvest(<Home persona={p} summary={summary} lang="en" go={noop} />);
+      harvest(<Year persona={p} summary={summary} months={[p.slip]} year={year} lang="en" go={noop} add={null} />);
+      harvest(<RegimeScreen persona={p} lang="en" onAsk={noop} />);
+      harvest(<Home persona={p} summary={summary} lang="en" go={noop} sent={{ text: { en: "Asked HR", hi: "" }, ref: "APR-1042" }} />);
       harvest(<Payday persona={p} summary={summary} lang="en" go={noop} />);
       for (const salary of [p.annualGross, p.raise?.newAnnualGross ?? p.annualGross * 1.2])
         harvest(<Save persona={p} summary={summary} lang="en" salary={salary} setSalary={noop} sent={null} onSent={noop} go={noop} onAsk={noop} buckets={plan} spent={spent} soFar={{ months: 6, amount: 21000 }} />);
@@ -69,7 +72,7 @@ describe.runIf(run)("harvest i18n keys", () => {
       harvest(<Buckets plan={plan} spent={spent} month={p.month} soFar={{ months: 6, amount: 21000 }} oldRegime={p.regime === "old"} lang="en" onSpent={noop} />);
       harvest(<Review persona={p} lang="en" onConfirm={noop} onRetry={noop} year={year} />);
       if (year) harvest(<YearCard year={year} lang="en" />);
-      harvest(<Hook hook={hookFor(p, summary)} lang="en" onDone={noop} />);
+      harvest(<Hook hook={hookFor(p, summary)} lang="en" onLeave={noop} onDone={noop} />);
       harvest(<DashboardCard slips={[sampleRead(s)]} lang="en" onOpen={noop} />);
     }
     harvest(<Start lang="en" onRead={noop} />);
@@ -83,7 +86,6 @@ describe.runIf(run)("harvest i18n keys", () => {
     const oldAll = KARAN_OLD_MONTHS.map((m) => oldMonth(m));
     const odd = [oldMonth("March 2026"), oldMonth("May 2026", "Riya Sharma"), oldMonth("April 2026"), oldMonth("April 2026"), { ...oldMonth("June 2026"), month: null }];
     harvest(<SwitchBanner persona={karan} lang="en" go={noop} />);
-    harvest(<LifeCard lang="en" go={noop} />);
     for (const slips of [[karan.slip], [karan.slip, ...oldAll], [karan.slip, oldAll[0], oldAll[3]], [karan.slip, ...odd]])
       for (const stage of ["check", "review", "sent"] as const) harvest(<Switch persona={karan} slips={slips} lang="en" onAsk={noop} initial={{ stage }} />);
     for (const typed of [{ gross: 15_00_000, tds: 1_80_000 }, { gross: 2_00_000, tds: 40_000 }, { gross: 6_00_000, tds: 0 }, { gross: 8_00_000, tds: 60_000 }])

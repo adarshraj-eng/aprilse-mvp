@@ -5,7 +5,7 @@ import { FD_RATE, fdPath, forYou, taxWith, type SaveKey } from "@/lib/foryou";
 import type { Screen } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
 import { Icon, type IconName } from "./Icon";
-import { useCountUp } from "./motion";
+import { fill, useCountUp } from "./motion";
 import { pick } from "./ui";
 
 const ICON: Record<SaveKey, IconName> = {
@@ -145,7 +145,7 @@ export function ForYou({ persona, lang, go }: { persona: Persona; lang: Lang; go
             <div className="fy-taxrow">
               <span className="muted small">{t("After", "बाद में")}</span>
               <span className="fy-taxbar-track">
-                <span className="fy-taxbar after" style={{ width: `${Math.max(1.5, (w.taxAfter / Math.max(1, f.taxNow)) * 100)}%` }} />
+                <span className="fy-taxbar after" style={fill(Math.max(1.5, (w.taxAfter / Math.max(1, f.taxNow)) * 100))} />
               </span>
               <b className={picked.length ? "lime" : undefined}>{rupees(w.taxAfter)}</b>
             </div>
@@ -184,7 +184,7 @@ export function ForYou({ persona, lang, go }: { persona: Persona; lang: Lang; go
                 <p className="fy-card-title">{c.title[lang]}</p>
                 <p className="fy-amount">{c.monthly ? rupees(c.monthly) : t("Up to 40%", "40% तक")}</p>
                 <span className="fy-mini" aria-hidden="true">
-                  <i style={{ width: `${Math.max(3, Math.min(1, c.share) * 100)}%` }} className={c.onSlip ? undefined : "amber"} />
+                  <i style={fill(Math.max(3, Math.min(1, c.share) * 100))} className={c.onSlip ? undefined : "amber"} />
                 </span>
                 <p className="muted fy-from">
                   {c.onSlip ? t("On payslip · ", "स्लिप पर · ") : can ? t("Ask HR · ", "HR से पूछें · ") : ""}
@@ -260,11 +260,11 @@ export function ForYou({ persona, lang, go }: { persona: Persona; lang: Lang; go
               <div className="fy-rates" aria-hidden="true">
                 <span className="muted">{t("Salary day", "सैलरी वाला दिन")}</span>
                 <span className="fy-mini">
-                  <i className="blue" style={{ width: "100%" }} />
+                  <i className="blue" style={fill(100)} />
                 </span>
                 <span className="muted">{t("UPI ₹20K+", "UPI ₹20K+")}</span>
                 <span className="fy-mini">
-                  <i className="blue" style={{ width: "27%" }} />
+                  <i className="blue" style={fill(27)} />
                 </span>
               </div>
               <p className="muted fy-from">

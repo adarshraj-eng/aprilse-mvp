@@ -6,8 +6,9 @@ import { annualBasicAt, monthlyPay } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
 import { npsCheck, perksOption, salaryTax } from "@/lib/tax";
 import type { SentRequest } from "./Home";
+import { fill } from "./motion";
 import { Icon } from "./Icon";
-import { Notice, Row, Working, pick } from "./ui";
+import { Notice, RuleLink, Row, Working, pick } from "./ui";
 
 export type NpsStage = "compare" | "review" | "sent" | "payslip";
 type Choice = "perks" | "npsMin" | "npsMax";
@@ -304,14 +305,14 @@ export function Nps({
                 <div className="duo-line" role="cell">
                   <span className="duo-tag">{t("Now", "अभी")}</span>
                   <span className="duo-track">
-                    <i className="was" style={{ width: `${(a / top) * 100}%` }} />
+                    <i className="was" style={fill((a / top) * 100)} />
                   </span>
                   <b>{rupees(a)}</b>
                 </div>
                 <div className="duo-line" role="cell">
                   <span className="duo-tag">{t("With", "साथ")}</span>
                   <span className="duo-track">
-                    <i className={kind === "tax" ? "less" : "more"} style={{ width: `${(b / top) * 100}%` }} />
+                    <i className={kind === "tax" ? "less" : "more"} style={fill((b / top) * 100)} />
                   </span>
                   <b className="lime">{rupees(b)}</b>
                 </div>
@@ -319,6 +320,9 @@ export function Nps({
             );
           })}
         </div>
+        <p className="small strong">{cashText}</p>
+        <details className="more">
+          <summary>{t("How it works", "यह कैसे काम करता है")}</summary>
         <p className="small">
           {isPerks
             ? t(
@@ -328,8 +332,7 @@ export function Nps({
             : t(
                 `Your employer moves ${rupees(monthly)} a month from your special allowance into NPS, so your total pay stays ${lakhs(salary)}. Tax falls by ${rupees(taxSaved)} a year.`,
                 `कंपनी हर महीने ${rupees(monthly)} विशेष भत्ते से NPS में डालती है, इसलिए कुल सैलरी ${lakhs(salary)} ही रहती है। साल का टैक्स ${rupees(taxSaved)} घटता है।`,
-              )}{" "}
-          {cashText}
+              )}
         </p>
         <p className="muted small">
           {isPerks
@@ -342,6 +345,8 @@ export function Nps({
                 "NPS रिटायरमेंट के लिए है: ज़्यादातर पैसा 60 साल की उम्र तक निवेश रहता है। कंपनी का इसे देना ज़रूरी है। AprilSe सिर्फ़ प्रोडक्ट का प्रकार बताता है, कोई खास फ़ंड नहीं।",
               )}
         </p>
+        <RuleLink id={isPerks ? "meals" : "employer-nps"} lang={lang} />
+        </details>
         {rulesNote}
       </section>
 
