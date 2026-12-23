@@ -196,6 +196,20 @@ p {
   color: var(--lime);
   font-weight: 700;
 }
+/* A quiet text button with an icon, such as "Fix a number" on the check screen. */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lime);
+  font-size: 14px;
+  font-weight: 700;
+}
 .small-button {
   padding: 7px 14px;
   min-height: 38px;

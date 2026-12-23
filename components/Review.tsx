@@ -188,7 +188,7 @@ export function Review({
         <Row label={t("Income tax (TDS)", "आयकर (TDS)")} amount={persona.tdsThisMonth} sign="-" />
         <Row label={t("Take-home", "हाथ में आए")} amount={slip.net} strong />
         {onCorrect && (
-          <button type="button" className="rule-link" onClick={() => setEditing(true)}>
+          <button type="button" className="text-link" onClick={() => setEditing(true)}>
             <Icon name="swap" size={16} />
             {t("Something's wrong? Fix a number", "कुछ गलत है? नंबर ठीक करें")}
           </button>
