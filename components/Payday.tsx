@@ -9,7 +9,7 @@ import type { UiLang } from "@/lib/langs";
 import { AiExplain } from "./AiExplain";
 import { fill } from "./motion";
 import { Icon } from "./Icon";
-import { COLOUR_LABEL, Notice, RuleLink, Row, Working, pick } from "./ui";
+import { COLOUR_LABEL, Notice, Row, Working, pick } from "./ui";
 
 type Slice = { key: string; label: string; amount: number; colour: string; note?: string };
 
@@ -137,7 +137,6 @@ export function Payday({
         <Notice colour={summary.colour} title={COLOUR_LABEL[summary.colour][lang]}>
           {summary.message[lang]}
         </Notice>
-        <RuleLink id={summary.annualTax === 0 ? "rebate-new-regime" : "tds-average-rate"} lang={lang} />
         <Working
           lines={tax.working}
           lang={lang}

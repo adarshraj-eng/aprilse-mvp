@@ -21,7 +21,7 @@ import {
 import type { SentRequest } from "./Home";
 import { Icon } from "./Icon";
 import { useCountUp } from "./motion";
-import { AskAbout, Notice, RuleLink, Working, pick } from "./ui";
+import { AskAbout, Notice, Working, pick } from "./ui";
 
 const HI_MONTHS: Record<string, string> = {
   January: "जनवरी", February: "फ़रवरी", March: "मार्च", April: "अप्रैल", May: "मई", June: "जून",
@@ -523,7 +523,6 @@ ${name}`.replace(/\n{3,}/g, "\n\n");
               <h2 id="sw-why" className="section-title">
                 {t("Why the gap", "अंतर क्यों है")}
               </h2>
-              <RuleLink id="previous-employer-income" lang={lang} />
               <ul className="sw-causes">
                 {r.causes.doubleDeduction > 0 && (
                   <li>

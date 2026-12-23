@@ -4,10 +4,12 @@
 import { bucketsFor } from "./buckets";
 import { OLD_RULES, compareRegimes } from "./regime";
 import { lakhs, rupees } from "./format";
+import { foundBuckets } from "./found";
 import { annualBills, monthlyPay, paydaySummary, annualBasicAt } from "./payday";
 import type { Persona } from "./personas";
 import { joinedThisYear, monthLabel, monthPayOf, switchCheck } from "./switch";
-import { RULES, ZERO_TAX_GROSS, marginalReliefEndGross, npsCheck, perksOption, raiseImpact, salaryTax, type NpsCheck } from "./tax";
+import { perksFor } from "./smartperks";
+import { RULES, ZERO_TAX_GROSS, marginalReliefEndGross, npsCheck, raiseImpact, salaryTax, type NpsCheck } from "./tax";
 
 const STATUS_WORDS = {
   ok: "looks right",
@@ -41,7 +43,7 @@ function npsLines(c: NpsCheck, monthlyBefore: (nps: number) => number, label: st
 
 /** SmartPerks option at a salary: allowances paid tax-free as the employee spends by UPI. */
 function perksLines(p: Persona, g: number, label: string): string[] {
-  const o = perksOption({ grossSalary: g });
+  const o = perksFor(p, g);
   if (!o) return [];
   const pay = monthlyPay(p, g, 0, o.amount);
   return [
@@ -233,6 +235,15 @@ function regimeFacts(p: Persona): string {
 
 /** The allowance buckets the app shows for this payslip, so the chat can talk about them with the same numbers. */
 function bucketFacts(p: Persona): string {
+  const found = foundBuckets(p);
+  return found.length
+    ? `${smartPerksFacts(p)}\nOTHER ALLOWANCE BUCKETS (made from this payslip's own lines, shown on Home and in the Save tab): ${found
+        .map((x) => `${x.label.en} ${rupees(x.monthly)} a month${x.isNew ? " (new: AprilSe had no category for it)" : ""}`)
+        .join(", ")}. These are paid as salary; AprilSe knows no tax-free rule for them, so no saving is claimed. HR can say whether bills could make any of them tax-free.`
+    : smartPerksFacts(p);
+}
+
+function smartPerksFacts(p: Persona): string {
   const b = bucketsFor(p);
   if (b.kind === "none")
     return b.why === "zero-tax"

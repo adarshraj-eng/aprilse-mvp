@@ -4,7 +4,6 @@ import type { Source } from "./api-types";
 import { langName, type UiLang } from "./langs";
 import { cleanText, type Lang } from "./personas";
 import { TRAILER_RULE, type PlaceId } from "./places";
-import type { RuleRef } from "./rulebook";
 
 // Tried in order. On the free tier each model has its own small limit and some days one is slow
 // or out of quota, so a model that is busy (429/503) or slow is skipped and the next one answers.
@@ -218,7 +217,7 @@ export async function askGemini(
 // Only answers that passed the number check are stored, with any web sources they came with.
 const answers = new Map<string, { text: string; sources?: Source[]; extra?: ReplyExtra }>();
 /** What comes with an answer: follow-ups to tap and places to see it. */
-export type ReplyExtra = { options?: string[]; places?: PlaceId[]; rules?: RuleRef[] };
+export type ReplyExtra = { options?: string[]; places?: PlaceId[] };
 export const cacheGet = (key: string | null) => (key ? answers.get(key)?.text : undefined);
 export const cacheSources = (key: string | null) => (key ? answers.get(key)?.sources : undefined);
 export const cacheExtra = (key: string | null) => (key ? answers.get(key)?.extra : undefined);

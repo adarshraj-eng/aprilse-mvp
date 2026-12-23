@@ -1,8 +1,10 @@
 "use client";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { rupees } from "@/lib/format";
+import { forYou } from "@/lib/foryou";
 import type { PaydaySummary, Screen } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
+import { ForYou } from "./ForYou";
 import { Icon, type IconName } from "./Icon";
 import { fill, useCountUp } from "./motion";
 import { pick } from "./ui";
@@ -12,13 +14,11 @@ export type SentRequest = { text: { en: string; hi: string }; ref: string };
 
 /** Everything that isn't a tab of its own opens from here. */
 const SHORTCUTS: { id: Screen; icon: IconName; en: string; hi: string }[] = [
-  { id: "foryou", icon: "gift", en: "For you", hi: "आपके लिए" },
   { id: "switch", icon: "briefcase", en: "Changed job", hi: "नौकरी बदली" },
   { id: "leaving", icon: "exit", en: "Leaving", hi: "नौकरी छोड़ना" },
-  { id: "rules", icon: "doc", en: "Tax rules", hi: "टैक्स नियम" },
 ];
 
-/** Home: take-home, one next step, the tax check, and four shortcuts. Each opens where the detail lives. */
+/** Home: take-home, one next step, the tax check, two shortcuts, and For you open below. */
 export function Home({
   persona,
   summary,
@@ -38,6 +38,12 @@ export function Home({
   const t = pick(lang);
   const takeHomeRef = useCountUp(summary.takeHome, rupees);
   const step = summary.step;
+  // When the next step is to save tax, it points at the benefits below and quotes their total, so Home shows one figure.
+  const mostSaved = useMemo(() => {
+    const f = forYou(persona);
+    return f.hasTax ? Math.max(0, f.taxNow - f.taxAfter) : 0;
+  }, [persona]);
+  const below = step?.screen === "save" && summary.tds.status !== "wrongly-cut" && persona.regime !== "old" && mostSaved > 0;
   const pf = persona.deductions.filter((d) => d.key === "pf").reduce((s, d) => s + d.amount, 0);
   const parts = [
     { key: "take", label: t("Take-home", "हाथ में आए"), amount: summary.takeHome },
@@ -80,7 +86,7 @@ export function Home({
             {parts.slice(1).map((p) => (
               <span key={p.key}>
                 <i className={`hb-${p.key}`} aria-hidden="true" />
-                {p.label} {rupees(p.amount)}
+                {`${p.label} ${rupees(p.amount)}`}
               </span>
             ))}
           </span>
@@ -102,12 +108,16 @@ export function Home({
                 <h2 id="next-step-title" className="step-title">
                   {step.title[lang]}
                 </h2>
-                <p className="small">{step.body[lang]}</p>
+                <p className="small">
+                  {below
+                    ? t(`The benefits below can cut your tax by ${rupees(mostSaved)} a year.`, `नीचे दिए फ़ायदे साल का टैक्स ${rupees(mostSaved)} घटा सकते हैं।`)
+                    : step.body[lang]}
+                </p>
               </>
             ) : null}
           </div>
           {(sent || step) && (
-            <button type="button" className="lime-strip" onClick={() => go(sent ? "save" : step!.screen)}>
+            <button type="button" className="lime-strip" onClick={() => go(sent ? "save" : below ? "foryou" : step!.screen)}>
               {sent ? t("See what changes", "देखें क्या बदलेगा") : t("Show me", "दिखाएँ")} <Icon name="next" />
             </button>
           )}
@@ -145,6 +155,8 @@ export function Home({
             </button>
           ))}
         </nav>
+
+        <ForYou key={persona.id} persona={persona} lang={lang} go={go} />
       </div>
     </div>
   );

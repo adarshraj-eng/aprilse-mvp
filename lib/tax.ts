@@ -214,10 +214,10 @@ export type PerksOption = { amount: number; monthly: number; tax: number; taxSav
  * by UPI on fuel, meals or phone. Returns the smallest amount that brings tax to ₹0
  * (or as close as a typical ceiling allows), or null when tax is already ₹0.
  */
-export function perksOption(input: SalaryTaxInput): PerksOption | null {
+export function perksOption(input: SalaryTaxInput, max = SMARTPERKS_TYPICAL_MAX): PerksOption | null {
   const base = salaryTax(input);
   if (base.total === 0) return null;
-  const amount = Math.min(minNpsForZeroTax(input), SMARTPERKS_TYPICAL_MAX);
+  const amount = Math.min(minNpsForZeroTax(input), max);
   const tax = salaryTax({ ...input, exemptReimbursements: (input.exemptReimbursements ?? 0) + amount }).total;
   return { amount, monthly: round(amount / 12), tax, taxSaved: base.total - tax };
 }

@@ -22,7 +22,7 @@ describe("allowance buckets are made from the payslip", () => {
   });
 
   it("suggests buckets from the special allowance when there is tax to save and no allowance on the slip", () => {
-    expect(shape("meera")).toEqual({ kind: "suggested", buckets: [["phone", 1000, false], ["fuel", 2000, false], ["meals", 2417, false]], taxBefore: 67600, taxAfter: 0 });
+    expect(shape("meera")).toEqual({ kind: "suggested", buckets: [["phone", 2000, false], ["fuel", 2000, false], ["meals", 2200, false]], taxBefore: 67600, taxAfter: 0 });
     const farhan = plan("farhan");
     expect(farhan.kind).toBe("suggested");
     if (farhan.kind !== "none") {

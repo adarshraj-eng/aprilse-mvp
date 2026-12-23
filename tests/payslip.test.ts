@@ -85,7 +85,7 @@ describe("other payslip layouts", () => {
     expect(r.warnings).toEqual([]);
   });
 
-  it("keeps an unrecognised earning when the slip's total includes it", () => {
+  it("a line it doesn't know is pay when the slip's total says so, and keeps its name", () => {
     const r = readPayslip([
       ...row(760, ["Basic", 40], ["50,000", 200]),
       ...row(740, ["Grade Pay", 40], ["5,000", 200]),
@@ -93,8 +93,8 @@ describe("other payslip layouts", () => {
       ...row(700, ["Income Tax", 40], ["1,000", 200]),
     ]);
     expect(r.grossMonthly).toBe(55_000);
-    expect(r.earnings.at(-1)).toEqual({ key: "other", label: "Other earnings", amount: 5_000 });
-    expect(r.warnings.join(" ")).toMatch(/weren't recognised/);
+    expect(r.earnings.at(-1)).toEqual({ key: "other", label: "Grade Pay", amount: 5_000 });
+    expect(r.warnings.join(" ")).not.toMatch(/weren't recognised/);
   });
 
   it("ignores a big watermark and reads employer NPS", () => {

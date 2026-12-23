@@ -111,7 +111,7 @@ export function Perks({
       <section className="card">
         <p className="eyebrow">{t("Paid as taxable salary", "टैक्स वाली सैलरी में")}</p>
         {allowances.map((a) => (
-          <Row key={a.label} label={t(`${a.label} allowance`, `${LABEL_HI[a.label] ?? a.label} भत्ता`)} amount={a.monthly} />
+          <Row key={a.label} label={t(`${a.label} allowance`, `${LABEL_HI[a.label] ?? a.label} भत्ता`)} amount={a.monthly} note={a.paid ? t(`Of ${rupees(a.paid)}. The tax rules allow up to ${rupees(a.monthly)} a month.`, `${rupees(a.paid)} में से। टैक्स नियम हर महीने ${rupees(a.monthly)} तक की छूट देते हैं।`) : undefined} />
         ))}
         <Row label={t("A year", "साल में")} amount={yearly} strong />
       </section>

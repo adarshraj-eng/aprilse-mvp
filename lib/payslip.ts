@@ -1,4 +1,5 @@
 import { deductionKind, earningKind } from "./allowances";
+import { plainLabel } from "./labels";
 // Payslip reader: turns the text of a payslip PDF into pay lines the tax engine can use.
 // It works on positioned text (label and amount side by side on a row), so it handles the
 // usual Indian layout with earnings and deductions in two columns, or one column.
@@ -100,7 +101,7 @@ type Cell = { str: string; x: number; end: number; size: number };
 
 const MONEY = String.raw`(?:₹|rs\.?|inr)?\s*(?:\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+\.\d{1,2})(?:\/-)?`;
 /** "Basic Pay 47,500.00" in one piece → label and amount. Needs money formatting, so "December 2026" stays whole. */
-const MERGED = new RegExp(String.raw`^(.*[a-z)].*?)\s+(${MONEY})$`, "i");
+const MERGED = new RegExp(String.raw`^(.*[a-z)ऀ-ॿ].*?)\s+(${MONEY})$`, "i");
 /** "Prof. Tax : 200" in one piece: with a colon, any number is the amount. */
 const LABEL_COLON = /^(.*[a-z)ऀ-ॿ].*?)\s*:\s*((?:₹|rs\.?|inr)?\s*\d[\d,]*(?:\.\d{1,2})?(?:\/-)?)$/i;
 
@@ -132,7 +133,119 @@ export function toRows(items: TextItem[]): Cell[][] {
     if (row) row.cells.push(...cells);
     else rows.push({ y: i.y, cells });
   }
-  return joinStaggered(rows).map((r) => joinWords(r.cells.sort((a, b) => a.x - b.x)));
+  const words = (r: { y: number; cells: Cell[] }) => ({ y: r.y, cells: joinWords(r.cells.sort((a, b) => a.x - b.x)) });
+  return joinStaggered(joinWrapped(fixHindi(rows.map(words)))).map((r) => words(r).cells);
+}
+
+/**
+ * Hindi in a PDF is stored the way it is drawn: the short "i" sign before its letter ("रािश" for "राशि"), and joined
+ * letters missing. Puts the sign back after its letter, restores the word for allowance, and splits "label : amount".
+ */
+function fixHindi(rows: { y: number; cells: Cell[] }[]): { y: number; cells: Cell[] }[] {
+  const cells = rows.flatMap((r) => r.cells).filter((c) => DEVANAGARI.test(c.str));
+  if (!cells.length) return rows;
+  const drawn = cells.some((c) => /(^|[\s\0\u093e\u0940-\u094c])\u093f/.test(c.str));
+  for (const c of cells) {
+    if (drawn) c.str = c.str.replace(/\u093f((?:[\u0915-\u0939\u0958-\u095f]\u093c?\u094d)*[\u0915-\u0939\u0958-\u095f]\u093c?)/g, "$1\u093f");
+    c.str = c.str
+      .replace(/ *\0 */g, "\0")
+      .replace(/भ\0+(?=[ाे])/g, "भत्त")
+      .replace(/\0+(?=ावसायिक)/g, "व्य")
+      .replace(/\0+/g, "")
+      .trim();
+  }
+  for (const r of rows)
+    r.cells = r.cells.flatMap((c) => {
+      const m = DEVANAGARI.test(c.str) ? c.str.match(LABEL_COLON) : null;
+      return m ? [{ ...c, str: m[1].trim(), end: c.x + m[1].length * c.size * 0.4 }, { ...c, str: m[2].trim(), x: c.x + m[1].length * c.size * 0.4 + 1 }] : [c];
+    });
+  return rows;
+}
+
+/** The rest of a label that wrapped: "Allowance", "(Monthly)", "and Periodicals". */
+const LABEL_TAIL = /^(allowances?|reimbursements?|benefits?)\b|^[(&\p{Ll}]/u;
+const JUST_ALLOWANCE = /^(allowances?|reimbursements?)[.:]?$/i;
+
+/**
+ * A long name wraps inside its box ("Pet Care" over "Allowance"), with its amount beside the first line, the last
+ * line, or halfway between. The pieces become one label again, on the row that has the amount.
+ */
+function joinWrapped(rows: { y: number; cells: Cell[] }[]): { y: number; cells: Cell[] }[] {
+  const isText = (c: Cell) => parseAmount(c.str) === null && c.str !== ":";
+  const beside = (r: { cells: Cell[] }, c: Cell) => r.cells.find((o) => o !== c && o.x >= c.end - 1);
+  const alone = (r: { cells: Cell[] }, c: Cell) => { const n = beside(r, c); return !n || isText(n); };
+  const under = (r: { cells: Cell[] } | undefined, c: Cell) => r?.cells.find((o) => isText(o) && Math.abs(o.x - c.x) <= 3);
+  const drop = (r: { cells: Cell[] }, c: Cell) => { r.cells = r.cells.filter((o) => o !== c); };
+  const add = (c: Cell, more: Cell) => { c.str = `${c.str} ${more.str}`; c.end = Math.max(c.end, more.end); };
+  // Lines inside one box sit closer than the table's own rows do.
+  const paid = rows.filter((r) => r.cells.some((c, i) => i > 0 && !isText(c) && c.str !== ":")).map((r) => r.y);
+  const gaps = paid.slice(1).map((y, i) => paid[i] - y).sort((a, b) => a - b);
+  const pitch = gaps.length >= 3 ? gaps[Math.floor(gaps.length / 2)] : 0;
+  const tight = (c: Cell, gap: number) => gap <= Math.min(c.size * 1.3, pitch * 0.8);
+  // Where a name that sat above its amount starts and ends, so its other lines are measured from there.
+  const spans = new Map<Cell, { top: number; bottom: number }>();
+  const names = (r: { cells: Cell[] }) => [...r.cells].filter((c) => isText(c) && /\p{L}/u.test(c.str) && !sectionOf(c.str));
+  // Amount halfway down: nothing under the name on the amount's row, which starts right of the name.
+  rows.forEach((row, k) => {
+    const next = rows[k + 1];
+    for (const c of next ? names(row) : []) {
+      if (!alone(row, c) || row.y - next.y > c.size * 0.95) continue;
+      const amount = beside(next, c);
+      if (!amount || isText(amount) || !next.cells.every((o) => o.x >= c.end - 1 || o.end <= c.x + 1)) continue;
+      drop(row, c);
+      const last = rows[k + 2];
+      const tail = last && next.y - last.y <= c.size * 0.95 ? under(last, c) : undefined;
+      spans.set(c, { top: row.y, bottom: tail ? last.y : next.y });
+      if (tail && alone(last, tail)) {
+        add(c, tail);
+        drop(last, tail);
+      }
+      next.cells = [...next.cells, c].sort((a, b) => a.x - b.x);
+    }
+  });
+  // The lines right above and below a name with an amount, inside the same box.
+  rows.forEach((row, k) => {
+    for (const c of names(row)) {
+      if (alone(row, c)) continue;
+      const pieces = (step: 1 | -1) => {
+        const out: Cell[] = [];
+        const span = spans.get(c);
+        let y = span ? (step < 0 ? span.top : span.bottom) : row.y;
+        for (let j = k + step; out.length < 3 && rows[j]; j += step) {
+          const o = under(rows[j], c);
+          // A row this name was already moved out of.
+          if (!o && span && rows[j].y <= span.top && rows[j].y >= span.bottom) continue;
+          if (!o || !tight(c, Math.abs(y - rows[j].y)) || !alone(rows[j], o) || sectionOf(o.str) || /:$/.test(o.str)) break;
+          y = rows[j].y;
+          out.push(o);
+          drop(rows[j], o);
+        }
+        return out;
+      };
+      const above = pieces(-1).reverse();
+      const below = pieces(1);
+      c.str = [...above, c, ...below].map((p) => p.str).join(" ");
+      c.end = Math.max(c.end, ...above.map((p) => p.end), ...below.map((p) => p.end));
+    }
+  });
+  // Tables with no padding: only a leftover "Allowance" (or the like) is safe to join.
+  rows.forEach((row, k) => {
+    const next = rows[k + 1];
+    for (const c of next ? names(row) : []) {
+      const below = under(next, c);
+      if (!below || row.y - next.y > c.size * 1.6) continue;
+      if (alone(row, c)) {
+        if (!JUST_ALLOWANCE.test(plainLabel(below.str)) || alone(next, below)) continue;
+        below.str = `${c.str} ${below.str}`;
+        below.end = Math.max(below.end, c.end);
+        drop(row, c);
+      } else if (alone(next, below) && LABEL_TAIL.test(plainLabel(below.str)) && !/\ballowance/i.test(plainLabel(c.str))) {
+        add(c, below);
+        drop(next, below);
+      }
+    }
+  });
+  return rows.filter((r) => r.cells.length);
 }
 
 /**
@@ -206,7 +319,7 @@ const DEDUCTED_TAX = /\b(tax|tds)\b/;
 
 /** What a pay line is, from its label. Order matters: "Professional Tax" before "Income Tax". */
 export function classify(label: string): Kind | null {
-  const l = undot(label.toLowerCase())
+  const l = undot(plainLabel(label).toLowerCase())
     // "TDS u/s 192" (section 392 in the 2025 Act) is this month's tax on salary, not a worksheet line.
     .replace(/[\s(\-–:]*(?:u\/s|under sec(?:tion)?\.?|sec(?:tion)?\.?)\s*(?:192|392)\b\s*(?:\(1\))?\)?/g, " ")
     .trim();
@@ -223,11 +336,13 @@ export function classify(label: string): Kind | null {
   if (WORKSHEET_LINE.test(l) || /\((annual|yearly|p\.?a\.?)\)|per annum|annual (projection|total|amount|figure)/.test(l)) return { type: "skip" };
   // Employer's share ("Employer PF", "ER Provident Fund", "ER ESI") is not taken from the employee's pay.
   if (/employer|^er\b|\(er\)|gratuity provision|provision for/.test(l)) return { type: "skip" };
-  if (/\bytd\b|year to date|\b(?:working|work)?days\b|leave balance|\bpan\b|\buan\b|\bpran\b|account|a\/c|\bifsc\b|\bid\b|\bcode\b|\bnumber\b|\bno\.?$|\bdate\b|joining date|date of joining|bank|^paid:?$|\bhrs?\b.*\brate\b/.test(l))
+  // Anything called an allowance is pay, whatever else its name says ("ID Card Allowance", "Insurance Allowance").
+  const allowance = /\ballowances?\b|\bsubsidy\b/.test(l) && !/recover|deduct|refund|exempt|^less\b|^total|^gross|sub.?total|^net\b|\bytd\b|year to date|\bdays?\b/.test(l);
+  if (!allowance && /\bytd\b|year to date|\b(?:working|work)?days\b|leave balance|\bpan\b|\buan\b|\bpran\b|account|a\/c|\bifsc\b|\bid\b|\bcode\b|\bnumber\b|\bno\.?$|\bdate\b|joining date|date of joining|bank|^paid:?$|\bhrs?\b.*\brate\b/.test(l))
     return { type: "skip" };
   if (/\bnet (pay|salary|sal|amount|amt|wages|transfer|credit|paid)|take.?home|net payable|amount payable|\bin.?hand\b|amount credited|credited to (your )?bank|salary credited/.test(l)) return { type: "total", which: "net" };
   // Unpaid leave shown as a deduction lowers this month's salary; it isn't a deduction from pay.
-  if (/loss of pay|\blop\b|leave without pay|\blwp\b|unpaid leave|absent/.test(l)) return { type: "lop" };
+  if (!allowance && /loss of pay|\blop\b|leave without pay|\blwp\b|unpaid leave|absent/.test(l)) return { type: "lop" };
   if (/total deductions?|gross deductions?|^less:?\s*deductions?$|deductions? total/.test(l)) return { type: "total", which: "deductions" };
   if (/^(gross|total)\b.*\b(earnings?|salary|pay|emoluments)\b|^gross$|^total gross$|^gross total$|^total earnings?$|^gross (amount|earned)$/.test(l))
     return { type: "total", which: "gross" };
@@ -242,6 +357,7 @@ export function classify(label: string): Kind | null {
   if (/provident|\bepf\b|\bpf\b|\bgpf\b/.test(l)) return { type: "deduction", key: "pf" };
   if (/\besic?\b|state insurance/.test(l)) return { type: "deduction", key: "esic" };
   if (
+    !allowance &&
     /labour welfare|\blwf\b|loan|advance|recovery|deduction|\bnps\b|canteen|insurance|mediclaim|premium|\bgmc\b|\bgpa\b|\bgtl\b|donation|charity|late (coming|mark|arrival)|\bemi\b|\bcghs\b|\bcgegis\b|\bgis\b|licen[cs]e fee|water charges|electricity|\bhba\b|house building|society|union|subscription|\bfine\b|penalty|cafeteria|club/.test(
       l,
     )
@@ -253,13 +369,13 @@ export function classify(label: string): Kind | null {
   if (/house rent|\bhra\b/.test(l)) return { type: "earning", key: "hra" };
   if (/fuel|petrol|vehicle|car (allowance|maintenance)|conveyance/.test(l)) return { type: "earning", key: "fuel" };
   if (/phone|mobile|telephone|internet|broadband|communication/.test(l)) return { type: "earning", key: "phone" };
-  if (/special|flexi|flexible|personal allowance/.test(l)) return { type: "earning", key: "special" };
+  if (/special|flexi|flexible|personal (allowance|pay)|\bfbp\b|choice pay/.test(l)) return { type: "earning", key: "special" };
   if (/\blta\b|leave travel/.test(l)) return { type: "earning", key: "other" };
   // Other allowances the catalogue knows (meal coupons, CCA, gym…), even without the word "allowance".
   const kind = earningKind(l);
   if (kind) return { type: "earning", key: kind.perk === "fuel" ? "fuel" : kind.perk === "phone" || kind.perk === "internet" ? "phone" : "other" };
   if (
-    /allowance|bonus|incentive|overtime|arrears?|\blta\b|leave travel|variable|commission|reimbursement|award|reward|buyout|encashment|retention|stipend|honorarium|ex.?gratia|gratuity|notice (period )?pay|joining|relocation|referral|shift|\bwages?\b|salary|\bother (earnings?|pay)\b|\ballow\b|\bspl\.? ?all\b|\battire\b|\bbase pay\b|\bfixed pay\b|consolidated pay|\bproject pay\b/.test(
+    /allowance|subsidy|per diem|differential pay|top.?up pay|bonus|incentive|overtime|arrears?|\blta\b|leave travel|variable|commission|reimbursement|award|reward|buyout|encashment|retention|stipend|honorarium|ex.?gratia|gratuity|notice (period )?pay|joining|relocation|referral|shift|\bwages?\b|salary|\bother (earnings?|pay)\b|\ballow\b|\bspl\.? ?all\b|\battire\b|\bbase pay\b|\bfixed pay\b|consolidated pay|\bproject pay\b/.test(
       l,
     )
   )
@@ -398,7 +514,7 @@ const WORKSHEET_HEADING =
 /** "none": the employer's own contributions, which never touch the employee's pay. */
 type Section = "earn" | "ded" | "reimb" | "none" | "any";
 const sectionOf = (s: string): Section | null => {
-  const t = tidyLabel(s).toLowerCase();
+  const t = plainLabel(tidyLabel(s)).toLowerCase();
   if (/employer/.test(t) && /contribution/.test(t)) return "none";
   if (/\bdeductions?\b|recover(y|ies)|\bcontributions?\b|^(statutory )?taxes\b/.test(t)) return "ded";
   if (/reimburs/.test(t)) return "reimb";
@@ -407,7 +523,8 @@ const sectionOf = (s: string): Section | null => {
   return null;
 };
 type ColKind = "actual" | "rate" | "arrears" | "ytd" | "total";
-const colOf = (s: string): ColKind | null => {
+const colOf = (raw: string): ColKind | null => {
+  const s = DEVANAGARI.test(raw) ? plainLabel(raw) : raw;
   if (/arrear/i.test(s)) return "arrears";
   if (/\bytd\b|year to date|cumulative|up ?to|till date|progressive|to date/i.test(s)) return "ytd";
   if (/\brate\b|standard|fixed|full month|entitle|master|monthly ctc|gross rate/i.test(s)) return "rate";
@@ -468,6 +585,22 @@ export function regularMonthly(slip: Pick<PayslipRead, "earnings">): number {
   return slip.earnings.filter((e) => !e.taxFree && !e.oneOff).reduce((t, e) => t + (e.full ?? e.amount), 0);
 }
 
+/** The one smallest set of amounts that adds up to `total` (to the rupee). Null when none does, or when two different sets do. */
+export function sumTo(amounts: number[], total: number): number[] | null {
+  const n = Math.min(amounts.length, 12);
+  let best: number[] | null = null;
+  let tie = false;
+  for (let mask = 1; mask < 1 << n; mask++) {
+    const pick: number[] = [];
+    let sum = 0;
+    for (let i = 0; i < n; i++) if (mask & (1 << i)) { pick.push(i); sum += amounts[i]; }
+    if (Math.abs(sum - total) > 1 || (best && pick.length > best.length)) continue;
+    tie = best !== null && pick.length === best.length;
+    best = pick;
+  }
+  return tie ? null : best;
+}
+
 /** Reads a payslip from positioned text. Throws PayslipError when it can't find the pay lines. */
 export function readPayslip(items: TextItem[]): PayslipRead {
   const rows = toRows(items);
@@ -480,6 +613,10 @@ export function readPayslip(items: TextItem[]): PayslipRead {
   const details: Partial<Record<"name" | "designation" | "location" | "joined" | "employer", string>> = {};
   const days: Partial<Record<"paid" | "month" | "lop", number>> = {};
   const skipped: string[] = [];
+  // Lines with an amount that no rule knows, and where they came among the earnings.
+  /** Deductions named only by their words, with no table heading to say so. */
+  const untitled = new Set<SlipLine<DedKey>>();
+  const unknown: { label: string; amount: number; full?: number; at: number }[] = [];
   const npsLines: number[] = [];
   const prev: { employer: string | null; gross: number; tds: number; pt: number } = { employer: null, gross: 0, tds: 0, pt: 0 };
   let tds: number | null = null;
@@ -555,7 +692,7 @@ export function readPayslip(items: TextItem[]): PayslipRead {
       // A pay line: a text label, then its amount. A small number before the amount ("30" days or units)
       // is a units column, so the last number in the run is the amount.
       // A lone ":" between a label and its amount ("Basic Salary : 14,020") is skipped over.
-      if (worksheet || parseAmount(cell.str) !== null || !/[a-z]/i.test(cell.str)) return;
+      if (worksheet || parseAmount(cell.str) !== null || !/\p{L}/u.test(cell.str)) return;
       const runCells: Cell[] = [];
       for (let j = cells[i + 1]?.str === ":" ? i + 2 : i + 1; j < cells.length; j++) {
         if (parseAmount(cells[j].str) === null) break;
@@ -614,7 +751,8 @@ export function readPayslip(items: TextItem[]): PayslipRead {
       // "Tax Payable", "Net Tax" or "Income Tax u/s 115BAC" listed as a deduction is this month's tax, unless it says annual or to date.
       else if (side === "ded" && kind?.type === "skip" && DEDUCTED_TAX.test(label.toLowerCase()) && !/annual|yearly|ytd|till|to date|so far|project|taxable|total income|employer|balance/i.test(label)) kind = { type: "tds" };
       if (!kind) {
-        skipped.push(label);
+        if (amount > 0) unknown.push({ label, amount, ...(full !== undefined ? { full } : {}), at: earnings.length });
+        else skipped.push(label);
         return;
       }
       switch (kind.type) {
@@ -637,7 +775,11 @@ export function readPayslip(items: TextItem[]): PayslipRead {
           lop += amount;
           break;
         case "deduction":
-          if (amount) deductions.push({ key: kind.key, label, amount });
+          if (amount) {
+            const line = { key: kind.key, label, amount };
+            deductions.push(line);
+            if (side === "any" && kind.key === "other") untitled.add(line);
+          }
           break;
         case "tds":
           tds = (tds ?? 0) + amount;
@@ -654,6 +796,38 @@ export function readPayslip(items: TextItem[]): PayslipRead {
       }
     });
   });
+
+  // The slip's own totals say what a line we don't know is: if the pay lines fall short of the gross by exactly its
+  // amount, it is pay (a new allowance); if the deductions fall short, it was taken off.
+  const paidSum = () => earnings.reduce((t, e) => t + e.amount, 0);
+  const takenSum = () => deductions.reduce((t, d) => t + d.amount, 0) + (tds ?? 0) + lop;
+  const claim = (pool: { label: string; amount: number }[], gap: number) => {
+    const hit = gap > 1 ? sumTo(pool.map((u) => u.amount), gap) : null;
+    return hit ? hit.map((i) => pool[i]) : [];
+  };
+  const asPay = (u: (typeof unknown)[number], shift: number) => {
+    const oneOff = ONE_OFF.test(u.label);
+    earnings.splice(u.at + shift, 0, { key: "other", label: u.label, amount: u.amount, ...(oneOff ? { oneOff: true } : u.full !== undefined ? { full: u.full } : {}), ...(/reimburs/i.test(u.label) ? { taxFree: true } : {}) });
+  };
+  const payGap = totals.gross !== undefined ? totals.gross - paidSum() : totals.net !== undefined ? totals.net - (paidSum() - takenSum()) : 0;
+  let isPay = claim(unknown, payGap);
+  // "Club Membership" with no table heading reads as a deduction; the totals can show it was pay.
+  if (!isPay.length && payGap > 1) {
+    const soft = deductions.filter((d) => untitled.has(d) && !/recover|deduct|loan|advance|\bemi\b/i.test(d.label));
+    const all = claim([...unknown, ...soft], payGap);
+    for (const d of soft.filter((x) => all.includes(x))) {
+      deductions.splice(deductions.indexOf(d), 1);
+      unknown.push({ label: d.label, amount: d.amount, at: earnings.length });
+    }
+    isPay = unknown.filter((u) => all.some((a) => a.label === u.label && a.amount === u.amount));
+  }
+  unknown.filter((u) => isPay.includes(u)).forEach(asPay);
+  const left = unknown.filter((u) => !isPay.includes(u));
+  const cutGap = totals.deductions !== undefined ? totals.deductions - takenSum() : totals.net !== undefined ? paidSum() - takenSum() - totals.net : 0;
+  const isCut = claim(left, cutGap);
+  for (const u of isCut) deductions.push({ key: "other", label: u.label, amount: u.amount });
+  if (isCut.length) unknownDed = true;
+  skipped.push(...left.filter((u) => !isCut.includes(u)).map((u) => u.label));
 
   const warnings: string[] = [];
   if (!earnings.some((e) => e.key === "basic")) {

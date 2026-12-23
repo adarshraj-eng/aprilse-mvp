@@ -1,9 +1,11 @@
 // Allowance buckets: what part of the salary could be spent tax-free through SmartPerks each month,
 // made from the uploaded payslip. Spends are made up in this demo (Phase 2 needs SalarySe's payment data).
+import { earningKind, type Perk } from "./allowances";
 import { rupees } from "./format";
 import type { PayslipRead } from "./payslip";
 import { regularEarnings, type Persona } from "./personas";
-import { perksOption, salaryTax } from "./tax";
+import { MEALS_MAX, perkLines, perksFor } from "./smartperks";
+import { salaryTax } from "./tax";
 import { monthsSoFar } from "./year";
 
 type Words = { en: string; hi: string };
@@ -35,22 +37,10 @@ const SUGGESTED_LABEL: Record<BucketKey, Words> = {
   fuel: { en: "Fuel and travel", hi: "ईंधन और सफ़र" },
   meals: { en: "Meals", hi: "खाना" },
 };
-/** The most meals can be tax-free in a month: ₹200 a meal, two meals a working day, 22 days (Rule 15, 2026). */
-export const MEALS_MAX = 200 * 2 * 22;
-/** Split for suggested buckets: phone and internet first, then fuel and travel, the rest meals. AprilSe's assumption, not SalarySe's defaults. */
-const SUGGESTED_SPLIT: [BucketKey, number][] = [
-  ["phone", 1_000],
-  ["fuel", 2_000],
-  ["meals", MEALS_MAX],
-];
+/** Suggested buckets fill in this order; internet shares the phone bucket. AprilSe's assumption, not SalarySe's defaults. */
+const FILL_ORDER: [BucketKey, Perk[]][] = [["phone", ["phone", "internet"]], ["fuel", ["fuel"]], ["meals", ["meals"]]];
 
 const sum = (bs: Bucket[]) => bs.reduce((t, b) => t + b.monthly, 0);
-
-/** Monthly pay in the special or other allowance at salary g: the part an employer can restructure into SmartPerks. */
-function flexibleAt(p: Persona, g: number): number {
-  const now = regularEarnings(p).filter((e) => e.key === "special" || e.key === "other").reduce((t, e) => t + e.amount, 0);
-  return p.annualGross ? Math.floor((now * g) / p.annualGross) : 0;
-}
 
 /** Categories already paid back tax-free on the payslip (a fuel or phone reimbursement): nothing to add there. */
 function reimbursed(p: Persona): Set<BucketKey> {
@@ -65,17 +55,19 @@ function reimbursed(p: Persona): Set<BucketKey> {
 }
 
 function plan(p: Persona, g: number, have: Bucket[]) {
-  const extra = perksOption({ grossSalary: g, exemptReimbursements: sum(have) * 12 });
-  let room = extra ? Math.min(Math.round(extra.amount / 12), flexibleAt(p, g)) : 0;
-  const added: Bucket[] = [];
-  for (const [key, cap] of SUGGESTED_SPLIT) {
-    if (room <= 0) break;
-    if (have.some((b) => b.key === key) || reimbursed(p).has(key)) continue;
-    const monthly = Math.min(cap, room);
-    added.push({ key, label: SUGGESTED_LABEL[key], monthly, fromSlip: false });
-    room -= monthly;
+  // The same categories and amounts as For you, added until SmartPerks has done all it can for the tax.
+  const lines = perkLines(p, g).filter((l) => !l.onSlip);
+  let need = Math.ceil((perksFor(p, g)?.amount ?? 0) / 12) - sum(have);
+  const buckets = [...have];
+  for (const [key, perks] of FILL_ORDER) {
+    const monthly = lines.filter((l) => perks.includes(l.perk)).reduce((t, l) => t + l.monthly, 0);
+    if (need <= 0) break;
+    if (!monthly || reimbursed(p).has(key)) continue;
+    const i = buckets.findIndex((b) => b.key === key);
+    if (i >= 0) buckets[i] = { ...buckets[i], label: SUGGESTED_LABEL[key], monthly: buckets[i].monthly + monthly };
+    else buckets.push({ key, label: SUGGESTED_LABEL[key], monthly, fromSlip: false });
+    need -= monthly;
   }
-  const buckets = [...have, ...added];
   if (!buckets.length) return null;
   const monthly = sum(buckets);
   return {
@@ -98,6 +90,9 @@ export function bucketsFor(p: Persona): BucketPlan {
     const key: BucketKey = a.label === "Fuel" ? "fuel" : "phone";
     return { key, label: SLIP_LABEL[key], monthly: a.monthly, fromSlip: true };
   });
+  // A meal allowance on the payslip is a bucket too, up to what the tax rules allow.
+  const meals = regularEarnings(p).filter((e) => earningKind(e.label)?.perk === "meals").reduce((t, e) => t + e.amount, 0);
+  if (meals > 0) have.push({ key: "meals", label: SLIP_LABEL.meals, monthly: Math.min(Math.round(meals), MEALS_MAX), fromSlip: true });
   const now = plan(p, p.annualGross, have);
   return now ? { kind: have.length ? "slip" : "suggested", ...now } : { kind: "none", why: "no-room" };
 }

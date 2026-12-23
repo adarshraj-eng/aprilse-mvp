@@ -4,10 +4,11 @@
 import type { IconName } from "@/components/Icon";
 import { topicOf } from "./answers";
 import { bucketsFor } from "./buckets";
+import { foundBuckets } from "./found";
 import { paydaySummary, type Screen } from "./payday";
 import type { Persona } from "./personas";
 
-export const PLACE_IDS = ["payslip", "tax-check", "fix-tax", "perks", "nps", "regime", "buckets", "raise", "switch", "leaving", "passport", "year", "products", "rules", "ca"] as const;
+export const PLACE_IDS = ["payslip", "tax-check", "fix-tax", "perks", "nps", "regime", "buckets", "raise", "switch", "leaving", "passport", "year", "products", "ca"] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 type W = { en: string; hi: string };
 export type Place = {
@@ -35,7 +36,6 @@ export const PLACES: Record<PlaceId, Place> = {
   passport: { id: "passport", screen: "passport", icon: "passport", title: { en: "Tax Passport", hi: "टैक्स पासपोर्ट" }, sub: { en: "Pay and tax to hand a new employer", hi: "नई कंपनी को देने के लिए सैलरी और टैक्स" } },
   year: { id: "year", screen: "year", icon: "calendar", title: { en: "Your year so far", hi: "आपका साल अब तक" }, sub: { en: "Tax cut against tax due", hi: "कटा टैक्स और बनता टैक्स" } },
   products: { id: "products", screen: "foryou", icon: "gift", title: { en: "For you", hi: "आपके लिए" }, sub: { en: "Ways to keep more of your pay", hi: "ज़्यादा बचाने के तरीके" } },
-  rules: { id: "rules", screen: "rules", icon: "doc", title: { en: "Rulebook", hi: "नियम" }, sub: { en: "The law behind the numbers", hi: "आँकड़ों के पीछे का क़ानून" } },
   ca: { id: "ca", screen: "ca", icon: "shield", title: { en: "Talk to a CA", hi: "CA से बात करें" }, sub: { en: "Shared only if you say yes", hi: "आपकी हाँ पर ही साझा" } },
 };
 
@@ -44,7 +44,7 @@ export const isPlaceId = (v: unknown): v is PlaceId => typeof v === "string" && 
 /** Whether a place has something to show for this payslip. */
 export function placeFits(p: Persona, id: PlaceId): boolean {
   if (id === "fix-tax") return paydaySummary(p).tds.status === "wrongly-cut";
-  if (id === "buckets") return bucketsFor(p).kind !== "none";
+  if (id === "buckets") return bucketsFor(p).kind !== "none" || foundBuckets(p).length > 0;
   return true;
 }
 
@@ -80,7 +80,6 @@ const BY_WORDS: [RegExp, PlaceId[]][] = [
   [/resign|quit|leav(e|ing) (my|this|the) (job|company)|notice period|final settlement|full and final|\bf\s?&\s?f\b|\bfnf\b|gratuity|last working day|नौकरी छोड़|इस्तीफ|नोटिस पीरियड|ग्रेच्युटी/i, ["leaving", "passport"]],
   [/passport|पासपोर्ट/i, ["passport"]],
   [/capital gain|sold (shares|a house|property|stocks)|tax notice|income tax notice|\bnri\b|foreign income|freelanc|scrutiny|speak to (a|an) (ca|expert)|talk to (a|an) ca|need a ca|टैक्स नोटिस|CA से/i, ["ca"]],
-  [/which (section|law|rule)|what (section|law|rule)|legal basis|under which|section \d|कौन सी धारा|किस नियम/i, ["rules"]],
   [/fixed deposit|\bfd\b|credit card|insta ?cash/i, ["products"]],
 ];
 
@@ -104,16 +103,14 @@ export function placesFor(p: Persona, question: string, topic?: string, fromAi: 
 }
 
 /** What the AI is told about places and tappable follow-ups. */
-export const TRAILER_RULE = `- After your answer, add three last lines, always in this exact form, with the words NEXT, SHOW and RULES in English:
+export const TRAILER_RULE = `- After your answer, add two last lines, always in this exact form, with the words NEXT and SHOW in English:
 NEXT: up to three things the employee could tap next, separated by |. Each is under 8 words, in the answer's language, written as the employee would say it. If their question was unclear, ask one short question in your answer and put its likely answers here. No rupee amounts unless they are in FACTS.
-SHOW: up to two of these ids, separated by |, that show in the app what you just explained, or the word none: payslip (every line explained), tax-check (tax that should be cut and was cut), fix-tax (note to HR for tax cut by mistake), perks (SmartPerks), nps (compare SmartPerks and NPS), regime (old or new regime), buckets (allowance buckets), raise (plan a raise), switch (changed jobs this year), leaving (final settlement), passport (Tax Passport), year (the tax year so far), rules (the tax rulebook), ca (talk to a CA). For a question that has nothing to do with pay or tax, use none.
-RULES: up to two ids from the RULEBOOK (the words in square brackets) whose rule your answer relies on, separated by |, or the word none.`;
+SHOW: up to two of these ids, separated by |, that show in the app what you just explained, or the word none: payslip (every line explained), tax-check (tax that should be cut and was cut), fix-tax (note to HR for tax cut by mistake), perks (SmartPerks), nps (compare SmartPerks and NPS), regime (old or new regime), buckets (allowance buckets), raise (plan a raise), switch (changed jobs this year), leaving (final settlement), passport (Tax Passport), year (the tax year so far), ca (talk to a CA). For a question that has nothing to do with pay or tax, use none.`;
 
-/** Splits the AI's reply into the answer, the follow-ups to tap, the places to show and the rules used. Anything odd is dropped. */
-export function splitTrailer(raw: string): { text: string; options: string[]; places: PlaceId[]; rules: string[] } {
+/** Splits the AI's reply into the answer, the follow-ups to tap and the places to show. Anything odd is dropped. */
+export function splitTrailer(raw: string): { text: string; options: string[]; places: PlaceId[] } {
   const next = raw.match(/^[\s*_-]*NEXT\s*[*_]*:\s*(.*)$/im)?.[1] ?? "";
   const show = raw.match(/^[\s*_-]*SHOW\s*[*_]*:\s*(.*)$/im)?.[1] ?? "";
-  const used = raw.match(/^[\s*_-]*RULES\s*[*_]*:\s*(.*)$/im)?.[1] ?? "";
   const text = raw
     .split("\n")
     .filter((l) => !/^[\s*_-]*(NEXT|SHOW|RULES)\s*[*_]*:/i.test(l))
@@ -128,6 +125,5 @@ export function splitTrailer(raw: string): { text: string; options: string[]; pl
     ),
   ].slice(0, 3);
   const places = show.split(/[|,]/).map((s) => s.trim().toLowerCase()).filter(isPlaceId).slice(0, 2);
-  const rules = used.split(/[|,]/).map((s) => s.replace(/[[\]*\s]/g, "").toLowerCase()).filter((s) => /^[a-z0-9-]{3,40}$/.test(s) && s !== "none");
-  return { text, options, places: [...new Set(places)], rules: [...new Set(rules)].slice(0, 2) };
+  return { text, options, places: [...new Set(places)] };
 }

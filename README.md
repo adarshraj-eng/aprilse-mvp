@@ -47,6 +47,9 @@ Without a key, every answer falls back to the pre-written explanations. `/api/he
 | `lib/payslip.ts`, `lib/payslip-pdf.ts` | Payslip reader (positioned text from PDFs) |
 | `lib/read-file.ts`, `lib/payslip-many.ts`, `lib/docx.ts` | Any file: PDF, Word, photo; splitting months |
 | `lib/ai-read.ts`, `app/api/read` | AI reading of photos, scans and unusual layouts |
+| `lib/labels.ts`, `lib/found.ts` | Spells out shortened allowance names; makes a bucket for any new allowance |
+| `lib/smartperks.ts` | What SmartPerks can save: one figure for every screen |
+| `lib/rulebook.ts` | 60 sourced tax rules behind Ask (no screen of its own) |
 | `lib/year.ts` | Year so far across months |
 | `lib/payday.ts` | Tax check and the one suggested step |
 | `lib/facts.ts`, `lib/ai.ts`, `app/api/*` | AI facts, number check, Gemini routes |

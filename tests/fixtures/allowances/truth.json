@@ -1,0 +1,324 @@
+{
+ "a01-short-forms.pdf": {
+  "earnings": [
+   [
+    "BASIC",
+    60000
+   ],
+   [
+    "H.R.A.",
+    24000
+   ],
+   [
+    "CONV ALLW",
+    1600
+   ],
+   [
+    "MOB. ALLW",
+    900
+   ],
+   [
+    "SPL. ALL",
+    31000
+   ],
+   [
+    "PET CARE ALLW",
+    2500
+   ],
+   [
+    "WFH ALLW",
+    3000
+   ]
+  ],
+  "gross": 123000,
+  "net": 106500,
+  "tds": 9100,
+  "buckets": {
+   "Pet care*": 2500,
+   "WFH*": 3000
+  }
+ },
+ "a02-no-headings.pdf": {
+  "earnings": [
+   [
+    "Basic Pay",
+    60000
+   ],
+   [
+    "HRA",
+    24000
+   ],
+   [
+    "Special Allowance",
+    31000
+   ],
+   [
+    "Elder Care",
+    4000
+   ],
+   [
+    "FASTag",
+    1200
+   ],
+   [
+    "Club Membership",
+    2300
+   ]
+  ],
+  "gross": 122500,
+  "net": 106000,
+  "tds": 9100,
+  "buckets": {
+   "Elder care*": 4000,
+   "FAS tag*": 1200,
+   "Club membership*": 2300
+  }
+ },
+ "a03-wrapped-middle.pdf": {
+  "earnings": [
+   [
+    "Basic Salary",
+    60000
+   ],
+   [
+    "House Rent Allowance",
+    24000
+   ],
+   [
+    "Special Allowance",
+    31000
+   ],
+   [
+    "Mental Wellness Support Allowance",
+    1500
+   ],
+   [
+    "Childcare and Creche Allowance",
+    6000
+   ]
+  ],
+  "gross": 122500,
+  "net": 106000,
+  "tds": 9100,
+  "buckets": {
+   "Mental wellness support*": 1500,
+   "Childcare and creche*": 6000
+  }
+ },
+ "a04-wrapped-top.pdf": {
+  "earnings": [
+   [
+    "Basic Salary",
+    60000
+   ],
+   [
+    "House Rent Allowance",
+    24000
+   ],
+   [
+    "Special Allowance",
+    31000
+   ],
+   [
+    "Musical Instrument Allowance",
+    1500
+   ],
+   [
+    "Electric Vehicle Charging Allowance",
+    2000
+   ]
+  ],
+  "gross": 118500,
+  "net": 102000,
+  "tds": 9100,
+  "buckets": {
+   "Musical instrument*": 1500
+  }
+ },
+ "a05-wrapped-bottom.pdf": {
+  "earnings": [
+   [
+    "Basic Salary",
+    60000
+   ],
+   [
+    "House Rent Allowance",
+    24000
+   ],
+   [
+    "Special Allowance",
+    31000
+   ],
+   [
+    "Soft Furnishing Allowance",
+    1700
+   ],
+   [
+    "Pet Insurance Allowance",
+    900
+   ]
+  ],
+  "gross": 117600,
+  "net": 101100,
+  "tds": 9100,
+  "buckets": {
+   "Soft furnishing*": 1700,
+   "Pet insurance*": 900
+  }
+ },
+ "a06-codes-ytd.pdf": {
+  "earnings": [
+   [
+    "1000 Basic",
+    60000
+   ],
+   [
+    "1010 HRA",
+    24000
+   ],
+   [
+    "1020 Spl Allowance",
+    31000
+   ],
+   [
+    "1105 Hobby Allce",
+    1100
+   ],
+   [
+    "E204 - OTT Subscription Allw",
+    700
+   ]
+  ],
+  "gross": 116800,
+  "net": 100300,
+  "tds": 9100,
+  "buckets": {
+   "Hobby*": 1100,
+   "OTT subscription*": 700
+  }
+ },
+ "a07-hindi.pdf": {
+  "earnings": [
+   [
+    "मूल वेतन",
+    60000
+   ],
+   [
+    "मकान किराया भत्ता",
+    24000
+   ],
+   [
+    "विशेष भत्ता",
+    31000
+   ],
+   [
+    "धुलाई भत्ता",
+    800
+   ],
+   [
+    "पालतू देखभाल भत्ता",
+    1500
+   ]
+  ],
+  "gross": 117300,
+  "net": 100800,
+  "tds": 9100,
+  "buckets": {
+   "Washing allowance": 800,
+   "पालतू देखभाल*": 1500
+  }
+ },
+ "a08-run-together.pdf": {
+  "earnings": [
+   [
+    "BasicPay",
+    60000
+   ],
+   [
+    "HouseRentAllowance",
+    24000
+   ],
+   [
+    "Special_Allowance",
+    31000
+   ],
+   [
+    "PetCareAllowance",
+    1400
+   ],
+   [
+    "HOME-OFFICE-ALLOWANCE",
+    2600
+   ]
+  ],
+  "gross": 119000,
+  "net": 102500,
+  "tds": 9100,
+  "buckets": {
+   "Pet care*": 1400,
+   "Home office*": 2600
+  }
+ },
+ "a09-net-only.pdf": {
+  "earnings": [
+   [
+    "Basic Pay",
+    60000
+   ],
+   [
+    "HRA",
+    24000
+   ],
+   [
+    "Special Allowance",
+    31000
+   ],
+   [
+    "Carpool",
+    1800
+   ],
+   [
+    "Study Leave Support",
+    2200
+   ]
+  ],
+  "gross": 119000,
+  "net": 102500,
+  "tds": 9100,
+  "buckets": {
+   "Carpool*": 1800,
+   "Study leave support*": 2200
+  }
+ },
+ "a10-unpaid-days.pdf": {
+  "earnings": [
+   [
+    "Basic Salary",
+    54000
+   ],
+   [
+    "House Rent Allowance",
+    21600
+   ],
+   [
+    "Special Allowance",
+    27900
+   ],
+   [
+    "Gardening Allowance",
+    1800
+   ],
+   [
+    "Other Allowance (Creche)",
+    4500
+   ]
+  ],
+  "gross": 109800,
+  "net": 93300,
+  "tds": 9100,
+  "buckets": {
+   "Gardening*": 2000,
+   "Creche*": 5000
+  }
+ }
+}

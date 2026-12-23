@@ -2,6 +2,7 @@
 import { hrTdsText } from "@/lib/explain";
 import type { BucketPlan, Spent } from "@/lib/buckets";
 import { lakhs, rupees } from "@/lib/format";
+import { foundBuckets } from "@/lib/found";
 import { annualBills, type PaydaySummary, type Screen } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
 import { salaryTax } from "@/lib/tax";
@@ -51,6 +52,7 @@ export function Save({
   const raise = persona.raise;
   const isToday = salary === today;
   const allowances = annualBills(persona);
+  const found = foundBuckets(persona);
   const tax = salaryTax({ grossSalary: salary }).total;
   const wrongTds = isToday && summary.tds.status === "wrongly-cut";
   const cut = summary.tds.actualMonthly;
@@ -167,12 +169,12 @@ export function Save({
         </section>
       )}
 
-      {buckets && buckets.kind !== "none" && (
+      {buckets && (buckets.kind !== "none" || found.length > 0) && (
         <details className="more">
           <summary>
             <span id="buckets">{t("Allowance buckets", "भत्ता बकेट")}</span>
           </summary>
-          <Buckets plan={buckets} spent={spent} month={persona.month} soFar={soFar} oldRegime={persona.regime === "old"} lang={lang} onSpent={onSpent} />
+          <Buckets plan={buckets} spent={spent} month={persona.month} soFar={soFar} found={found} oldRegime={persona.regime === "old"} lang={lang} onSpent={onSpent} />
         </details>
       )}
 

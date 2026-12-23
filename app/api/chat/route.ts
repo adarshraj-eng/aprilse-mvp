@@ -13,7 +13,7 @@ import {
 } from "@/lib/api-types";
 import { buildFacts, replyUnknownAmounts, whatIfFacts } from "@/lib/facts";
 import { placesFor, splitTrailer } from "@/lib/places";
-import { refOf, ruleById, ruleFacts, rulesFor } from "@/lib/rulebook";
+import { ruleFacts, rulesFor } from "@/lib/rulebook";
 
 export const maxDuration = 30;
 
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
   const files = attachments.length;
   // Where in the app to see this, for the pre-written answers; the AI can add its own picks.
   const places = placesFor(persona, question, chipId);
-  // The rules that match the question: the AI reads them first, and names the ones it used.
+  // The rules that match the question: the AI reads them first.
   const matched = rulesFor(question);
   // The pre-written answer. With files, it says plainly that reading them needs live AI.
   const fallback = (reason: FallbackReason) =>
@@ -135,10 +135,8 @@ Your last answer used rupee amounts AprilSe can't check (${unknown.map((n) => `â
   if (!said.text) return fallback("blocked");
   // A follow-up may only name amounts AprilSe can check, like the answer itself.
   const options = said.options.filter((o) => !replyUnknownAmounts(o, { facts, userWords }).length);
-  // Only rules that exist can be named.
-  const rules = said.rules.map(ruleById).filter((r) => r !== null).map(refOf);
-  const show = placesFor(persona, question, chipId, said.places).filter((id) => id !== "rules" || !rules.length); // the named rules already open the rulebook
-  const extra = { ...(options.length ? { options } : {}), ...(show.length ? { places: show } : {}), ...(rules.length ? { rules } : {}) };
+  const show = placesFor(persona, question, chipId, said.places);
+  const extra = { ...(options.length ? { options } : {}), ...(show.length ? { places: show } : {}) };
   cacheSet(cacheKey, said.text, result.sources, extra);
   return NextResponse.json<AiReply>({ reply: said.text, source: "ai", ...(result.sources.length ? { sources: result.sources } : {}), ...extra });
 }

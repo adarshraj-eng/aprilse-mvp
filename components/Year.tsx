@@ -9,7 +9,7 @@ import { RULES } from "@/lib/tax";
 import type { YearSoFar } from "@/lib/year";
 import { YearCard } from "./Review";
 import { fill } from "./motion";
-import { RuleLink, pick } from "./ui";
+import { pick } from "./ui";
 
 const SHORT = [
   ["Apr", "अप्रै"],
@@ -110,7 +110,6 @@ export function Year({
             <b>{rupees(year.tdsCut)}</b>
           </div>
           <YearCard year={year} lang={lang} />
-          <RuleLink id="tds-average-rate" lang={lang} />
         </section>
       ) : (
         <p className="muted small">{t("Add another month and AprilSe checks the tax cut across the year, not just this month.", "एक और महीना जोड़ें, और AprilSe सिर्फ़ इस महीने की नहीं, पूरे साल की टैक्स कटौती जाँचेगा।")}</p>

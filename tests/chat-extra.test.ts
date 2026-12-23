@@ -190,7 +190,7 @@ describe("chat route: search, sources, attachments and languages", () => {
     generateContent.mockResolvedValueOnce(reply("File by 31 July. Filing late costs a fee of ₹5,000.\nNEXT: How do I file? | Talk to a CA\nSHOW: none\nRULES: late-revised-updated"));
     const j = await (await chat(ask("When is the ITR due and what if I'm late?"))).json();
     expect(j).toMatchObject({ source: "ai", reply: "File by 31 July. Filing late costs a fee of ₹5,000.", options: ["How do I file?", "Talk to a CA"] });
-    expect(j.rules.map((r: { id: string }) => r.id)).toEqual(["late-revised-updated"]);
+    expect(j).not.toHaveProperty("rules"); // the rulebook stays behind the answer
     const sys = String(calls()[0].config.systemInstruction);
     expect(sys).toContain("[late-revised-updated]");
     expect(sys).not.toContain("check it with Google Search");
@@ -373,6 +373,13 @@ describe("sentence case in the chat", () => {
     closeCa: () => {},
     reset: () => {},
     ...over,
+  });
+
+  it("an answer naming a place this version doesn't have still shows, with the places it knows", () => {
+    const messages = [{ role: "assistant", text: "See the regime check.", source: "ai", places: ["rules", "regime"] }] as unknown as Ask["messages"];
+    const t = text(renderToStaticMarkup(createElement(Chat, { persona: riya, lang: "en", inputId: "t", onOpen: () => {}, ask: fakeAsk({ messages }) })));
+    expect(t).toContain("See the regime check.");
+    expect(t).toContain("Old or new regime");
   });
 
   it("the chat: Ask AprilSe, Talk to a CA, the attach button, and sources under an AI answer", () => {

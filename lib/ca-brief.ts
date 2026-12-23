@@ -5,7 +5,8 @@ import { lakhs, rupees } from "./format";
 import { annualBills, type PaydaySummary } from "./payday";
 import type { Lang, Persona } from "./personas";
 import { compareRegimes } from "./regime";
-import { RULES, ZERO_TAX_GROSS, npsCheck, perksOption, raiseImpact, salaryTax } from "./tax";
+import { perksFor } from "./smartperks";
+import { RULES, ZERO_TAX_GROSS, npsCheck, raiseImpact, salaryTax } from "./tax";
 
 type W = { en: string; hi: string };
 
@@ -248,7 +249,7 @@ export function caBrief(p: Persona, s: PaydaySummary, input: BriefInput): CaBrie
     const bills = annualBills(p);
     const perks = bills
       ? { amount: bills, tax: salaryTax({ grossSalary: gross, exemptReimbursements: bills }).total }
-      : perksOption({ grossSalary: gross });
+      : perksFor(p, gross);
     const nps = npsCheck({
       existingEmployerNps: (p.slip.employerNps ?? 0) * 12,
       grossSalary: gross,

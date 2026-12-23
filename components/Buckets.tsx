@@ -2,7 +2,9 @@
 import { useState } from "react";
 import { DEMO_PAYMENTS, leftIn, pay, type Bucket, type BucketPlan, type Spent } from "@/lib/buckets";
 import { rupees } from "@/lib/format";
+import type { FoundBucket } from "@/lib/found";
 import type { Lang } from "@/lib/personas";
+import { FoundBuckets } from "./FoundBuckets";
 import { Notice, pick } from "./ui";
 import { fill } from "./motion";
 
@@ -84,6 +86,7 @@ export function Buckets({
   spent,
   month,
   soFar,
+  found = [],
   oldRegime = false,
   lang,
   onSpent,
@@ -92,6 +95,8 @@ export function Buckets({
   spent: Spent;
   month: string;
   soFar: SoFar;
+  /** Buckets made from the payslip's other allowances. */
+  found?: FoundBucket[];
   oldRegime?: boolean;
   lang: Lang;
   onSpent: (s: Spent) => void;
@@ -110,6 +115,7 @@ export function Buckets({
             ? t("None needed: your tax is already ₹0, so spending through SmartPerks wouldn't save you anything.", "ज़रूरत नहीं: आपका टैक्स पहले से ₹0 है, इसलिए SmartPerks से खर्च करने पर कुछ नहीं बचेगा।")
             : t("Your payslip has no allowance that could move to SmartPerks. HR can tell you if your pay can be restructured.", "आपकी स्लिप में ऐसा कोई भत्ता नहीं जो SmartPerks में जा सके। HR बता सकता है कि सैलरी का ढाँचा बदल सकता है या नहीं।")}
         </p>
+        <FoundBuckets found={found} hasTax={plan.why !== "zero-tax"} lang={lang} />
       </section>
     );
 
@@ -132,6 +138,7 @@ export function Buckets({
           <Bar key={b.key} b={b} spent={live ? (spent[b.key] ?? 0) : undefined} lang={lang} />
         ))}
       </div>
+      <FoundBuckets found={found} hasTax lang={lang} />
       <p className="small">
         {taxLine(plan, lang)}
         {oldRegime && t(" Your slip says old regime, so the real saving may differ.", " आपकी स्लिप पुरानी व्यवस्था बताती है, इसलिए असली बचत अलग हो सकती है।")}

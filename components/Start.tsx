@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { rupees } from "@/lib/format";
 import { TABS, type TabId } from "@/lib/nav";
@@ -362,17 +361,6 @@ export function Start({ lang, onRead }: { lang: Lang; onRead: (slips: PayslipRea
           )}
         </div>
       </section>
-
-      <Link href="/employer" className="life-banner employer-link">
-        <span className="life-banner-icon" aria-hidden="true">
-          <Icon name="briefcase" size={22} />
-        </span>
-        <span>
-          <b>{t("For employers", "कंपनियों के लिए")}</b>
-          <span className="small">{t("Find tax errors before payroll closes", "पेरोल बंद होने से पहले टैक्स की ग़लतियाँ पकड़ें")}</span>
-        </span>
-        <Icon name="next" />
-      </Link>
 
       <section aria-labelledby="how-title" className="stack">
         <h2 id="how-title" className="section-title">

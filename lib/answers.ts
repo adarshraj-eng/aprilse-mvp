@@ -5,11 +5,13 @@ import { generalAnswer } from "./general";
 import { compareRegimes } from "./regime";
 import { whatIfsIn, type WhatIf } from "./facts";
 import { lakhs, rupees } from "./format";
+import { foundBuckets } from "./found";
 import { payslipExplanation } from "./explain";
 import { annualBasicAt, annualBills, monthlyPay, paydaySummary } from "./payday";
 import type { Lang, Persona } from "./personas";
 import { rulesFor } from "./rulebook";
-import { ZERO_TAX_GROSS, npsCheck, perksOption, raiseImpact, salaryTax } from "./tax";
+import { perksFor } from "./smartperks";
+import { ZERO_TAX_GROSS, npsCheck, raiseImpact, salaryTax } from "./tax";
 
 export type Chip = { id: string; en: string; hi: string };
 
@@ -356,13 +358,18 @@ function answerFor(p: Persona, id: string): Answer | null {
       const g = p.raise?.newAnnualGross ?? p.annualGross;
       const nb = annualBasicAt(p, g);
       const c = npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: g, annualBasic: nb, employerPf: Math.round(nb * 0.12) });
-      const perks = perksOption({ grossSalary: g });
-      if (!perks || c.withoutNps.total === 0)
+      const perks = perksFor(p, g);
+      if (c.withoutNps.total === 0)
         return {
           en: "Your tax is already ₹0, so neither will save tax. SmartPerks can still make everyday spends easier, and NPS is an option for retirement.",
           hi: "आपका टैक्स पहले से ₹0 है, इसलिए किसी से टैक्स नहीं बचेगा। SmartPerks रोज़ के खर्च आसान कर सकता है, और NPS रिटायरमेंट का विकल्प है।",
         };
       const o = c.zeroTax ?? c.max;
+      if (!perks)
+        return {
+          en: `Employer NPS: ${rupees(o.employerNps)} a year takes your tax from ${rupees(c.withoutNps.total)} to ${rupees(o.tax)}, but it mostly stays invested until 60. Your payslip has no flexible pay to move into SmartPerks, so HR would first have to change how your pay is split.`,
+          hi: `कंपनी NPS: साल के ${rupees(o.employerNps)} से टैक्स ${rupees(c.withoutNps.total)} से ${rupees(o.tax)} हो जाता है, पर यह ज़्यादातर 60 साल तक निवेश रहता है। आपकी स्लिप में SmartPerks में डालने लायक लचीला वेतन नहीं है, इसलिए पहले HR को सैलरी का बँटवारा बदलना होगा।`,
+        };
       const opener = p.raise
         ? { en: "After your raise, both work.", hi: "बढ़ी सैलरी के बाद, दोनों काम करते हैं।" }
         : { en: "Both work.", hi: "दोनों काम करते हैं।" };
@@ -736,7 +743,7 @@ function aboutAnswer(p: Persona, id: string): Answer | null {
     }
     case "perks-how": {
       const bills = annualBills(p);
-      const perks = perksOption({ grossSalary: p.annualGross });
+      const perks = perksFor(p, p.annualGross);
       const yours =
         tax === 0
           ? { en: " Your tax is already ₹0, so for now it wouldn't save you anything.", hi: " आपका टैक्स पहले से ₹0 है, इसलिए अभी इससे कुछ नहीं बचेगा।" }
@@ -766,8 +773,14 @@ function aboutAnswer(p: Persona, id: string): Answer | null {
       };
     case "buckets": {
       const b = bucketsFor(p);
+      const found = foundBuckets(p);
+      const named = (lang: "en" | "hi") => found.map((x) => `${x.label[lang]} ${rupees(x.monthly)}`).join(", ");
+      const more = found.length
+        ? { en: ` Your payslip also has: ${named("en")} a month. Each has its own bucket, but it's paid as salary, so no tax saving is counted.`, hi: ` आपकी स्लिप पर ये भी हैं: हर महीने ${named("hi")}। हर एक की अपनी बकेट है, पर यह सैलरी की तरह मिलता है, इसलिए कोई टैक्स बचत नहीं गिनी गई।` }
+        : { en: "", hi: "" };
+      const plus = (a: { en: string; hi: string }) => ({ en: a.en + more.en, hi: a.hi + more.hi });
       if (b.kind === "none")
-        return b.why === "zero-tax"
+        return plus(b.why === "zero-tax"
           ? {
               en: "You don't need any: your tax is already ₹0, so spending through SmartPerks wouldn't save you anything.",
               hi: "आपको इनकी ज़रूरत नहीं: आपका टैक्स पहले से ₹0 है, इसलिए SmartPerks से खर्च करने पर कुछ नहीं बचेगा।",
@@ -775,7 +788,7 @@ function aboutAnswer(p: Persona, id: string): Answer | null {
           : {
               en: "Your payslip has no allowance that could move to SmartPerks. HR can tell you if your pay can be restructured.",
               hi: "आपकी स्लिप में ऐसा कोई भत्ता नहीं जो SmartPerks में जा सके। HR बता सकता है कि सैलरी का ढाँचा बदल सकता है या नहीं।",
-            };
+            });
       const list = (lang: "en" | "hi") => b.buckets.map((x) => `${x.label[lang]} ${rupees(x.monthly)}`).join(", ");
       const lead =
         b.kind === "slip"
@@ -783,14 +796,14 @@ function aboutAnswer(p: Persona, id: string): Answer | null {
           : b.kind === "raise"
             ? { en: `Planned for your raise from ${b.from}:`, hi: `${b.from} से आपकी बढ़ोतरी के लिए:` }
             : { en: "Suggested from your special allowance:", hi: "आपके विशेष भत्ते से सुझाई गई:" };
-      return {
+      return plus({
         en: `${lead.en} ${list("en")} a month. Spend them by UPI in the SalarySe app and SmartPerks makes them tax-free; used fully, your tax goes from ${rupees(
           b.taxBefore,
         )} to ${rupees(b.taxAfter)} a year. See them in the Save tab.`,
         hi: `${lead.hi} हर महीने ${list("hi")}। इन्हें SalarySe ऐप में UPI से खर्च करें, SmartPerks इन्हें टैक्स-फ़्री बना देता है; पूरा इस्तेमाल करने पर साल का टैक्स ${rupees(
           b.taxBefore,
         )} से ${rupees(b.taxAfter)} हो जाता है। 'टैक्स बचाएँ' में देखें।`,
-      };
+      });
     }
   }
   return null;

@@ -4,11 +4,12 @@ import { hrRequestText } from "@/lib/explain";
 import { lakhs, rupees } from "@/lib/format";
 import { annualBasicAt, monthlyPay } from "@/lib/payday";
 import type { Lang, Persona } from "@/lib/personas";
-import { npsCheck, perksOption, salaryTax } from "@/lib/tax";
+import { perksFor } from "@/lib/smartperks";
+import { npsCheck, salaryTax } from "@/lib/tax";
 import type { SentRequest } from "./Home";
 import { fill } from "./motion";
 import { Icon } from "./Icon";
-import { Notice, RuleLink, Row, Working, pick } from "./ui";
+import { Notice, Row, Working, pick } from "./ui";
 
 export type NpsStage = "compare" | "review" | "sent" | "payslip";
 type Choice = "perks" | "npsMin" | "npsMax";
@@ -38,7 +39,7 @@ export function Nps({
   const hi = lang === "hi";
   const basic = annualBasicAt(persona, salary);
   const nps = npsCheck({ existingEmployerNps: (persona.slip.employerNps ?? 0) * 12, grossSalary: salary, annualBasic: basic, employerPf: Math.round(basic * 0.12) });
-  const perks = perksOption({ grossSalary: salary });
+  const perks = perksFor(persona, salary);
   const [choice, setChoice] = useState<Choice>(initialChoice ?? (perks ? "perks" : nps.zeroTax ? "npsMin" : "npsMax"));
   const employerNpsNow = persona.slip.employerNps ?? 0;
   const [stage, setStage] = useState<NpsStage>(initialStage);
@@ -236,7 +237,12 @@ export function Nps({
       {header}
 
       <Notice colour="amber" title={t(`Tax this year: ${rupees(nps.withoutNps.total)}`, `इस साल का टैक्स: ${rupees(nps.withoutNps.total)}`)}>
-        {t(
+        {!perks
+          ? t(
+              "Employer NPS can cut it without changing your total pay, if your employer offers it.",
+              "कुल सैलरी बदले बिना कंपनी का NPS इसे घटा सकता है, अगर आपकी कंपनी देती है।",
+            )
+          : t(
           "Two ways to cut it without changing your total pay: SalarySe's SmartPerks, or employer NPS if your employer offers it.",
           "कुल सैलरी बदले बिना इसे घटाने के दो तरीके: SalarySe का SmartPerks, या कंपनी का NPS अगर आपकी कंपनी देती है।",
         )}
@@ -345,7 +351,6 @@ export function Nps({
                 "NPS रिटायरमेंट के लिए है: ज़्यादातर पैसा 60 साल की उम्र तक निवेश रहता है। कंपनी का इसे देना ज़रूरी है। AprilSe सिर्फ़ प्रोडक्ट का प्रकार बताता है, कोई खास फ़ंड नहीं।",
               )}
         </p>
-        <RuleLink id={isPerks ? "meals" : "employer-nps"} lang={lang} />
         </details>
         {rulesNote}
       </section>

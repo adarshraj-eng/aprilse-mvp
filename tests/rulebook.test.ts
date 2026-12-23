@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { fallbackAnswer } from "@/lib/answers";
 import { earningKind } from "@/lib/allowances";
-import { bucketsFor, MEALS_MAX } from "@/lib/buckets";
+import { bucketsFor } from "@/lib/buckets";
 import { amountsIn } from "@/lib/facts";
-import { forYou, PERK_MAX } from "@/lib/foryou";
+import { forYou } from "@/lib/foryou";
+import { MEALS_MAX, PERK_MAX } from "@/lib/smartperks";
 import { NO_ANSWERS, OLD_RULES, compareRegimes } from "@/lib/regime";
-import { RULEBOOK, SHELVES, refOf, ruleById, ruleFacts, rulesFor, rulesOnThisSlip, searchRules, shelfOf } from "@/lib/rulebook";
+import { RULEBOOK, ruleById, ruleFacts, rulesFor } from "@/lib/rulebook";
 import { samplePersona } from "@/lib/sample-persona";
 import { SAMPLE_SLIPS } from "@/lib/samples";
 import { RULES, ZERO_TAX_GROSS } from "@/lib/tax";
@@ -23,9 +24,7 @@ describe("the rulebook", () => {
       expect(r.rule && r.why && r.title.en && r.title.hi && r.keys.length, r.id).toBeTruthy();
       expect(r.source.url, r.id).toMatch(/^https:\/\//);
       if (r.confidence !== "unverified") expect(r.newRef, r.id).toBeTruthy();
-      expect(SHELVES.some((s) => s.topics.includes(r.topic)), r.topic).toBe(true);
       expect(`${r.rule}${r.why}${r.watchOut}${r.example}`).not.toMatch(/Rs |—|–/);
-      expect(shelfOf(r)).toBeTruthy();
     }
   });
 
@@ -61,21 +60,10 @@ describe("the rulebook", () => {
     for (const q of ["What is the capital of France?", "Recommend a movie", "design a logo", "How is the weather"]) expect(rulesFor(q)).toEqual([]);
   });
 
-  it("puts the rules that decide each payslip first", () => {
-    for (const s of SAMPLE_SLIPS) {
-      const ids = rulesOnThisSlip(samplePersona(s.id)).map((r) => r.id);
-      expect(ids.length).toBeGreaterThanOrEqual(3);
-      expect(ids).toContain(samplePersona(s.id).annualGross <= ZERO_TAX_GROSS ? "rebate-new-regime" : "new-regime-slabs");
-    }
-  });
-
-  it("search needs every word, and the AI's facts carry the law with its old name", () => {
-    expect(searchRules("gratuity contract").map((r) => r.id)).toContain("gratuity-eligibility");
-    expect(searchRules("zzz")).toEqual([]);
+  it("the AI's facts carry the law with its old name", () => {
     const f = ruleFacts([ruleById("rebate-new-regime")!]);
     expect(f).toContain("s.156(2)(a)");
     expect(f).toContain("earlier s.87A");
-    expect(refOf(ruleById("rebate-new-regime")!).ref).toBe("s.156(2)(a)");
     expect(ruleFacts([])).toBe("");
   });
 

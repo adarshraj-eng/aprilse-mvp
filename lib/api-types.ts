@@ -1,7 +1,6 @@
 import { regularMonthly, type DedKey, type EarnKey, type PayslipRead, type SlipLine } from "./payslip";
 import { isUiLang, type UiLang } from "./langs";
 import type { PlaceId } from "./places";
-import type { RuleRef } from "./rulebook";
 import { cleanText, personaFromSlip, type Lang, type Persona } from "./personas";
 
 export type FallbackReason =
@@ -16,7 +15,7 @@ export type FallbackReason =
 /** A web page Google Search found for a live AI answer, shown under it as a small link. */
 export type Source = { title: string; url: string };
 
-export type AiReply = { reply: string; source: "ai" | "fallback"; reason?: FallbackReason; sources?: Source[]; /** Follow-ups the person can tap. */ options?: string[]; /** Where in the app to see it. */ places?: PlaceId[]; /** Rules from the rulebook the answer used. */ rules?: RuleRef[] };
+export type AiReply = { reply: string; source: "ai" | "fallback"; reason?: FallbackReason; sources?: Source[]; /** Follow-ups the person can tap. */ options?: string[]; /** Where in the app to see it. */ places?: PlaceId[] };
 
 export type ChatMessage = { role: "user" | "assistant"; text: string };
 

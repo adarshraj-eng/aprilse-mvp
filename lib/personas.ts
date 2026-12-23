@@ -2,6 +2,7 @@
 // It is built from the payslip the employee uploads (or a sample), never typed in by hand.
 import { deductionKind, earningKind } from "./allowances";
 import type { DedKey, EarnKey, PayslipRead } from "./payslip";
+import { PERK_MAX } from "./smartperks";
 
 export type Lang = "en" | "hi";
 
@@ -35,7 +36,7 @@ export type Persona = {
   /** A revised salary noted on the slip, such as an appraisal. */
   raise?: { newAnnualGross: number; newAnnualBasic: number; from: string };
   /** Fuel and phone allowances paid as taxable salary, which could move to SmartPerks. */
-  unclaimedAllowances?: { label: "Fuel" | "Phone"; monthly: number }[];
+  unclaimedAllowances?: { label: "Fuel" | "Phone"; /** What can move to SmartPerks tax-free. */ monthly: number; /** What the payslip pays, when that is more than the tax rules allow. */ paid?: number }[];
   /** Tax cut on income outside this job. Not on a payslip; kept for a later "other income" question. */
   outsideWork?: { fees: number; tdsCut: number; what: string };
   /** This month's one-off pay (bonus, arrears; unpaid leave as a minus), counted once in the year. */
@@ -148,7 +149,7 @@ function merge<K extends string>(lines: { key: K; label: string; amount: number;
     // Lines of no known kind join only when their labels match: a spot award and an RSU perquisite stay apart.
     // Arrears of two allowances, or two different recoveries, stay apart too: "other" lines join only on the same label.
     const known = l.key === "other" ? "" : kindOf(l.label);
-    const kind = `${l.key}|${known || l.label.toLowerCase().replace(/[^a-z]/g, "")}|${l.oneOff ? 1 : 0}|${l.taxFree ? 1 : 0}`;
+    const kind = `${l.key}|${known || l.label.toLowerCase().replace(/[^\p{L}\p{M}]/gu, "")}|${l.oneOff ? 1 : 0}|${l.taxFree ? 1 : 0}`;
     const i = kinds.indexOf(kind);
     const same = i >= 0 ? out[i] : undefined;
     if (same) {
@@ -200,7 +201,8 @@ export function personaFromSlip(slip: PayslipRead): Persona {
   const allowances = (["fuel", "phone"] as const)
     // Reimbursements already paid against bills are tax-free; only taxed allowances could move to SmartPerks.
     .map((key) => ({ label: key === "fuel" ? ("Fuel" as const) : ("Phone" as const), monthly: regularLines.filter((e) => e.key === key).reduce((t, e) => t + (e.full ?? e.amount), 0) }))
-    .filter((a) => a.monthly > 0);
+    .filter((a) => a.monthly > 0)
+    .map((a) => (a.label === "Fuel" && a.monthly > PERK_MAX.fuel! ? { ...a, monthly: PERK_MAX.fuel!, paid: a.monthly } : a));
 
   const role = [slip.designation, slip.location].filter(Boolean).map((s) => cleanText(s!)).join(" · ");
   return {

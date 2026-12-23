@@ -2,10 +2,11 @@
 import { lakhs, rupees } from "./format";
 import { regularEarnings, type Persona } from "./personas";
 import { printedSwitchTds } from "./switch";
-import { ZERO_TAX_GROSS, checkTds, npsCheck, perksOption, raiseImpact, salaryTax, type TdsCheck } from "./tax";
+import { perksFor } from "./smartperks";
+import { ZERO_TAX_GROSS, checkTds, npsCheck, raiseImpact, salaryTax, type TdsCheck } from "./tax";
 
 /** Every screen. Which of the four tabs each sits in is in lib/nav.ts. */
-export type Screen = "home" | "payslip" | "year" | "passport" | "save" | "regime" | "plan" | "ask" | "foryou" | "switch" | "leaving" | "rules";
+export type Screen = "home" | "payslip" | "year" | "passport" | "save" | "regime" | "plan" | "ask" | "foryou" | "switch" | "leaving";
 export type CheckColour = "green" | "amber" | "red";
 
 export type Bilingual = { en: string; hi: string };
@@ -228,8 +229,10 @@ export function paydaySummary(p: Persona): PaydaySummary {
       screen: "save",
     };
   } else if (tax.total > 0) {
-    const perks = perksOption({ grossSalary: p.annualGross });
-    saving = perks?.taxSaved ?? 0;
+    const perks = perksFor(p, p.annualGross);
+    // No pay to move into SmartPerks: employer NPS is the way left.
+    const nps = perks ? null : npsCheck({ existingEmployerNps: (p.slip.employerNps ?? 0) * 12, grossSalary: p.annualGross, annualBasic: p.annualBasic, employerPf: Math.round(p.annualBasic * 0.12) });
+    saving = perks?.taxSaved ?? (nps!.zeroTax ?? nps!.max).taxSaved;
     step = {
       title: { en: `Tax this year: ${rupees(tax.total)}`, hi: `इस साल का टैक्स: ${rupees(tax.total)}` },
       body:

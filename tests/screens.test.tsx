@@ -185,7 +185,7 @@ describe("Home: one journey, one next step", () => {
 
   it("Arjun: take-home, the SmartPerks step, the tax check and the shortcuts", () => {
     const t = home("arjun");
-    for (const s of ["Take-home, December 2026", "₹1,00,966", "Your next step", "₹3,500 a month of allowance taxed as salary", "Show me", "Tax cut looks right", "Should be cut", "Was cut", "For you", "Changed job", "Leaving", "Tax rules"])
+    for (const s of ["Take-home, December 2026", "₹1,00,966", "Your next step", "₹3,500 a month of allowance taxed as salary", "Show me", "Tax cut looks right", "Should be cut", "Was cut", "For you", "Changed job", "Leaving"])
       expect(t).toContain(s);
   });
 
@@ -297,7 +297,7 @@ describe("Allowance buckets in Save", () => {
 describe("The four tabs", () => {
   it("has four tabs, and every screen belongs to one", () => {
     expect(TABS.map((t) => t.en)).toEqual(["Home", "My pay", "Save", "Ask"]);
-    const all: [Screen, string][] = [["home", "home"], ["foryou", "home"], ["switch", "home"], ["leaving", "home"], ["rules", "home"], ["payslip", "pay"], ["year", "pay"], ["passport", "pay"], ["save", "save"], ["regime", "save"], ["plan", "save"], ["ask", "ask"]];
+    const all: [Screen, string][] = [["home", "home"], ["foryou", "home"], ["switch", "home"], ["leaving", "home"], ["payslip", "pay"], ["year", "pay"], ["passport", "pay"], ["save", "save"], ["regime", "save"], ["plan", "save"], ["ask", "ask"]];
     for (const [s, tab] of all) expect(tabOf(s).id).toBe(tab);
   });
 

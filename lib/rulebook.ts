@@ -1,13 +1,9 @@
 // AprilSe's tax rulebook: 60 salary, tax and labour rules for tax year 2026-27, each with the law it comes
 // from, the reason for it, the catch and a worked example. The chat reads the rules that match a question
-// before it answers and names the ones it used; the Rulebook screen shows them all.
+// before it answers. It has no screen of its own.
 // Researched and checked on 23 December 2026. "official" = read in the Act, Rules, a government FAQ or
 // portal; "secondary" = read in a law or tax publisher; "unverified" = general guidance, not a rule of law.
-import { paydaySummary } from "./payday";
-import type { Persona } from "./personas";
 import data from "./rulebook-data.json";
-import { joinedThisYear } from "./switch";
-import { ZERO_TAX_GROSS } from "./tax";
 
 type W = { en: string; hi: string };
 export type Rule = {
@@ -27,23 +23,10 @@ export type Rule = {
   /** Words in a question that point at this rule. */
   keys: string[];
 };
-/** A rule named under an answer. */
-export type RuleRef = { id: string; title: W; ref: string };
 
 export const RULEBOOK = data as Rule[];
 const BY_ID = new Map(RULEBOOK.map((r) => [r.id, r]));
 export const ruleById = (id: string) => BY_ID.get(id) ?? null;
-export const refOf = (r: Rule): RuleRef => ({ id: r.id, title: r.title, ref: r.newRef.replace(/, 2025 Act$/, "") });
-
-/** The rulebook's shelves, in reading order. */
-export const SHELVES: { id: string; title: W; topics: string[] }[] = [
-  { id: "tax", title: { en: "Tax and slabs", hi: "टैक्स और स्लैब" }, topics: ["slabs", "regime", "rebate", "surcharge", "tds"] },
-  { id: "save", title: { en: "Ways to save", hi: "बचत के तरीके" }, topics: ["deductions-new", "deductions-old", "perquisites"] },
-  { id: "pf", title: { en: "PF, ESIC, wages", hi: "PF, ESIC, वेतन" }, topics: ["pf-esic-pt", "labour-codes"] },
-  { id: "jobs", title: { en: "Changing jobs", hi: "नौकरी बदलना" }, topics: ["job-change", "leaving"] },
-  { id: "file", title: { en: "Filing and other income", hi: "रिटर्न और दूसरी आय" }, topics: ["filing", "other-income", "when-ca"] },
-];
-export const shelfOf = (r: Rule) => SHELVES.find((s) => s.topics.includes(r.topic))?.id ?? "tax";
 
 const LATIN = /^[\x20-\x7e]+$/;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -59,32 +42,6 @@ export function rulesFor(question: string, max = 4): Rule[] {
     .sort((a, b) => b.score - a.score)
     .slice(0, max)
     .map((x) => x.r);
-}
-
-/** Search in the Rulebook screen: every word must appear somewhere in the rule. */
-export function searchRules(words: string): Rule[] {
-  const parts = words.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!parts.length) return RULEBOOK;
-  return RULEBOOK.filter((r) => {
-    const all = [r.title.en, r.title.hi, r.rule, r.why, r.oldRef, r.newRef, r.forms, ...r.keys].join(" ").toLowerCase();
-    return parts.every((w) => all.includes(w));
-  });
-}
-
-/** The few rules that decide this person's numbers, for the top of the Rulebook. */
-export function rulesOnThisSlip(p: Persona): Rule[] {
-  const ids: string[] = [];
-  const s = paydaySummary(p);
-  if (p.annualGross <= ZERO_TAX_GROSS) ids.push("rebate-new-regime");
-  else ids.push("new-regime-slabs", "employer-nps");
-  ids.push("standard-deduction");
-  if (s.tds.status !== "ok") ids.push("tds-average-rate");
-  if (joinedThisYear(p.slip) !== null) ids.push("previous-employer-income");
-  if (p.deductions.some((d) => d.key === "pf")) ids.push("pf-contribution-ceiling");
-  if (p.deductions.some((d) => d.key === "esic")) ids.push("esic");
-  if (p.earnings.some((e) => e.key === "hra")) ids.push("hra");
-  if (p.deductions.some((d) => d.key === "pt")) ids.push("professional-tax");
-  return ids.slice(0, 5).map((id) => BY_ID.get(id)!);
 }
 
 /** The matching rules as facts for the AI. */

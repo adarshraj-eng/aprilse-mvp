@@ -13,14 +13,12 @@ import { personaFromSlip } from "@/lib/personas";
 import { RULES } from "@/lib/tax";
 import { monthsSoFar, personKey, yearSoFar } from "@/lib/year";
 import { Chat, useAsk } from "./Chat";
-import { ForYou } from "./ForYou";
 import { Home, type SentRequest } from "./Home";
 import { Hook } from "./Hook";
 import { Icon } from "./Icon";
 import { Leaving } from "./Leaving";
 import { Passport } from "./Passport";
 import { PasswordDialog } from "./PasswordDialog";
-import { Rulebook } from "./Rulebook";
 import { Library } from "./Library";
 import { Switch, SwitchBanner } from "./Switch";
 import { SwaySprout } from "./SwaySprout";
@@ -32,7 +30,7 @@ import { Review } from "./Review";
 import { Save } from "./Save";
 import { Start } from "./Start";
 import { Translator } from "./Translator";
-import { RuleContext, Segments, pick } from "./ui";
+import { Segments, pick } from "./ui";
 import { Year } from "./Year";
 
 /** Names of every screen, for the screen's label. */
@@ -48,7 +46,6 @@ const SCREEN_NAME: Record<Screen, { en: string; hi: string }> = {
   foryou: { en: "For you", hi: "आपके लिए" },
   switch: { en: "Changed jobs this year", hi: "इस साल नौकरी बदली" },
   leaving: { en: "Leaving this job", hi: "यह नौकरी छोड़ रहे हैं" },
-  rules: { en: "Rulebook", hi: "नियम" },
 };
 
 /** Media query as state, without effects: true on wide desktops where the chat panel is always open. */
@@ -189,8 +186,6 @@ export function App() {
   const [screen, setScreen] = useState<Screen>("home");
   // Every place visited, from the start screen on, so Back works everywhere (and so does the phone's own back button).
   const [trail, setTrail] = useState<Stop[]>([]);
-  /** The rule to show open in the rulebook. */
-  const [ruleOpen, setRuleOpen] = useState<string | null>(null);
   // The full-screen hook after "Looks right", before it shrinks into the header pill.
   const [hookOpen, setHookOpen] = useState(false);
   const [visited, setVisited] = useState<Screen[]>(["home"]);
@@ -305,21 +300,20 @@ export function App() {
       document.getElementById("ask-input-panel")?.focus();
       return;
     }
+    if (s === "foryou") {
+      go("home");
+      landOn("foryou");
+      return;
+    }
     if (s !== screen) leave();
     setScreen(s);
     setVisited((v) => (v.includes(s) ? v : [...v, s]));
     window.scrollTo({ top: 0 });
   };
-  /** Opens the rulebook with one rule open. */
-  const openRule = (id: string) => {
-    setRuleOpen(id);
-    go("rules");
-    landOn(`rule-${id}`);
-  };
   /** Opens the screen a chat answer pointed to, at the right section. */
   const openPlace = (p: Place) => {
     if (p.screen === "ca") return ask.talkToCa();
-    setRuleOpen(null);
+
     go(p.screen);
     if (p.anchor) landOn(p.anchor);
   };
@@ -505,12 +499,8 @@ export function App() {
   const tab = tabOf(shown);
 
   const tabs: Record<Screen, ReactNode> = {
-    foryou: (
-      <>
-        <SwitchBanner persona={persona} lang={lang} go={go} />
-        <ForYou key={id} persona={persona} lang={lang} go={go} />
-      </>
-    ),
+    // For you is a section of Home: go("foryou") lands there.
+    foryou: null,
     home: (
       <Home banner={<SwitchBanner persona={persona} lang={lang} go={go} />} persona={persona} summary={summary} lang={lang} go={go} sent={sent} />
     ),
@@ -574,12 +564,10 @@ export function App() {
       />
     ),
     leaving: <Leaving key={id} persona={persona} lang={lang} onAsk={askAbout} />,
-    rules: <Rulebook key={ruleOpen ?? "all"} persona={persona} lang={lang} openRule={ruleOpen} onAsk={askAbout} />,
     ask: null,
   };
 
   return (
-    <RuleContext.Provider value={openRule}>
     <div className="app" data-stage="app" data-screen={shown}>
       <Translator lang={uiLang} names={names} />
       <PasswordDialog lang={lang} />
@@ -731,6 +719,5 @@ export function App() {
         </aside>
       )}
     </div>
-    </RuleContext.Provider>
   );
 }

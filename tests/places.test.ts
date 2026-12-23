@@ -55,12 +55,11 @@ describe("the two lines after the AI's answer", () => {
       text: "New wins for you.",
       options: ["Add my rent", "What about NPS?", "Talk to a CA"],
       places: ["regime", "nps"],
-      rules: ["hra"],
     });
   });
   it("survives odd forms", () => {
-    expect(splitTrailer("Hi.\n**NEXT:** 1. One thing | 2. \"Two\" | none | " + "x".repeat(90) + "\n**SHOW:** none")).toEqual({ text: "Hi.", options: ["One thing", "Two"], places: [], rules: [] });
-    expect(splitTrailer("Just an answer.")).toEqual({ text: "Just an answer.", options: [], places: [], rules: [] });
-    expect(splitTrailer("A.\nSHOW: https://evil.example | admin | regime, regime")).toEqual({ text: "A.", options: [], places: ["regime"], rules: [] });
+    expect(splitTrailer("Hi.\n**NEXT:** 1. One thing | 2. \"Two\" | none | " + "x".repeat(90) + "\n**SHOW:** none")).toEqual({ text: "Hi.", options: ["One thing", "Two"], places: [] });
+    expect(splitTrailer("Just an answer.")).toEqual({ text: "Just an answer.", options: [], places: [] });
+    expect(splitTrailer("A.\nSHOW: https://evil.example | admin | regime, regime")).toEqual({ text: "A.", options: [], places: ["regime"] });
   });
 });

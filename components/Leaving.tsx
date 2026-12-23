@@ -6,7 +6,7 @@ import { monthOrder } from "@/lib/payslip";
 import { regularEarnings, type Lang, type Persona } from "@/lib/personas";
 import { Icon } from "./Icon";
 import { fill, useCountUp } from "./motion";
-import { AskAbout, Notice, RuleLink, pick } from "./ui";
+import { AskAbout, Notice, pick } from "./ui";
 
 const LINE: Record<FnfLine["key"], { en: string; hi: string }> = {
   salary: { en: "Salary for days worked", hi: "काम के दिनों की सैलरी" },
@@ -339,7 +339,6 @@ export function Leaving({ persona, lang, onAsk, initial = {} }: { persona: Perso
             <h2 id="lv-when" className="section-title">
               {t("When it's due", "कब तक मिलना चाहिए")}
             </h2>
-            <RuleLink id="fnf-timing" lang={lang} />
             <div className="lv-due">
               <div>
                 <Icon name="calendar" size={20} />

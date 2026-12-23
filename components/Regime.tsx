@@ -6,7 +6,7 @@ import { NO_ANSWERS, OLD_RULES, compareRegimes, regimeInputs, type RegimeAnswers
 import { ZERO_TAX_GROSS } from "@/lib/tax";
 import { Icon } from "./Icon";
 import { fill } from "./motion";
-import { AskAbout, Notice, RuleLink, Row, pick } from "./ui";
+import { AskAbout, Notice, Row, pick } from "./ui";
 
 /** A rupee amount typed by the person; anything that isn't a digit is ignored. */
 function MoneyField({
@@ -140,7 +140,6 @@ export function Regime({ persona, lang }: { persona: Persona; lang: Lang }) {
           `${lakhs(c.salary)} सालाना पर किसमें कम टैक्स लगेगा। 2026-27 के अनुमान; चुनने से पहले CA से पुष्टि कराएँ।`,
         )}
       </p>
-      <RuleLink id="new-regime-default" lang={lang} />
     </div>
   );
 

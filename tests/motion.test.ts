@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fill, swayFrames } from "@/components/motion";
 
-const css = ["app/globals.css", "components/employer.css", "components/chat-extra.css"].map((f) => readFileSync(f, "utf8")).join("\n");
+const css = ["app/globals.css", "components/chat-extra.css"].map((f) => readFileSync(f, "utf8")).join("\n");
 
 describe("motion stays smooth", () => {
   it("slides bars instead of stretching them", () => {

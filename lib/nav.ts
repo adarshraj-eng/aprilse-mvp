@@ -1,5 +1,5 @@
 // The four places in the app and what sits inside each. A place with more than one part shows them as
-// a switcher at the top; everything else (For you, job change, rulebook) opens from Home and keeps Home lit.
+// a switcher at the top; everything else (job change, leaving) opens from Home and keeps Home lit.
 import type { IconName } from "@/components/Icon";
 import type { Screen } from "./payday";
 

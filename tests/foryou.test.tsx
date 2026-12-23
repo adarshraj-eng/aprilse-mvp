@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ForYou } from "@/components/ForYou";
-import { fdPath, fdYearEnd, forYou, taxWith } from "@/lib/foryou";
+import { fdYearEnd, forYou, taxWith } from "@/lib/foryou";
 import { samplePersona } from "@/lib/sample-persona";
 import { SAMPLE_SLIPS } from "@/lib/samples";
 import { salaryTax } from "@/lib/tax";
@@ -72,11 +72,11 @@ describe("For you: SalarySe products matched to the payslip", () => {
 describe("For you screen", () => {
   const screen = (id: string, lang: "en" | "hi" = "en") => text(renderToStaticMarkup(<ForYou persona={samplePersona(id)} lang={lang} go={noop} />));
 
-  it("Arjun sees the full amount greyed out, nothing picked yet, one card per benefit, then grow and reward", () => {
+  it("Arjun sees one tile per benefit, what they can save together, then the FD and the card", () => {
     const t = screen("arjun");
-    for (const s of ["₹0", "of ₹12,767/month", "Tap a benefit below to add it. 6 benefits found", "0%", "Add all", "₹26,000", "You save", "Save · SmartPerks", "Fuel", "Phone", "Meals", "Internet", "Employer NPS", "Device", "On payslip", "Ask HR", "Switch on", "Ask HR to add", "Add", "Grow · SalarySe FDs", "8.15% a year", "Pick benefits above", "Reward · Level UP card", "37.5%", "Check eligibility", "Next: Your pay at a glance"])
+    for (const s of ["For you", "Up to ₹26,000 a year less tax", "Add all", "Fuel", "Phone", "Meals", "Internet", "Employer NPS", "Locked for 15 years", "Device", "On payslip", "Ask HR", "Grow it in a SalarySe FD", "Level UP card"])
       expect(t).toContain(s);
-    expect(t.indexOf("Save · SmartPerks")).toBeLessThan(t.indexOf("Grow · SalarySe FDs"));
+    expect(t).not.toContain("More buckets");
   });
 
   it("picking benefits works out the tax with only those benefits", () => {
@@ -91,23 +91,16 @@ describe("For you screen", () => {
     expect(all.fdYearEnd).toBe(27150);
   });
 
-  it("the FD path grows month by month to the year-end figure", () => {
-    const path = fdPath(1000);
-    expect(path).toHaveLength(12);
-    expect(path[0]).toBeLessThan(path[11]);
-    expect(Math.round(path[11] / 10) * 10).toBe(fdYearEnd(1000));
-  });
-
   it("someone with ₹0 tax isn't promised tax savings or offered the card when it doesn't fit", () => {
     const t = screen("sunita");
     expect(t).toContain("Your tax is ₹0");
-    expect(t).not.toContain("Switch on");
+    expect(t).not.toContain("Add all");
     expect(t).not.toContain("Level UP");
-    expect(t).toContain("Grow · SalarySe FDs");
+    expect(t).toContain("Grow it in a SalarySe FD");
   });
 
   it("works in Hindi", () => {
     const t = screen("arjun", "hi");
-    for (const s of ["आपके लिए", "नीचे कोई फ़ायदा चुनें", "ईंधन", "HR से जुड़वाएँ", "सब जोड़ें"]) expect(t).toContain(s);
+    for (const s of ["आपके लिए", "कोई फ़ायदा चुनें", "ईंधन", "HR से पूछें", "सब जोड़ें"]) expect(t).toContain(s);
   });
 });
